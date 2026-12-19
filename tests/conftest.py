@@ -7,7 +7,10 @@ from pathlib import Path
 
 
 def _git(repo: Path, *args: str, env: dict | None = None) -> str:
-    full_env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null"}
+    # drop GIT_* variables inherited from a parent git process (a pre-commit hook exports GIT_DIR and
+    # GIT_INDEX_FILE, which would point these temporary repositories at the real one)
+    base = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    full_env = {**base, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null"}
     if env:
         full_env.update(env)
     return subprocess.run(

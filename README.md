@@ -7,16 +7,16 @@
 Point Gitstalgia at any local git repository and get back **one self-contained HTML file** that plays like a year-end "wrapped": full-screen story slides, one big number per slide, bold colour, a little humour, and a shareable card at the end. Everyone on the team can open the same file, type their name, and get **their own chapter**: how their year looked in that repo.
 
 <p align="center">
-  <img src="docs/screenshots/repo-00-cover.png" width="180" alt="Cover slide">
-  <img src="docs/screenshots/repo-05-clocks.png" width="180" alt="Around the clock slide">
-  <img src="docs/screenshots/repo-09-ai.png" width="180" alt="AI co-pilots slide">
-  <img src="docs/screenshots/me-rhythm.png" width="180" alt="Personal rhythm slide">
-  <img src="docs/screenshots/me-share.png" width="180" alt="Share card">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/repo-00-cover.png" width="180" alt="Cover slide">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/repo-05-clocks.png" width="180" alt="Around the clock slide">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/repo-09-ai.png" width="180" alt="AI co-pilots slide">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/me-rhythm.png" width="180" alt="Personal rhythm slide">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/me-share.png" width="180" alt="Share card">
 </p>
 
 Everything comes from `git log`. No GitHub API, no network, no accounts, no AI. The output never contains source code: only counts, dates, author names, commit subjects (optional) and directory names (optional).
 
-Live examples, generated from public repos: [vLLM](examples/vllm-2026.html) · [PyTorch](examples/pytorch-2026.html) · [text-embeddings-inference](examples/text-embeddings-inference-2026.html), plus text-embeddings-inference in every theme: [One Piece](examples/text-embeddings-inference-2026-one-piece.html) · [Terminal](examples/text-embeddings-inference-2026-terminal.html) · [Broadsheet](examples/text-embeddings-inference-2026-broadsheet.html) · [Arcade](examples/text-embeddings-inference-2026-arcade.html) · [Mission Control](examples/text-embeddings-inference-2026-mission-control.html) · [Case File](examples/text-embeddings-inference-2026-casefile.html) · [Tarot](examples/text-embeddings-inference-2026-tarot.html) · [Retro OS](examples/text-embeddings-inference-2026-retro-os.html) (download and open locally; GitHub does not render HTML).
+Live examples, generated from public repos: [vLLM](https://github.com/vrdn-23/gitstalgia/blob/main/examples/vllm-2026.html) · [PyTorch](https://github.com/vrdn-23/gitstalgia/blob/main/examples/pytorch-2026.html) · [text-embeddings-inference](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026.html), plus text-embeddings-inference in every theme: [One Piece](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-one-piece.html) · [Terminal](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-terminal.html) · [Broadsheet](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-broadsheet.html) · [Arcade](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-arcade.html) · [Mission Control](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-mission-control.html) · [Case File](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-casefile.html) · [Tarot](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-tarot.html) · [Retro OS](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-retro-os.html) (download and open locally; GitHub does not render HTML).
 
 ## Run it
 
@@ -99,15 +99,15 @@ One caveat: this is the same information as your `git log`. For a private reposi
 A theme changes three things at once: the **skin** (palette, type, textures), the **voice** (every line of copy, including the names and blurbs of all eleven archetypes and six time personas) and the **stage** (how the slides are presented). The statistics never change, and every theme passes the same browser test: buttons, name picker, both decks, share card, keyboard, deep links.
 
 <p align="center">
-  <img src="docs/screenshots/themes/wrapped.png" width="270" alt="Wrapped (default)">
-  <img src="docs/screenshots/themes/one-piece.png" width="270" alt="One Piece">
-  <img src="docs/screenshots/themes/terminal.png" width="270" alt="Terminal">
-  <img src="docs/screenshots/themes/broadsheet.png" width="270" alt="Broadsheet">
-  <img src="docs/screenshots/themes/arcade.png" width="270" alt="Arcade">
-  <img src="docs/screenshots/themes/mission-control.png" width="270" alt="Mission Control">
-  <img src="docs/screenshots/themes/casefile.png" width="270" alt="Case File">
-  <img src="docs/screenshots/themes/tarot.png" width="270" alt="Tarot">
-  <img src="docs/screenshots/themes/retro-os.png" width="270" alt="Retro OS">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/wrapped.png" width="270" alt="Wrapped (default)">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/one-piece.png" width="270" alt="One Piece">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/terminal.png" width="270" alt="Terminal">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/broadsheet.png" width="270" alt="Broadsheet">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/arcade.png" width="270" alt="Arcade">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/mission-control.png" width="270" alt="Mission Control">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/casefile.png" width="270" alt="Case File">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/tarot.png" width="270" alt="Tarot">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/retro-os.png" width="270" alt="Retro OS">
 </p>
 
 | `--theme` | Stage | The year as… | Archetypes become… |

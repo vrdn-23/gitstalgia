@@ -174,3 +174,13 @@ def test_tags_between(tmp_path):
     )
     assert [t for t, _ in tags_between(repo, date(2026, 5, 1), date(2026, 12, 31))] == ["v1.1"]
     assert merge_count(repo, 2026, "HEAD") == 0
+
+
+def test_git_calls_ignore_inherited_git_dir(tmp_path, monkeypatch):
+    """Run from inside a git hook, GIT_DIR / GIT_INDEX_FILE point at the hook's repository, not the target."""
+    repo = make_repo(tmp_path / "r", [commit("Ana", "ana@example.com", "2026-03-01T10:00:00+00:00", "one", {"a.py": "x\n"})])
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "somewhere-else" / ".git"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "somewhere-else" / "index"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path / "somewhere-else"))
+    assert [c.subject for c in read_commits_between(repo, date(2026, 1, 1), date(2026, 12, 31))] == ["one"]
+    assert is_shallow(repo) is False

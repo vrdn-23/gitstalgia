@@ -6,6 +6,7 @@ per-file line counts. File contents are never touched.
 """
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from collections.abc import Iterator
@@ -50,10 +51,19 @@ class Commit:
         return sum(f.added + f.removed for f in self.files)
 
 
+def _env() -> dict[str, str]:
+    """The environment for git subprocesses: never inherit a parent git process's repository.
+
+    Git exports GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE to hooks; left in place they would point every
+    command at the hook's repository instead of the one being analysed."""
+    skip = ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_PREFIX")
+    return {k: v for k, v in os.environ.items() if k not in skip}
+
+
 def _git(repo: Path, *args: str) -> str:
     try:
         proc = subprocess.run(
-            ["git", "-C", str(repo), *args], capture_output=True, text=True, errors="replace", check=False
+            ["git", "-C", str(repo), *args], capture_output=True, text=True, errors="replace", check=False, env=_env()
         )
     except FileNotFoundError as e:  # git not installed
         raise NotARepo("git executable not found on PATH") from e
@@ -175,7 +185,9 @@ def read_commits_between(repo: Path, start: date, end: date, branch: str = "HEAD
         "git", "-C", str(repo), "log", branch, "--no-merges", "--use-mailmap", "--numstat",
         f"--since={since}", f"--until={until}", f"--format={LOG_FORMAT}",
     ]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
+    proc = subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", env=_env()
+    )
     assert proc.stdout is not None
     commits: list[Commit] = []
     for raw in _iter_records(proc.stdout):
