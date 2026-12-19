@@ -20,10 +20,11 @@ Live examples, generated from public repos: [vLLM](examples/vllm-2026.html) · [
 
 You need `git` and [uv](https://docs.astral.sh/uv/) (or any Python 3.11+). Nothing else is installed at runtime; the package has zero dependencies.
 
-**One-off, nothing installed** (uv fetches the pinned version into a cache and runs it):
+**One-off, nothing installed** (uv fetches it into a cache and runs it):
 
 ```bash
-uvx --from git+https://github.com/vrdn-23/gitstalgia gitstalgia ~/src/my-repo --name "My Repo"
+uvx gitstalgia ~/src/my-repo --name "My Repo"            # once published on PyPI
+uvx --from git+https://github.com/vrdn-23/gitstalgia gitstalgia ~/src/my-repo --name "My Repo"   # straight from GitHub
 #   Reading commits for 2026 from /Users/you/src/my-repo (HEAD)…
 #     1,204 commits in 0.8s
 #     38 people, 2 bots
