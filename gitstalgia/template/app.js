@@ -19,10 +19,10 @@
   const fmt = n => nf.format(Math.round(n || 0));
   const compact = n => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M"
                       : Math.abs(n) >= 1e4 ? Math.round(n / 1e3) + "k" : fmt(n);
-  const pct = x => Math.round((x || 0) * 100) + "%";
+  const pct = x => { const v = (x || 0) * 100; return (v > 0 && v < 10 ? v.toFixed(1).replace(/\.0$/, "") : Math.round(v)) + "%"; };
   const parseDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const longDate = s => parseDate(s).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-  const shortDate = s => parseDate(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const shortDate = s => parseDate(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }).replace(/ /g, "\u00a0");
   const hour12 = h => h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? h + "am" : (h - 12) + "pm";
   const firstName = n => (n || "").trim().split(/\s+/)[0] || n;
   const plural = (n, one, many) => n === 1 ? one : (many || one + "s");
@@ -54,7 +54,8 @@
     for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(String(k)));
     return n;
   }
-  const eyebrow = t => el("p", { class: "eyebrow" }, t);
+  const eyebrow = (...parts) => el("p", { class: "eyebrow" }, parts.map(t => t && t.nodeType ? t : t));
+  const brand = () => el("span", { class: "brand-name" }, NAME);
   const lede = (html) => el("p", { class: "lede", html });
   const foot = (html, cls) => el("p", { class: "foot " + (cls || ""), html });
   const spacer = () => el("div", { class: "spacer" });
@@ -94,7 +95,7 @@
       r.append(svg("title", {}, `${labels[i] || i}: ${fmt(v)}`));
       g.append(r);
       if (i === hi && v) g.append(svg("text", { class: "val", x: x + bw / 2, y: y - 5, "text-anchor": "middle" }, compact(v)));
-      if (labels[i] != null && labels[i] !== "") g.append(svg("text", { x: x + bw / 2, y: H - 3, "text-anchor": "middle" }, labels[i]));
+      if (labels[i] != null && labels[i] !== "") g.append(svg("text", { x: i === 0 ? x : i === n - 1 ? x + bw : x + bw / 2, y: H - 3, "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle" }, labels[i]));
     });
     g.append(svg("line", { class: "base", x1: 0, x2: W, y1: H - lblH + .5, y2: H - lblH + .5 }));
     return el("div", { class: "viz" }, g);
@@ -105,7 +106,7 @@
   function stackedShares(parts) {
     const wrap = el("div", { class: "viz" });
     const bar = el("div", { class: "stack", role: "img", "aria-label": parts.map(p => `${p.name} ${pct(p.share)}`).join(", ") });
-    const steps = [1, .78, .6, .46, .34, .26, .2, .15, .11];
+    const steps = [1, .8, .64, .52, .42, .36, .32, .3, .28];
     parts.forEach((p, i) => bar.append(el("span", { style: `flex:${Math.max(p.share, .004)};opacity:${steps[Math.min(i, steps.length - 1)]}`, title: `${p.name} ${pct(p.share)}` })));
     const legend = el("ul", { class: "legend" });
     parts.slice(0, 6).forEach((p, i) => legend.append(el("li", {}, el("span", { class: "sw", style: `opacity:${steps[Math.min(i, steps.length - 1)]}` }), el("span", { class: "n" }, p.name), el("span", { class: "p" }, pct(p.share)))));
@@ -146,7 +147,7 @@
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const v = byDay[key] || 0;
-      cells.push(el("i", { class: lvl(v), title: `${key}: ${v} ${plural(v, "commit")}` }));
+      cells.push(el("i", { class: lvl(v) + (v && v === max ? " peak" : ""), title: `${key}: ${v} ${plural(v, "commit")}` }));
       if (d.getDate() === 1) months.append(el("span", { style: `grid-column:${Math.floor((cells.length - 1 + startCol) / 7) + 1}` }, MONTHS_S[d.getMonth()][0]));
     }
     grid.append(...cells);
@@ -186,9 +187,9 @@
     add(() => ({ id: "headline", render: () => [
       eyebrow("Together"),
       heroNum(R.commits, "commits"),
-      lede(`from <b>${fmt(R.authors)}</b> ${plural(R.authors, "person", "people")}${R.timezones.count > 1 ? ` across <b>${R.timezones.count}</b> time zones` : ""}.`),
+      lede(`from <b>${fmt(R.authors)}</b> ${plural(R.authors, "person", "people")}${R.timezones.span_hours >= 2 ? `, spread across <b>${fmt(R.timezones.span_hours)}</b> hours of clock` : ""}.`),
       spacer(),
-      foot([R.prs ? `${fmt(R.prs)} pull requests` : null, R.merges ? `${fmt(R.merges)} merges` : null, `${fmt(R.files_touched)} files touched`].filter(Boolean).join(" · ")),
+      foot([R.prs && Math.abs(R.prs - R.commits) / R.commits > 0.01 ? `${fmt(R.prs)} pull requests` : null, R.merges ? `${fmt(R.merges)} merges` : null, `${fmt(R.files_touched)} files touched`, `${fmt(R.timezones.count)} time zones`].filter(Boolean).join(" · ")),
     ]}));
 
     add(() => {
@@ -213,7 +214,7 @@
     add(() => R.longest_streak.days > 1 && { id: "streak", render: () => [
       eyebrow("The streak"),
       heroNum(R.longest_streak.days, "days"),
-      lede(`in a row with at least one commit, from <b>${shortDate(R.longest_streak.start)}</b> to <b>${shortDate(R.longest_streak.end)}</b>.`),
+      lede(R.longest_streak.days >= 300 ? `Not one day off. Someone committed every single day from <b>${shortDate(R.longest_streak.start)}</b> to <b>${shortDate(R.longest_streak.end)}</b>.` : `in a row with at least one commit, from <b>${shortDate(R.longest_streak.start)}</b> to <b>${shortDate(R.longest_streak.end)}</b>.`),
       spacer(),
       R.holiday_commits.new_year ? foot(`${fmt(R.holiday_commits.new_year)} ${plural(R.holiday_commits.new_year, "commit")} landed on New Year's Day.${R.holiday_commits.christmas ? ` ${fmt(R.holiday_commits.christmas)} on Christmas Day.` : ""}`) : null,
     ]});
@@ -224,7 +225,7 @@
       return { id: "clocks", render: () => [
         eyebrow("Around the clock"),
         night > 0 ? heroNum(Math.round(night * 100), "%") : heroText("No late nights"),
-        lede(night > 0 ? `of commits landed between midnight and 5am. Peak hour: <b>${hour12(hi)}</b>.` : `Everything shipped at a civilised hour. Peak hour: <b>${hour12(hi)}</b>.`),
+        lede(night > 0 ? `of commits landed between 10pm and 5am, by each author's own clock. Peak hour: <b>${hour12(hi)}</b>.` : `Everything shipped at a civilised hour. Peak hour: <b>${hour12(hi)}</b>, by each author's own clock.`),
         hourBars(bh, hi),
         tiles([[pct(R.weekend_share), "on weekends"], [`${fmt(R.timezones.span_hours)}h`, "time-zone spread"]]),
         spacer(),
@@ -237,7 +238,7 @@
       lede(`showed up in <b>${fmt(R.words[0][1])}</b> commit messages.`),
       cloud(R.words.slice(1)),
       spacer(),
-      foot(typeMix(R.types) + (R.reverts ? ` · <b>${fmt(R.reverts)}</b> reverts` : "")),
+      foot(`By type: ${typeMix(R.types)}${R.reverts ? ` · <b>${fmt(R.reverts)}</b> reverts` : ""}`),
     ]});
 
     add(() => R.languages.length > 0 && { id: "languages", render: () => [
@@ -260,9 +261,10 @@
     add(() => R.ai_assist && R.ai_assist.commits > 0 && { id: "ai", render: () => [
       eyebrow("The co-pilots"),
       heroNum(Math.round(R.ai_assist.share * 100), "%"),
-      lede(`of commits listed an AI assistant as co-author. That's <b>${fmt(R.ai_assist.commits)}</b> commits.`),
+      lede(`of commits listed an AI assistant as co\u2011author. That's <b>${fmt(R.ai_assist.commits)}</b> commits.`),
       board(R.ai_assist.top, "commits"),
       spacer(),
+      R.ai_assist.top.reduce((a, t) => a + t.commits, 0) > R.ai_assist.commits ? foot("Some commits credit more than one assistant.") : null,
     ]});
 
     add(() => R.bots.commits >= 10 && { id: "robots", render: () => [
@@ -292,7 +294,8 @@
     add(() => R.tags.length > 0 && { id: "shipped", render: () => [
       eyebrow("Shipped"),
       heroNum(R.tags.length, plural(R.tags.length, "release")),
-      lede(`tagged this year.${R.tags.length ? ` First <b>${esc(R.tags[0].name)}</b> in ${MONTHS[parseDate(R.tags[0].date).getMonth()]}, latest <b>${esc(R.tags[R.tags.length - 1].name)}</b>.` : ""}`),
+      lede((() => { const finals = R.tags.filter(t => !/rc|alpha|beta|dev|pre/i.test(t.name)); const T = finals.length ? finals : R.tags;
+        return `tagged this year. First <b>${esc(T[0].name)}</b> in ${MONTHS[parseDate(T[0].date).getMonth()]}, latest <b>${esc(T[T.length - 1].name)}</b>.`; })()),
       el("div", { class: "chips" }, R.tags.slice(-8).map(t => el("span", {}, t.name)), R.tags.length > 8 ? el("span", {}, `+${R.tags.length - 8} more`) : null),
       spacer(),
     ]});
@@ -360,9 +363,9 @@
     const cameo = p.commits <= 2;
 
     add(() => ({ id: "hello", theme: "plum", render: () => [
-      eyebrow(`${NAME} · ${YEAR}`),
+      eyebrow(brand(), ` · ${YEAR}`),
       heroText(`Hi, ${first}.`),
-      lede(cameo ? `You dropped by this year. Let's see what you left behind.` : `You showed up on <b>${fmt(p.active_days)}</b> different days this year. Let's look back.`),
+      lede(cameo ? `You dropped by this year. Let's see what you left behind.` : `This is your year in ${esc(NAME)}, one slide at a time.`),
       spacer(),
       foot(`Not you? <button class="link" id="switch">Pick someone else</button>`),
     ]}));
@@ -407,7 +410,7 @@
     add(() => !cameo && p.longest_streak.days >= 2 && { id: "streak", render: () => [
       eyebrow("Your longest streak"),
       heroNum(p.longest_streak.days, "days"),
-      lede(`in a row, <b>${shortDate(p.longest_streak.start)}</b> to <b>${shortDate(p.longest_streak.end)}</b>.${p.longest_streak.days >= 7 ? " Did you sleep?" : ""}`),
+      lede(`in a row, <b>${shortDate(p.longest_streak.start)}</b> to <b>${shortDate(p.longest_streak.end)}</b>.${p.longest_streak.days >= 14 ? " Did you sleep?" : ""}`),
       spacer(),
     ]});
 
@@ -420,23 +423,29 @@
       spacer(),
     ]});
 
-    add(() => (p.top_words && p.top_words.length) || Object.values(p.types).some(Boolean) ? { id: "words", render: () => [
-      eyebrow("Your vocabulary"),
-      p.top_words && p.top_words.length ? heroText(`“${p.top_words[0][0]}”`) : heroText("Your mix"),
-      lede(p.top_words && p.top_words.length ? `is your word. It appeared in <b>${fmt(p.top_words[0][1])}</b> of your commit messages.` : `Here's how your commits break down.`),
-      p.top_words && p.top_words.length > 1 ? cloud(p.top_words.slice(1).concat()) : null,
-      spacer(),
-      foot(typeMix(p.types) || "No conventional prefixes. Free spirit."),
-    ]} : null);
+    add(() => {
+      const words = (p.top_words || []).slice();
+      const repoTop = REPO.words && REPO.words[0] ? REPO.words[0][0] : null;
+      if (words.length > 1 && words[0][0] === repoTop) words.push(words.shift()); // everyone says "fix"; lead with what is yours
+      if (!words.length && !Object.values(p.types).some(Boolean)) return null;
+      return { id: "words", render: () => [
+        eyebrow("Your vocabulary"),
+        words.length ? heroText(`“${words[0][0]}”`) : heroText("Your mix"),
+        lede(words.length ? `is your word. It appeared in <b>${fmt(words[0][1])}</b> of your commit messages.` : `Here's how your commits break down.`),
+        words.length > 1 ? cloud(words.slice(1)) : null,
+        spacer(),
+        foot(`By type: ${typeMix(p.types) || "no conventional prefixes. Free spirit."}`),
+      ]};
+    });
 
     add(() => (p.coauthors.length || p.ai_assisted || p.reviews_given) && { id: "people", render: () => {
       const out = [eyebrow("Your people")];
       if (p.coauthors.length) {
-        out.push(heroText(firstName(p.coauthors[0].name)), lede(`co-authored <b>${fmt(p.coauthors[0].commits)}</b> ${plural(p.coauthors[0].commits, "commit")} with you${p.coauthors.length > 1 ? `. So did ${p.coauthors.slice(1).map(c => `<b>${esc(firstName(c.name))}</b>`).join(" and ")}` : ""}.`));
+        out.push(heroText(firstName(p.coauthors[0].name)), lede(`co-authored <b>${fmt(p.coauthors[0].commits)}</b> ${plural(p.coauthors[0].commits, "commit")} with you${p.coauthors.length > 1 ? `. ${p.coauthors.slice(1).map(c => `<b>${esc(firstName(c.name))}</b>`).join(" and ")} ${p.coauthors.length > 2 ? "were" : "was"} in there too` : ""}.`));
       } else if (p.reviews_given) {
         out.push(heroNum(p.reviews_given, "reviews"), lede(`You signed off on other people's work <b>${fmt(p.reviews_given)}</b> times. Someone has to read all this.`));
       } else {
-        out.push(heroNum(p.ai_assisted, plural(p.ai_assisted, "commit")), lede(`of yours listed an AI assistant as co-author. <b>${pct(p.ai_assisted / p.commits)}</b> of your year.`));
+        out.push(heroNum(p.ai_assisted, plural(p.ai_assisted, "commit")), lede(`of yours listed an AI assistant as co\u2011author. <b>${pct(p.ai_assisted / p.commits)}</b> of your year.`));
       }
       out.push(spacer());
       const bits = [];
@@ -463,7 +472,6 @@
         heroText(p.archetype.title, "accent"),
         lede(p.archetype.blurb),
         spacer(),
-        foot(`Also: <b>${esc(p.time_persona.title)}</b>. ${esc(p.time_persona.blurb)}`),
       ]}));
 
     add(() => ({ id: "share", theme: "ink", render: () => shareSlide(p) }));
@@ -489,6 +497,7 @@
       el("p", { class: "eyebrow" }, `${NAME} · ${YEAR}`),
       el("div", { class: "name" }, p.name),
       el("div", { class: "arch" }, p.archetype.title),
+      el("div", { class: "blurb" }, p.archetype.blurb),
       el("div", { class: "grid" }, shareStats(p).map(([v, k]) => el("div", {}, el("div", { class: "v" }, v), el("div", { class: "k" }, k)))),
       el("div", { class: "brand" }, "made with gitstalgia"));
     const copyBtn = el("button", { class: "btn small", onclick: () => copy(shareText(p), "Copied your summary") }, "Copy text");
@@ -541,17 +550,20 @@
     y += 110; ctx.fillStyle = "#f6f3ff";
     const nameLines = wrap(p.name, W - pad * 2, 104, 800); ctx.font = font(800, 104);
     for (const ln of nameLines) { ctx.fillText(ln, pad, y); y += 108; }
-    y += 10; ctx.fillStyle = "#ffd166"; ctx.font = font(800, 46); ctx.fillText(p.archetype.title, pad, y);
-    y += 56; ctx.fillStyle = "rgba(246,243,255,.82)"; ctx.font = font(600, 30);
-    for (const ln of wrap(p.archetype.blurb, W - pad * 2, 30, 600)) { ctx.fillText(ln, pad, y); y += 40; }
-    y += 70;
+    y += 30; ctx.fillStyle = "#ffd166";
+    const archLines = wrap(p.archetype.title, W - pad * 2, 84, 800); ctx.font = font(800, 84);
+    for (const ln of archLines) { ctx.fillText(ln, pad, y); y += 90; }
+    y += 6; ctx.fillStyle = "rgba(246,243,255,.86)"; ctx.font = font(600, 32);
+    for (const ln of wrap(p.archetype.blurb, W - pad * 2, 32, 600)) { ctx.fillText(ln, pad, y); y += 42; }
     const stats = shareStats(p), colW = (W - pad * 2) / 2;
+    const rows = Math.ceil(stats.length / 2), top = Math.max(y + 90, 640), bottom = H - 190;
+    const rowGap = (bottom - top) / Math.max(rows - 1, 1);
     stats.forEach(([v, k], i) => {
-      const x = pad + (i % 2) * colW, yy = y + Math.floor(i / 2) * 170;
-      ctx.fillStyle = "#f6f3ff"; ctx.font = font(800, 68); ctx.fillText(String(v), x, yy);
-      ctx.fillStyle = "rgba(246,243,255,.68)"; ctx.font = font(800, 24); ctx.letterSpacing = "3px"; ctx.fillText(k.toUpperCase(), x, yy + 40); ctx.letterSpacing = "0px";
+      const x = pad + (i % 2) * colW, yy = top + Math.floor(i / 2) * rowGap;
+      ctx.fillStyle = "#f6f3ff"; ctx.font = font(800, 72); ctx.fillText(String(v), x, yy);
+      ctx.fillStyle = "rgba(246,243,255,.85)"; ctx.font = font(800, 24); ctx.letterSpacing = "3px"; ctx.fillText(k.toUpperCase(), x, yy + 42); ctx.letterSpacing = "0px";
     });
-    ctx.fillStyle = "rgba(246,243,255,.6)"; ctx.font = font(800, 24); ctx.letterSpacing = "4px";
+    ctx.fillStyle = "rgba(246,243,255,.7)"; ctx.font = font(800, 24); ctx.letterSpacing = "4px";
     ctx.fillText("MADE WITH GITSTALGIA", pad, H - 90); ctx.letterSpacing = "0px";
     return c;
   }
@@ -613,7 +625,8 @@
     load(mode, person) {
       this.mode = mode; this.person = person; this.i = -1;
       this.deck = mode === "me" ? personSlides(person) : repoSlides();
-      this.deck.forEach((s, i) => { if (!s.theme) s.theme = THEMES[i % THEMES.length]; });
+      const offset = mode === "me" ? 3 : 0;
+      this.deck.forEach((s, i) => { if (!s.theme) s.theme = THEMES[(i + offset) % THEMES.length]; });
       this.progress.replaceChildren(...this.deck.map(() => el("span", { class: "seg" }, el("i"))));
       this.stage.replaceChildren();
     }
@@ -631,7 +644,7 @@
       const node = el("section", { class: "slide enter " + ["deco-a", "deco-b", "deco-c"][i % 3] + (slide.cls ? " " + slide.cls : ""), role: "group", "aria-roledescription": "slide", "aria-label": `Slide ${i + 1} of ${this.deck.length}` });
       const kids = slide.render().filter(Boolean);
       if (!kids.some(k => k.classList && k.classList.contains("spacer"))) kids.push(spacer());
-      node.append(...kids);
+      node.append(el("div", { class: "spacer top" }), ...kids);
       this.stage.append(node);
       node.querySelectorAll("[class~=hero]").forEach(h => h._count && h._count());
       if (slide.onEnter) slide.onEnter(node);

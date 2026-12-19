@@ -88,7 +88,7 @@ def test_repo_stats_shares_and_top5():
     assert r["busiest_day"]["subject"] in {"fix: again (#2)", "[Perf] kernels"}
     assert r["timezones"]["count"] == 3  # +01:00, -08:00, +09:00 (humans only)
     assert r["timezones"]["span_hours"] == 17
-    assert r["night_share"] == round(2 / 9, 3)  # 02:00 and 00:30
+    assert r["night_share"] == round(4 / 9, 3)  # 22:30, 23:10, 02:00 and 00:30
     assert r["quietest_month"] == "February"  # ties resolve to first zero month? Feb has 0 → Feb
     assert r["languages"][0]["name"] in {"Python", "Docs", "CUDA"}
     assert sum(l["share"] for l in r["languages"]) > 0.99

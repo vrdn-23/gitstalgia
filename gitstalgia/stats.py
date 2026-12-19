@@ -21,7 +21,7 @@ from gitstalgia.textstats import (
 )
 
 MONTHS = list(calendar.month_name)[1:]
-NIGHT_HOURS = {0, 1, 2, 3, 4}
+NIGHT_HOURS = {22, 23, 0, 1, 2, 3, 4}  # same window as the Night Owl persona
 # Commits touching more than this are vendored dumps or mass reformatting, not "the biggest commit".
 BIGGEST_MAX_FILES = 1000
 BIGGEST_MAX_LINES = 200_000
