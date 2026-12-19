@@ -162,7 +162,7 @@
     "glance.unit": "{n|day|days}",
     "glance.lede": "with at least one commit. Your busiest: <b>{date}</b>, {commits} {commits|commit|commits}.",
     "myrhythm.eyebrow": "Your rhythm",
-    "myrhythm.foot": "Favourite day: <b>{day}</b> · favourite hour: <b>{hour}</b>",
+    "myrhythm.foot": "Best day: <b>{day}</b> · best hour: <b>{hour}</b>",
     "mystreak.eyebrow": "Your longest streak",
     "mystreak.unit": "days",
     "mystreak.lede": "in a row, <b>{start}</b> to <b>{end}</b>.{!sleep}",

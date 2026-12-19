@@ -180,7 +180,7 @@ button, input { font: inherit; }
 .hero.accent { color: var(--accent-text); }
 .lede { margin: 0; font-size: clamp(17px, 4.6cqw, 21px); line-height: 1.32; font-weight: 600; max-width: 30ch; text-wrap: pretty; }
 .lede b { font-weight: 800; }
-.foot { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); font-weight: 600; max-width: 42ch; }
+.foot { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); font-weight: 600; max-width: 46ch; }
 .foot q, .quote { font-style: normal; font-weight: 700; color: var(--fg); }
 .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .viz { position: relative; margin-top: 4px; }
