@@ -1,0 +1,96 @@
+import json
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+from gitstalgia.config import Config, load_config
+from gitstalgia.identity import DEFAULT_BOT_PATTERNS, resolve_people
+from gitstalgia.model import build_model
+
+from test_stats import sample_commits
+
+
+def test_load_config_defaults_and_overrides(tmp_path):
+    cfg = load_config(None, {"year": 2026})
+    assert cfg.year == 2026 and cfg.branch == "HEAD" and cfg.show_emails is False
+    assert cfg.show_messages is True and cfg.paths == "dirs" and cfg.bots == DEFAULT_BOT_PATTERNS
+
+    toml = tmp_path / "gitstalgia.toml"
+    toml.write_text(
+        '[gitstalgia]\nyear = 2025\nname = "vLLM"\nbranch = "main"\n'
+        '[privacy]\nshow_emails = true\nshow_messages = false\npaths = "none"\n'
+        '[authors]\nbots = ["^robo"]\nexclude = ["ghost@"]\n'
+        '[authors.aliases]\n"Jane Doe" = ["jane@old.com", "github:janedoe"]\n'
+    )
+    cfg = load_config(toml, {"year": None, "name": None, "out": "x.html"})
+    assert cfg.year == 2025 and cfg.name == "vLLM" and cfg.branch == "main" and cfg.out == "x.html"
+    assert cfg.show_emails is True and cfg.show_messages is False and cfg.paths == "none"
+    assert cfg.bots == ["^robo"] and cfg.exclude == ["ghost@"]
+    assert cfg.aliases == {"Jane Doe": ["jane@old.com", "github:janedoe"]}
+    # CLI override wins over file
+    assert load_config(toml, {"year": 2026}).year == 2026
+
+
+def test_bad_paths_mode_raises(tmp_path):
+    toml = tmp_path / "g.toml"
+    toml.write_text('[privacy]\npaths = "everything"\n')
+    with pytest.raises(ValueError):
+        load_config(toml, {})
+
+
+def _model(**cfg_over):
+    commits = sample_commits()
+    cfg = Config(year=2026, name="Sample", **cfg_over)
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude)
+    first = {"ana@x.com": datetime.fromisoformat("2024-01-01T00:00:00+00:00")}
+    return build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, merges=0,
+                       tags=[], first_seen=first, history_complete=True)
+
+
+def _strings(obj):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield k
+            yield from _strings(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _strings(v)
+    elif isinstance(obj, str):
+        yield obj
+
+
+def test_model_shape():
+    m = _model()
+    assert m["meta"]["name"] == "Sample" and m["meta"]["year"] == 2026 and m["meta"]["history_complete"] is True
+    assert m["repo"]["commits"] == 9
+    assert [p["name"] for p in m["people"]] == ["Cy", "Ana", "Bo"]  # humans only, by commits
+    assert m["people"][0]["rank"] == 1 and m["people"][0]["percentile"] == 34
+    assert "subject" in m["repo"]["busiest_day"]
+    json.dumps(m)  # serialisable
+
+
+def test_model_hides_subjects_when_messages_off():
+    m = _model(show_messages=False)
+    assert "subject" not in m["repo"]["busiest_day"]
+    assert "subject" not in m["repo"]["sizes"]["biggest"]
+    assert "words" not in m["repo"]
+    for p in m["people"]:
+        assert p["first_commit"] == {"date": p["first_commit"]["date"]}
+        assert "subject" not in p["biggest_commit"]
+        assert "top_words" not in p
+
+
+def test_model_never_has_emails_by_default():
+    m = _model()
+    assert not any("@x.com" in s for s in _strings(m))
+    assert "emails" not in m["people"][0]
+    assert m["people"][0]["email_hashes"]
+    m2 = _model(show_emails=True)
+    assert m2["people"][0]["emails"] == ["cy@x.com"]
+
+
+def test_model_paths_none_strips_directories():
+    m = _model(paths="none")
+    assert "directories" not in m["repo"]
+    assert all("directories" not in p for p in m["people"])

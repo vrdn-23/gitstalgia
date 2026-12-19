@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>__TITLE__</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<main id="player" aria-label="Year in review">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="card">
+    <div class="progress" role="progressbar" aria-hidden="true"></div>
+    <section class="stage" aria-live="polite"></section>
+    <button class="hit hit-prev" type="button" aria-label="Previous"></button>
+    <button class="hit hit-next" type="button" aria-label="Next"></button>
+    <div class="topbar">
+      <button class="chip chip-menu" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menu">⋯</button>
+    </div>
+    <div class="menu" hidden></div>
+  </div>
+  <p class="sr-only" id="announcer" aria-live="polite"></p>
+</main>
+<script type="application/json" id="gitstalgia-data">__DATA__</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
