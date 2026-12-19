@@ -531,8 +531,8 @@ window.gitstalgiaTheme = (() => {
       if (n > 0) { clock.querySelector(".n").textContent = String(n); return; }
       clearInterval(tick);
       clock.querySelector(".t").textContent = ""; clock.querySelector(".n").textContent = "LIFTOFF"; clock.classList.add("go");
-      setTimeout(() => { clock.remove(); hero.classList.remove("prelaunch"); }, 700);
-    }, 160);
+      setTimeout(() => { clock.remove(); hero.classList.remove("prelaunch"); }, 900);
+    }, 480);
   }
 
   function decorate(node, slide, i, ctx) {
