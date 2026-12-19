@@ -145,14 +145,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"gitstalgia: {e}", file=sys.stderr)
         return EXIT_NOT_A_REPO
 
-    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude, cfg.ai)
+    rules = cfg.classifier()
+    people, lookup = resolve_people(commits, cfg.aliases, rules)
     n_bots = sum(1 for p in people.values() if p.is_bot)
     say(f"  {len(people) - n_bots:,} people, {n_bots} bots")
     if not history_complete:
         say("  shallow clone: newcomer stats skipped")
 
     model = build_model(
-        cfg, repo, commits=commits, people=people, lookup=lookup,
+        cfg, repo, commits=commits, people=people, lookup=lookup, rules=rules,
         merges=merges, tags=tags, first_seen=seen, history_complete=history_complete,
     )
     say(f"  stats computed in {time.perf_counter() - t0:.1f}s")

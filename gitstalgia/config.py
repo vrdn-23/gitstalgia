@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
-from gitstalgia.identity import DEFAULT_AI_PATTERNS, DEFAULT_BOT_PATTERNS
+from gitstalgia.identity import DEFAULT_AI_PATTERNS, DEFAULT_BOT_PATTERNS, Classifier
 
 PATH_MODES = ("none", "dirs", "files")
 DEFAULT_TAG_PATTERN = r"^v?\d+(\.\d+)+"  # v1.2, 2.3.0rc1 — not viable/strict/…, ciflow/…, nightly
@@ -91,6 +91,9 @@ class Config:
     @property
     def period_label(self) -> str:
         return period_label(self.since, self.until)
+
+    def classifier(self) -> Classifier:
+        return Classifier.from_patterns(self.bots, self.ai, self.exclude)
 
 
 def _from_toml(path: Path) -> dict:

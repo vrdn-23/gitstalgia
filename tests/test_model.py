@@ -12,9 +12,9 @@ from gitstalgia.model import build_model
 def _model(**cfg_over):
     commits = sample_commits()
     cfg = load_config(None, {"year": 2026, "name": "Sample", **cfg_over})
-    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude)
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.classifier())
     first = {"ana@x.com": datetime.fromisoformat("2024-01-01T00:00:00+00:00")}
-    return build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, merges=0,
+    return build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, rules=cfg.classifier(), merges=0,
                        tags=[], first_seen=first, history_complete=True)
 
 
@@ -78,8 +78,8 @@ def test_model_scrubs_emails_from_trailer_names_and_author_names():
            [FileChange(2, 0, "src/a.py")], body="Co-authored-by: Pat Lee pat.lee@amd.com\nReviewed-by: <rev@x.com>"),
     ]
     cfg = load_config(None, {"year": 2026, "name": "Sample"})
-    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude)
-    m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, merges=0,
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.classifier())
+    m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, rules=cfg.classifier(), merges=0,
                     tags=[], first_seen={}, history_complete=False)
     leaks = [s for s in _strings(m) if EMAIL_RE.search(s)]
     assert leaks == []
@@ -93,8 +93,8 @@ def test_model_excludes_people_with_no_commits():
     commits = sample_commits() + [mk("Ana", "ana@x.com", "2026-03-03T10:00:00+00:00", "feat: approved",
                                      [FileChange(1, 0, "src/a.py")], body="Approved by: https://github.com/revonly")]
     cfg = load_config(None, {"year": 2026, "name": "Sample", "aliases": {"Reviewer Only": ["github:revonly"]}})
-    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude)
-    m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, merges=0,
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.classifier())
+    m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, rules=cfg.classifier(), merges=0,
                     tags=[], first_seen={}, history_complete=False)
     assert all(p["commits"] > 0 for p in m["people"])
 
@@ -105,9 +105,9 @@ def test_model_meta_carries_range():
     assert m["meta"]["period"] == "2026" and m["meta"]["full_year"] is True
     commits = sample_commits()
     cfg = load_config(None, {"name": "Sample", "since": date(2026, 6, 1), "until": date(2026, 12, 31)})
-    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude)
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.classifier())
     in_range = [c for c in commits if date(2026, 6, 1) <= c.authored.date() <= date(2026, 12, 31)]
-    m = build_model(cfg, Path("/tmp/sample"), commits=in_range, people=people, lookup=lookup, merges=0,
+    m = build_model(cfg, Path("/tmp/sample"), commits=in_range, people=people, lookup=lookup, rules=cfg.classifier(), merges=0,
                     tags=[], first_seen={}, history_complete=False)
     assert m["meta"]["period"] == "1 Jun – 31 Dec 2026" and m["meta"]["full_year"] is False
     assert m["repo"]["commits"] == len([c for c in in_range if "dep@" not in c.email])

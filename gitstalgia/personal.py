@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from gitstalgia.gitlog import Commit
-from gitstalgia.identity import DEFAULT_AI_PATTERNS, Person, ai_label, fnv1a32
+from gitstalgia.identity import Classifier, Person, fnv1a32
 from gitstalgia.personas import archetype, time_persona
 from gitstalgia.stats import (
     biggest_commit,
@@ -44,15 +44,9 @@ class PersonIndex:
     ai_assisted: int = 0  # own commits with an AI co-author
 
 
-def build_index(
-    commits: list[Commit],
-    lookup: dict[str, Person],
-    ai_patterns: list[str] | None = None,
-    bot_patterns: list[str] | None = None,
-) -> dict[int, PersonIndex]:
-    """One pass over all commits → ``{id(person): PersonIndex}``."""
-    ai_patterns = DEFAULT_AI_PATTERNS if ai_patterns is None else ai_patterns
-    idx: dict[int, PersonIndex] = defaultdict(PersonIndex)
+def build_index(commits: list[Commit], lookup: dict[str, Person], rules: Classifier) -> dict[Person, PersonIndex]:
+    """One pass over all commits → ``{person: PersonIndex}``."""
+    idx: dict[Person, PersonIndex] = defaultdict(PersonIndex)
     by_name: dict[str, Person] = {}
     for p in lookup.values():
         by_name.setdefault(p.name, p)
@@ -60,27 +54,27 @@ def build_index(
         author = person_for(c, lookup)
         if author is None or author.is_bot:
             continue
-        me = idx[id(author)]
+        me = idx[author]
         me.commits.append(c)
         t = c.trailers
         had_ai = False
         for v in t.get("co-authored-by", []):
             other = resolve_trailer_name(v, lookup)
-            if ai_label(other, ai_patterns, trailer_identity(v)[1]):
+            if rules.ai_label(other, trailer_identity(v)[1]):
                 had_ai = True
                 continue
-            if other == author.name or is_bot_name(other, lookup, bot_patterns):
+            if other == author.name or is_bot_name(other, lookup, rules):
                 continue
             me.coauthors[other] += 1
             op = by_name.get(other)
             if op is not None:
-                idx[id(op)].coauthors[author.name] += 1
+                idx[op].coauthors[author.name] += 1
         if had_ai:
             me.ai_assisted += 1
         for v in t.get("reviewed-by", []) + t.get("approved-by", []):
             reviewer = by_name.get(resolve_trailer_name(v, lookup))
             if reviewer is not None and reviewer is not author and not reviewer.is_bot:
-                idx[id(reviewer)].reviews_given += 1
+                idx[reviewer].reviews_given += 1
     return idx
 
 
@@ -90,12 +84,12 @@ def _commit_ref(c: Commit) -> dict:
 
 def person_stats(
     person: Person,
-    index: dict[int, PersonIndex],
+    index: dict[Person, PersonIndex],
     repo: dict,
     first_seen: dict[str, datetime],
     history_complete: bool,
 ) -> dict:
-    me = index.get(id(person), PersonIndex())
+    me = index.get(person, PersonIndex())
     mine = me.commits
     mine_chrono = sorted(mine, key=lambda c: c.authored)
     buckets = time_buckets(mine)
