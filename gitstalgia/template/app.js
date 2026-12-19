@@ -150,8 +150,9 @@
       if (d.getDate() === 1) months.append(el("span", { style: `grid-column:${Math.floor((cells.length - 1 + startCol) / 7) + 1}` }, MONTHS_S[d.getMonth()][0]));
     }
     grid.append(...cells);
-    grid.style.gridAutoFlow = "column"; grid.style.gridTemplateRows = "repeat(7, 1fr)"; grid.style.gridTemplateColumns = "";
-    months.style.gridTemplateColumns = `repeat(${Math.ceil((cells.length + startCol) / 7)}, 1fr)`;
+    const cols = Math.ceil((cells.length + startCol) / 7);
+    grid.style.gridAutoFlow = "column"; grid.style.gridTemplateRows = "repeat(7, 1fr)"; grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    months.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
     return el("div", { class: "viz" }, months, grid);
   }
 
@@ -369,7 +370,7 @@
     add(() => ({ id: "number", render: () => [
       eyebrow("Your commits"),
       heroNum(p.commits, plural(p.commits, "commit")),
-      lede(many ? `That puts you in the <b>top ${p.percentile}%</b> of ${fmt(PEOPLE.length)} contributors${p.rank <= 3 ? ` — <b>#${p.rank}</b> overall` : ""}.` : `<b>${pct(p.share)}</b> of everything that landed this year.`),
+      lede(many ? `That puts you in the <b>top ${p.percentile}%</b> of ${fmt(PEOPLE.length)} contributors${p.rank <= 3 ? `, <b>#${p.rank}</b> overall` : ""}.` : `<b>${pct(p.share)}</b> of everything that landed this year.`),
       p.commits >= 3 ? monthBars(p.by_month, p.by_month.indexOf(Math.max(...p.by_month))) : null,
       spacer(),
       many && p.commits >= 3 ? foot(`${pct(p.share)} of all commits · ${fmt(p.prs)} pull requests`) : null,
@@ -517,36 +518,41 @@
     clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
   }
 
-  function downloadPng(p) {
+  function renderShareCanvas(p) {
     const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d");
-    const cs = getComputedStyle(document.querySelector(".card"));
-    const g1 = cs.getPropertyValue("--glow1").trim() || "#4a2bb3", g2 = cs.getPropertyValue("--glow2").trim() || "#ffd166";
-    const grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, g1); grad.addColorStop(.75, "#0b0b10");
+    const cs = getComputedStyle(document.documentElement);
+    const grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, "#5a2fd0"); grad.addColorStop(1, "#1f6bff");
     ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-    const font = (w, s) => `${w} ${s}px ${cs.getPropertyValue("--font") || "system-ui, sans-serif"}`;
-    const wrap = (text, maxW, size, weight) => { ctx.font = font(weight, size); const words = text.split(" "), lines = []; let cur = "";
+    const glow = ctx.createRadialGradient(W, H, 0, W, H, 900); glow.addColorStop(0, "rgba(255,209,102,.32)"); glow.addColorStop(1, "rgba(255,209,102,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    const family = (cs.getPropertyValue("--font") || "system-ui, sans-serif").trim();
+    const font = (w, s) => `${w} ${s}px ${family}`;
+    const wrap = (text, maxW, size, weight) => { ctx.font = font(weight, size); const words = String(text).split(" "), lines = []; let cur = "";
       for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
       if (cur) lines.push(cur); return lines; };
     const pad = 84; let y = 150;
-    ctx.fillStyle = "rgba(246,243,255,.7)"; ctx.font = font(800, 30); ctx.letterSpacing = "5px";
+    ctx.fillStyle = "rgba(246,243,255,.75)"; ctx.font = font(800, 30); ctx.letterSpacing = "5px";
     ctx.fillText(`${NAME} · ${YEAR}`.toUpperCase(), pad, y); ctx.letterSpacing = "0px";
     y += 110; ctx.fillStyle = "#f6f3ff";
     const nameLines = wrap(p.name, W - pad * 2, 104, 800); ctx.font = font(800, 104);
     for (const ln of nameLines) { ctx.fillText(ln, pad, y); y += 108; }
-    y += 10; ctx.fillStyle = g2; ctx.font = font(800, 46); ctx.fillText(p.archetype.title, pad, y);
-    y += 56; ctx.fillStyle = "rgba(246,243,255,.78)"; ctx.font = font(600, 30);
+    y += 10; ctx.fillStyle = "#ffd166"; ctx.font = font(800, 46); ctx.fillText(p.archetype.title, pad, y);
+    y += 56; ctx.fillStyle = "rgba(246,243,255,.82)"; ctx.font = font(600, 30);
     for (const ln of wrap(p.archetype.blurb, W - pad * 2, 30, 600)) { ctx.fillText(ln, pad, y); y += 40; }
     y += 70;
     const stats = shareStats(p), colW = (W - pad * 2) / 2;
     stats.forEach(([v, k], i) => {
       const x = pad + (i % 2) * colW, yy = y + Math.floor(i / 2) * 170;
       ctx.fillStyle = "#f6f3ff"; ctx.font = font(800, 68); ctx.fillText(String(v), x, yy);
-      ctx.fillStyle = "rgba(246,243,255,.6)"; ctx.font = font(800, 24); ctx.letterSpacing = "3px"; ctx.fillText(k.toUpperCase(), x, yy + 40); ctx.letterSpacing = "0px";
+      ctx.fillStyle = "rgba(246,243,255,.68)"; ctx.font = font(800, 24); ctx.letterSpacing = "3px"; ctx.fillText(k.toUpperCase(), x, yy + 40); ctx.letterSpacing = "0px";
     });
-    ctx.fillStyle = "rgba(246,243,255,.5)"; ctx.font = font(800, 24); ctx.letterSpacing = "4px";
+    ctx.fillStyle = "rgba(246,243,255,.6)"; ctx.font = font(800, 24); ctx.letterSpacing = "4px";
     ctx.fillText("MADE WITH GITSTALGIA", pad, H - 90); ctx.letterSpacing = "0px";
-    c.toBlob(blob => {
+    return c;
+  }
+  function downloadPng(p) {
+    renderShareCanvas(p).toBlob(blob => {
       if (!blob) { toast("Couldn't render the image"); return; }
       const a = el("a", { href: URL.createObjectURL(blob), download: `${NAME}-${YEAR}-${p.name}.png`.replace(/[^\w.\-]+/g, "-") });
       document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
@@ -618,9 +624,10 @@
       this.card.dataset.theme = slide.theme; document.documentElement.dataset.theme = slide.theme;
       const old = this.stage.firstElementChild;
       if (old) { old.classList.add("leave"); old.addEventListener("animationend", () => old.remove(), { once: true }); if (REDUCED) old.remove(); }
-      const node = el("section", { class: "slide enter", role: "group", "aria-roledescription": "slide", "aria-label": `Slide ${i + 1} of ${this.deck.length}` });
-      const kids = slide.render();
-      node.append(...kids.filter(Boolean));
+      const node = el("section", { class: "slide enter " + ["deco-a", "deco-b", "deco-c"][i % 3], role: "group", "aria-roledescription": "slide", "aria-label": `Slide ${i + 1} of ${this.deck.length}` });
+      const kids = slide.render().filter(Boolean);
+      if (!kids.some(k => k.classList && k.classList.contains("spacer"))) kids.push(spacer());
+      node.append(...kids);
       this.stage.append(node);
       node.querySelectorAll("[class~=hero]").forEach(h => h._count && h._count());
       node.querySelectorAll(".reveal").forEach(r => r._enter && r._enter());
@@ -653,5 +660,5 @@
     }
   }
   const player = new Player();
-  window.gitstalgia = { player, data: DATA, fnv1a32 };
+  window.gitstalgia = { player, data: DATA, fnv1a32, renderShareCanvas };
 })();
