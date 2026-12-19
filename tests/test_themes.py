@@ -94,3 +94,50 @@ def test_render_theme_block_is_script_safe():
     html = render_html(tiny_model(), theme=t)
     block = html.split('id="gitstalgia-theme">', 1)[1].split("</script>", 1)[0]
     assert "</script>" not in block and "<!--" not in block
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_raw_placeholders_only_for_html_vars(name):
+    from gitstalgia.themes import HTML_VARS
+
+    t = load_theme(name)
+    raw = re.compile(r"\{!([a-z_]+)")
+    escaped = re.compile(r"\{([a-z_]+)(?:\|[^}]*)?\}")
+    for key, value in t.vocab.items():
+        if key in ("archetypes", "personas"):
+            for entry in value.values():
+                assert not raw.findall(entry["title"] + entry["blurb"]), f"{name}: {key} must not insert raw HTML"
+            continue
+        for v in raw.findall(value):
+            assert v in HTML_VARS, f"{name}: {key} inserts {v!r} raw, but it is user text"
+        for v in escaped.findall(value):
+            assert v not in HTML_VARS, f"{name}: {key} escapes {v!r}, which carries HTML"
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_theme_assets_cannot_break_out_of_their_tags(name):
+    t = load_theme(name)
+    assert "</script" not in t.js.lower() and "</style" not in t.css.lower()
+    for marker in ("__TITLE__", "__SKIN__", "__ENGINE__", "/*__CSS__*/", "/*__JS__*/", "__DATA_BLOCK__"):
+        assert marker not in t.js and marker not in t.css, f"{name}: asset contains {marker}"
+
+
+def test_app_js_defines_html_vars_as_in_contract():
+    from gitstalgia.themes import HTML_VARS
+
+    js = (load_theme("wrapped").template_dir / "app.js").read_text(encoding="utf-8")
+    base = js.split("const BASE = {", 1)[1].split("\n  };", 1)[0]
+    raw = set(re.findall(r"\{!([a-z_]+)", base))
+    assert raw == HTML_VARS
+
+
+@pytest.mark.parametrize("bad", ["../wrapped", "..\\..\\x", "C:\\x", "\\\\host\\share", "Wrapped", "", 7, None])
+def test_load_theme_rejects_anything_but_a_known_name(bad):
+    with pytest.raises(ThemeNotFound):
+        load_theme(bad)
+
+
+def test_render_single_pass_markers_in_user_text():
+    html = render_html(tiny_model(meta={"name": "__TITLE__ ${x} /*__JS__*/", "year": 2026}))
+    assert "<title>__TITLE__ ${x} /*__JS__*/ 2026</title>" in html
+    assert html.count("/*__JS__*/") == 1  # the one inside the title, not an unfilled marker

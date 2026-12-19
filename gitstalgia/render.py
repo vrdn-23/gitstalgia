@@ -5,6 +5,7 @@ import base64
 import gzip
 import html
 import json
+import re
 from pathlib import Path
 
 from gitstalgia.themes import Theme, load_theme
@@ -53,12 +54,13 @@ def render_html(model: dict, theme: Theme | None = None, compress: bool = True) 
     assert len(parts) == 2, "template must contain exactly one __DATA_BLOCK__ marker"
     head, tail = parts
 
-    def fill(t: str) -> str:  # assets first, title last: user text can never expand a marker
-        return (
-            t.replace("/*__CSS__*/", css).replace("/*__THEME_CSS__*/", theme.css)
-            .replace("/*__JS__*/", js).replace("/*__THEME_JS__*/", theme.js)
-            .replace("__SKIN__", html.escape(theme.name)).replace("__ENGINE__", html.escape(theme.engine))
-            .replace("__TITLE__", title)
-        )
+    table = {
+        "/*__CSS__*/": css, "/*__THEME_CSS__*/": theme.css, "/*__JS__*/": js, "/*__THEME_JS__*/": theme.js,
+        "__SKIN__": html.escape(theme.name), "__ENGINE__": html.escape(theme.engine), "__TITLE__": title,
+    }
+    marker = re.compile("|".join(re.escape(k) for k in table))
+
+    def fill(t: str) -> str:  # one pass: inserted text is never scanned for markers again
+        return marker.sub(lambda m: table[m.group(0)], t)
 
     return fill(head) + data_block(model, compress) + theme_block(theme) + fill(tail)

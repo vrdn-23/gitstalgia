@@ -4,7 +4,7 @@ window.gitstalgiaTheme = (() => {
 
   function bars(values, labels, hi, opts, ctx) {
     const { el, fmt } = ctx, max = Math.max(1, ...values);
-    const row = el("div", { class: "ascii", role: "img", "aria-label": opts.label || "" });
+    const row = el("div", { class: "ascii", role: "img", "aria-label": opts.label || "", style: `--cols:${values.length}` });
     values.forEach((v, i) => {
       const ch = v ? BLOCKS[Math.min(7, Math.round((v / max) * 7))] : "\u00a0";
       row.append(el("span", { class: "col" + (i === hi ? " hi" : ""), title: `${labels[i] || i}: ${fmt(v)}` }, el("b", {}, ch), el("i", {}, labels[i] ? String(labels[i]) : "")));
@@ -65,7 +65,7 @@ window.gitstalgiaTheme = (() => {
     for (const ln of wrapText(x, strip(arch.blurb), W - 192, 30, 500, mono)) { line(`# ${ln}`, y, dim, 30, 500); y += 42; }
     y += 40;
     for (const [v, k] of shareStats(p)) { line(`${k.toUpperCase().replace(/\s+/g, "_").padEnd(16, " ")}= ${v}`, y, fg, 34); y += 54; }
-    line(`$ ▮`, H - 150, fg, 34);
+    line(`$ ▮`, y + 30, fg, 34);
     line(`# ${ctx.Vt("share.brand")}`, H - 96, dim, 26);
     return c;
   }

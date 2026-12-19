@@ -149,7 +149,7 @@
     "number.eyebrow": "Your commits",
     "number.unit": "{n|commit|commits}",
     "number.lede_cameo": "One of <b>{people}</b> people who shipped something here {this}.",
-    "number.lede_rank": "That puts you in the <b>top {percentile}%</b> of {people} contributors{!rank}.",
+    "number.lede_rank": "That puts you in the <b>top {percentile}%</b> of {people} contributors{!ranknote}.",
     "number.rank": ", <b>#{rank}</b> overall",
     "number.lede_share": "<b>{share}</b> of everything that landed {this}.",
     "number.foot": "{share} of all commits · {prs} pull requests",
@@ -236,12 +236,13 @@
     });
   }
   const V = (key, vars) => tpl(VOCAB[key] ?? BASE[key] ?? key, vars);
-  const strip = html => { const t = document.createElement("div"); t.innerHTML = html; return t.textContent; };
+  const strip = html => new DOMParser().parseFromString(String(html ?? ""), "text/html").body.textContent;  // never executes markup
   const Vt = (key, vars) => strip(V(key, vars));   // text-only (buttons, labels, placeholders)
   /* a theme may rename an archetype or persona and re-template its blurb from the model's vars */
   const voiced = (entry, group) => {
     const o = VOCAB[group] && VOCAB[group][entry.id];
-    return o ? { id: entry.id, title: strip(tpl(o.title, entry.vars)), blurb: tpl(o.blurb, entry.vars) } : entry;
+    if (o && entry.vars) return { id: entry.id, title: strip(tpl(o.title, entry.vars)), blurb: tpl(o.blurb, entry.vars) };
+    return { id: entry.id, title: entry.title, blurb: esc(entry.blurb) };   // models saved before 0.2 carry no vars: keep their English copy
   };
   const archetypeOf = p => voiced(p.archetype, "archetypes");
   const personaOf = p => voiced(p.time_persona, "personas");
@@ -376,9 +377,14 @@
   const CTX = { el, svg, fmt, compact, pct, esc, V, Vt, tpl, plural, firstName, parseDate, shortDate, longDate, hour12,
     MONTHS, MONTHS_S, DAYS, MONTH_IDX, RANGE, FULL, PERIOD, YEAR, NAME, REDUCED, META, REPO, PEOPLE, THEME,
     archetypeOf, personaOf, lenClass, heroText, stackedShares, board, cloud, tiles, ref };
-  const heroNum = (n, unit, opts) => HOOKS.heroNum ? HOOKS.heroNum(n, unit, opts || {}, CTX, baseHeroNum) : baseHeroNum(n, unit, opts);
-  const bars = (values, labels, hi, opts) => HOOKS.bars ? HOOKS.bars(values, labels, hi, opts || {}, CTX, baseBars) : baseBars(values, labels, hi, opts);
-  const heatmap = (byDay, peak) => HOOKS.heatmap ? HOOKS.heatmap(byDay, peak, CTX, baseHeatmap) : baseHeatmap(byDay, peak);
+  const hook = (name, fallback) => (...args) => {
+    if (typeof HOOKS[name] !== "function") return fallback(...args);
+    try { return HOOKS[name](...args, CTX, fallback); }
+    catch (err) { console.error(`gitstalgia: theme hook ${name} failed`, err); return fallback(...args); }
+  };
+  const heroNum = (n, unit, opts) => hook("heroNum", baseHeroNum)(n, unit, opts || {});
+  const bars = (values, labels, hi, opts) => hook("bars", baseBars)(values, labels, hi, opts || {});
+  const heatmap = (byDay, peak) => hook("heatmap", baseHeatmap)(byDay, peak);
   const monthBars = (vals, hi) => bars(MONTH_IDX.map(i => vals[i]), MONTH_IDX.map(i => MONTH_IDX.length <= 8 ? MONTHS_S[i] : MONTHS_S[i][0]), MONTH_IDX.indexOf(hi), { label: "Commits by month" });
   const hourBars = (vals, hi) => bars(vals, Array.from({ length: 24 }, (_, i) => [0, 6, 12, 18].includes(i) ? hour12(i).replace("midnight", "12am") : ""), hi, { label: "Commits by hour of day" });
   Object.assign(CTX, { heroNum, bars, heatmap, monthBars, hourBars });
@@ -598,7 +604,7 @@
       eyebrow(V("number.eyebrow")),
       heroNum(p.commits, Vt("number.unit", { n: p.commits })),
       lede(cameo ? V("number.lede_cameo", { people: PEOPLE.length })
-         : many ? V("number.lede_rank", { percentile: p.percentile, people: PEOPLE.length, rank: p.rank <= 3 ? V("number.rank", { rank: p.rank }) : "" })
+         : many ? V("number.lede_rank", { percentile: p.percentile, people: PEOPLE.length, ranknote: p.rank <= 3 ? V("number.rank", { rank: p.rank }) : "" })
          : V("number.lede_share", { share: pct(p.share) })),
       p.commits >= 3 ? monthBars(p.by_month, p.by_month.indexOf(Math.max(...p.by_month))) : null,
       spacer(),
@@ -731,7 +737,7 @@
   }
   Object.assign(CTX, { shareStats, shareText, baseShareCard });
   function shareSlide(p) {
-    const card = HOOKS.shareCard ? HOOKS.shareCard(p, CTX) : baseShareCard(p);
+    const card = hook("shareCard", baseShareCard)(p);
     const copyBtn = el("button", { class: "btn small", onclick: () => copy(shareText(p), Vt("toast.copied")) }, Vt("share.copy"));
     const linkBtn = el("button", { class: "btn small ghost", onclick: () => copy(location.href.replace(/&s=\d+$/, ""), Vt("toast.link")) }, Vt("share.link"));
     const pngBtn = el("button", { class: "btn small ghost", onclick: () => downloadPng(p) }, Vt("share.png"));
@@ -771,6 +777,11 @@
     for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
     if (cur) lines.push(cur); return lines;
   }
+  /* shrink a font size until text fits a width (painters use it for long stat values and titles) */
+  function fitText(ctx, text, maxW, size, minSize, weight, family) {
+    for (let sz = size; sz >= minSize; sz -= 2) { ctx.font = `${weight} ${sz}px ${family}`; if (ctx.measureText(String(text)).width <= maxW) return sz; }
+    return minSize;
+  }
   function baseShareCanvas(p) {
     const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d");
@@ -796,20 +807,20 @@
     y += 6; ctx.fillStyle = fg; dim(.86); ctx.font = font(600, 32);
     for (const ln of wrapText(ctx, strip(arch.blurb), W - pad * 2, 32, 600, family)) { ctx.fillText(ln, pad, y); y += 42; }
     dim(1);
-    const stats = shareStats(p), colW = (W - pad * 2) / 2;
-    const rows = Math.ceil(stats.length / 2), top = Math.max(y + 90, 640), bottom = H - 190;
-    const rowGap = (bottom - top) / Math.max(rows - 1, 1);
+    const stats = shareStats(p), colW = (W - pad * 2) / 2, rows = Math.ceil(stats.length / 2);
+    const rowH = 150, top = Math.max(y + 110, H - 170 - rowH * (rows - 1) - 60);
+    ctx.fillStyle = accent; ctx.fillRect(pad, top - 90, W - pad * 2, 3);
     stats.forEach(([v, k], i) => {
-      const x = pad + (i % 2) * colW, yy = top + Math.floor(i / 2) * rowGap;
-      ctx.fillStyle = fg; ctx.font = font(800, 72); ctx.fillText(String(v), x, yy);
+      const x = pad + (i % 2) * colW, yy = top + Math.floor(i / 2) * rowH;
+      ctx.fillStyle = fg; ctx.font = font(800, fitText(ctx, v, colW - 30, 72, 30, 800, family)); ctx.fillText(String(v), x, yy);
       dim(.85); ctx.font = font(800, 24); ctx.letterSpacing = "3px"; ctx.fillText(k.toUpperCase(), x, yy + 42); ctx.letterSpacing = "0px"; dim(1);
     });
     dim(.7); ctx.font = font(800, 24); ctx.letterSpacing = "4px";
     ctx.fillText(Vt("share.brand").toUpperCase(), pad, H - 90); ctx.letterSpacing = "0px"; dim(1);
     return c;
   }
-  Object.assign(CTX, { wrapText, cssVar, baseShareCanvas, strip });
-  const renderShareCanvas = p => HOOKS.shareCanvas ? HOOKS.shareCanvas(p, CTX) : baseShareCanvas(p);
+  Object.assign(CTX, { wrapText, fitText, cssVar, baseShareCanvas, strip });
+  const renderShareCanvas = p => hook("shareCanvas", baseShareCanvas)(p);
   function downloadPng(p) {
     renderShareCanvas(p).toBlob(blob => {
       if (!blob) { toast("Couldn't render the image"); return; }
@@ -851,12 +862,13 @@
   }
 
   /* ---------- layout engines ----------
-     Each engine places the slide nodes the player builds; the player owns decks, routing and chrome. */
+     Each engine places slides; the player owns decks, routing and chrome. show() returns the slide node it displayed. */
   const stories = {
     tapNav: true,
     mount() {},
     reset(pl) { pl.stage.replaceChildren(); },
-    show(pl, i, node) {
+    show(pl, i) {
+      const node = pl.build(i);
       pl.card.dataset.theme = node.dataset.theme; document.documentElement.dataset.theme = node.dataset.theme;
       for (const old of [...pl.stage.children]) {
         if (REDUCED || old.classList.contains("leave")) { old.remove(); continue; }
@@ -866,19 +878,39 @@
       node.classList.add("enter");
       pl.stage.append(node);
       pl.reveal(node);
+      return node;
     },
   };
 
   const scroll = {
     tapNav: false,
     mount(pl) {
+      // reveal a slide when any part of it is on screen (works for slides taller than the stage too)
       pl.observer = new IntersectionObserver(entries => {
-        for (const e of entries) if (e.isIntersecting && e.intersectionRatio >= .5) {
+        for (const e of entries) if (e.isIntersecting) {
           const i = Number(e.target.dataset.i);
+          if (pl.scrolling && i !== pl.scrollTarget) continue;   // a smooth jump passes slides without revealing them
           pl.reveal(e.target);
-          if (i !== pl.i && !pl.scrolling) pl.setCurrent(i);
         }
-      }, { root: pl.stage, threshold: [.5] });
+      }, { root: pl.stage, threshold: 0 });
+      // the current slide is the one at the top edge of the stage (a reading position), pinned to the first/last at the ends
+      const current = () => {
+        const st = pl.stage, nodes = pl.nodes || [];
+        if (!nodes.length) return -1;
+        if (st.scrollTop <= 2) return 0;
+        if (st.scrollTop + st.clientHeight >= st.scrollHeight - 2) return nodes.length - 1;
+        const probe = st.scrollTop + Math.min(60, st.clientHeight * .1);
+        return Math.max(0, nodes.findIndex(n => probe < n.offsetTop + n.offsetHeight));
+      };
+      let raf = 0;
+      pl.stage.addEventListener("scroll", () => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => {
+          const i = current();
+          if (pl.scrolling) { if (i === pl.scrollTarget) pl.scrolling = false; return; }   // a jump is over when it arrives
+          if (i >= 0 && i !== pl.i) pl.setCurrent(i);
+        });
+      }, { passive: true });
     },
     reset(pl) {
       pl.observer.disconnect();
@@ -888,28 +920,27 @@
       pl.stage.scrollTop = 0;
       document.documentElement.dataset.theme = pl.nodes[0] ? pl.nodes[0].dataset.theme : "";
     },
-    show(pl, i, node, dir, silent) {
-      const target = pl.nodes[i];
-      pl.scrolling = true; clearTimeout(pl._scrollT);
-      target.scrollIntoView({ behavior: REDUCED || silent ? "auto" : "smooth", block: "start" });
-      pl._scrollT = setTimeout(() => { pl.scrolling = false; }, REDUCED || silent ? 50 : 650);
+    show(pl, i, dir, silent) {
+      const target = pl.nodes[i], instant = REDUCED || silent;
+      pl.scrolling = true; pl.scrollTarget = i; clearTimeout(pl._scrollT);
+      target.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
+      pl._scrollT = setTimeout(() => { pl.scrolling = false; }, instant ? 50 : 1500);  // fallback where scrollend is missing
       pl.reveal(target);
+      return target;
     },
-    build: true, // the player must not build a second node; use pl.nodes[i]
   };
 
   const terminal = {
     tapNav: false,
     mount(pl) { pl.blocks = []; pl.user = (PEOPLE[0] ? "you" : "guest"); },
     reset(pl) { pl.stage.replaceChildren(); pl.blocks = []; },
-    show(pl, i, node, dir, silent) {
+    show(pl, i, dir, silent) {
       // the screen always shows blocks 0..i: append missing ones (only the last types), drop the ones past i
       while (pl.blocks.length > i + 1) pl.blocks.pop().remove();
       for (let k = pl.blocks.length; k <= i; k++) {
-        const n = k === i ? node : pl.build(k);
-        const slide = pl.deck[k];
+        const n = pl.build(k), slide = pl.deck[k];
         const block = el("section", { class: "block", "data-theme": n.dataset.theme },
-          el("div", { class: "prompt", "aria-hidden": "true" }, el("span", { class: "ps1" }, `${pl.user}@${NAME.toLowerCase().replace(/\s+/g, "-")}`), el("span", { class: "sep" }, ":~$ "), el("span", { class: "cmd" }, `gitstalgia ${slide.id}`), el("span", { class: "cursor" })),
+          el("div", { class: "prompt", "aria-hidden": "true" }, el("span", { class: "ps1" }, `${pl.user}@git`), el("span", { class: "sep" }, ":~$ "), el("span", { class: "cmd" }, `gitstalgia ${slide.id}`), el("span", { class: "cursor" })),
           n);
         n.classList.add("out");
         pl.stage.append(block); pl.blocks.push(block);
@@ -921,8 +952,10 @@
         } else pl.reveal(n);
       }
       pl.stage.querySelectorAll(".block .cursor").forEach((c, k, all) => c.classList.toggle("on", k === all.length - 1));
+      const node = pl.blocks[i].querySelector(".slide");
       document.documentElement.dataset.theme = node.dataset.theme;
       requestAnimationFrame(() => { pl.stage.scrollTop = pl.stage.scrollHeight; });
+      return node;
     },
   };
 
@@ -938,26 +971,28 @@
     },
     reset(pl) { pl.stage.replaceChildren(); pl.wins = []; this.tasks(pl); },
     tasks(pl) {
-      pl.taskbar.querySelector(".tasks").replaceChildren(...pl.wins.map(w => el("button", { type: "button", class: w.i === pl.i ? "on" : "", onclick: () => pl.go(w.i) }, strip(V(`${pl.deck[w.i].id}.eyebrow`) === `${pl.deck[w.i].id}.eyebrow` ? pl.deck[w.i].id : V(`${pl.deck[w.i].id}.eyebrow`)))));
+      pl.taskbar.querySelector(".tasks").replaceChildren(...pl.wins.map(w => el("button", { type: "button", class: w.i === pl.i ? "on" : "", onclick: () => pl.go(w.i) }, w.title)));
     },
-    show(pl, i, node) {
+    show(pl, i) {
       for (const w of pl.wins.filter(w => w.i > i)) { w.node.remove(); }
       pl.wins = pl.wins.filter(w => w.i <= i);
       let win = pl.wins.find(w => w.i === i);
       if (!win) {
-        const n = pl.deck.length, eb = node.querySelector(".eyebrow");
+        const node = pl.build(i), n = pl.deck.length, eb = node.querySelector(".eyebrow");
         const title = eb ? eb.textContent : pl.deck[i].id;
         const frame = el("section", { class: "win", "data-theme": node.dataset.theme, style: `--k:${pl.wins.length % 5}` },
           el("div", { class: "titlebar ui" }, el("span", { class: "t" }, `${title} — ${Vt("nav.slide", { i: i + 1, n })}`),
-            el("button", { class: "x", type: "button", "aria-label": "Close", onclick: () => pl.prev() }, "×")),
+            // closing window i closes it and everything stacked above it
+            el("button", { class: "x", type: "button", "aria-label": "Close", onclick: () => pl.go(i - 1) }, "×")),
           el("div", { class: "body" }, node));
-        pl.stage.append(frame); win = { i, node: frame }; pl.wins.push(win);
+        pl.stage.append(frame); win = { i, node: frame, slide: node, title }; pl.wins.push(win);
         while (pl.wins.length > 4) pl.wins.shift().node.remove();
       }
       pl.wins.forEach(w => { w.node.classList.toggle("behind", w !== win); w.node.style.zIndex = w === win ? 10 : 1 + w.i % 8; });
-      document.documentElement.dataset.theme = node.dataset.theme;
-      pl.reveal(node);
+      document.documentElement.dataset.theme = win.slide.dataset.theme;
+      pl.reveal(win.slide);
       this.tasks(pl);
+      return win.slide;
     },
   };
   const ENGINES = { stories, scroll, terminal, windows };
@@ -1040,16 +1075,21 @@
       if (!kids.some(k => k.classList && k.classList.contains("spacer"))) kids.push(spacer());
       node.append(el("div", { class: "spacer top" }), ...kids);
       const sw = node.querySelector("#switch"); if (sw) sw.addEventListener("click", () => { location.hash = "#pick"; });
-      if (HOOKS.decorate) HOOKS.decorate(node, slide, i, CTX);
+      hook("decorate", () => {})(node, slide, i);
       return node;
     }
-    /* count-ups and reveal effects, once per node */
+    /* count-ups and reveal effects, once per node; the picker gets focus the moment it is actually visible */
     reveal(node) {
       if (node._revealed) return; node._revealed = true;
       node.classList.add("seen");
       node.querySelectorAll("[class~=hero]").forEach(h => h._count && h._count());
       const slide = this.deck[Number(node.dataset.i)];
       if (slide && slide.onEnter) slide.onEnter(node);
+      if (slide && slide.id === "picker") this.focusPicker(node);
+    }
+    focusPicker(node) {
+      if (!matchMedia("(pointer:fine)").matches) return;
+      setTimeout(() => { const inp = node.querySelector("input"); if (inp && inp.offsetParent !== null) inp.focus({ preventScroll: true }); }, 60);
     }
     goId(id, silent) { const i = this.deck.findIndex(s => s.id === id); if (i >= 0) this.go(i, silent); }
     next() { if (this.i < this.deck.length - 1) this.go(this.i + 1); }
@@ -1057,9 +1097,10 @@
     go(i, silent) {
       i = Math.max(0, Math.min(this.deck.length - 1, i));
       if (i === this.i) return;
-      const dir = i > this.i ? 1 : -1; this.i = i;
-      const node = this.engine.build ? this.nodes[i] : this.build(i);
-      this.engine.show(this, i, node, dir, silent);
+      const dir = i > this.i ? 1 : -1, prev = this.i; this.i = i;
+      let node;
+      try { node = this.engine.show(this, i, dir, silent); }
+      catch (err) { this.i = prev; console.error("gitstalgia: slide failed to render", err); return; }
       this.afterShow(node, silent);
     }
     /* the engine moved the viewport (scroll): adopt the slide without moving again */
@@ -1070,7 +1111,7 @@
       const eb = node.querySelector(".eyebrow"), hero = node.querySelector(".hero");
       this.announcer.textContent = `${eb ? eb.textContent + ". " : ""}${hero ? hero.textContent : ""}`;
       if (!silent || location.hash === "") this.syncHash();
-      if (this.mode === "repo" && slide.id === "picker" && matchMedia("(pointer:fine)").matches) setTimeout(() => node.querySelector("input")?.focus({ preventScroll: this.engine === scroll }), 350);
+      if (slide.id === "picker") this.focusPicker(node);
       this.toggleMenu(false);
     }
     syncHash() {

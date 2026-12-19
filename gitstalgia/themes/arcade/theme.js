@@ -16,6 +16,7 @@ window.gitstalgiaTheme = (() => {
     "%": ["11001","11010","00010","00100","01000","01011","10011"],
   };
   const pixelable = text => [...text].every(ch => GLYPHS[ch]);
+  const ordinal = n => { const m = n % 100; return n + (m >= 11 && m <= 13 ? "TH" : ["TH", "ST", "ND", "RD"][n % 10] || "TH"); };
 
   function heroNum(n, unit, opts, ctx, fallback) {
     const { el, fmt, compact, REDUCED } = ctx;
@@ -49,7 +50,7 @@ window.gitstalgiaTheme = (() => {
     return el("div", { class: "share hiscore", id: "sharecard" },
       el("div", { class: "ttl" }, "HI-SCORE"),
       el("div", { class: "sub" }, `${ctx.NAME} · ${ctx.PERIOD}`),
-      el("div", { class: "row1" }, el("span", { class: "rk" }, `${p.rank}${p.rank === 1 ? "ST" : p.rank === 2 ? "ND" : p.rank === 3 ? "RD" : "TH"}`), el("span", { class: "nm" }, p.name), el("span", { class: "sc" }, fmt(p.commits))),
+      el("div", { class: "row1" }, el("span", { class: "rk" }, ordinal(p.rank || 1)), el("span", { class: "nm" }, p.name), el("span", { class: "sc" }, fmt(p.commits))),
       el("div", { class: "cls" }, `CLASS: ${arch.title}`),
       el("div", { class: "blurb", html: arch.blurb }),
       el("table", {}, shareStats(p).slice(1).map(([v, k]) => el("tr", {}, el("td", {}, k), el("td", {}, v)))),
@@ -73,7 +74,7 @@ window.gitstalgiaTheme = (() => {
     const score = fmt(p.commits), px = Math.min(22, Math.floor(700 / (score.length * 6)));
     const total = score.length * 6 * px - px; let sx = (W - total) / 2;
     for (const ch of score) { const rows = GLYPHS[ch] || GLYPHS["0"]; rows.forEach((row, r) => [...row].forEach((b, col) => { if (b === "1") { x.fillStyle = "#f8f8ff"; x.fillRect(sx + col * px, 330 + r * px, px - 2, px - 2); } })); sx += 6 * px; }
-    text(`1ST   ${p.name.toUpperCase()}`, 110, 560, 40, "#12d6ff");
+    text(`${ordinal(p.rank || 1)}   ${p.name.toUpperCase()}`, 110, 560, 40, "#12d6ff");
     const arch = archetypeOf(p);
     text(`CLASS: ${strip(arch.title).toUpperCase()}`, 110, 640, 44, "#ff2d95");
     let y = 700; x.textAlign = "left";

@@ -20,6 +20,7 @@ from gitstalgia.gitlog import (
 )
 from gitstalgia.identity import resolve_people
 from gitstalgia.model import build_model
+from gitstalgia.personas import archetype, time_persona
 from gitstalgia.render import render_html
 from gitstalgia.themes import ThemeNotFound, list_themes, load_theme
 
@@ -56,6 +57,16 @@ def slugify(name: str) -> str:
     return slug or "repo"
 
 
+def backfill_persona_vars(model: dict) -> None:
+    """Models written by 0.1.x carry archetypes without template ``vars``; recompute so themes can re-voice them."""
+    repo = model.get("repo", {})
+    for p in model.get("people", []):
+        if "vars" not in p.get("archetype", {}):
+            p["archetype"] = archetype(p, repo)
+        if "vars" not in p.get("time_persona", {}):
+            p["time_persona"] = time_persona(p["by_hour"], p["by_weekday"], p.get("commits", 0))
+
+
 def _human_size(n: int) -> str:
     return f"{n / 1_000_000:.1f} MB" if n >= 1_000_000 else f"{n / 1000:.0f} KB"
 
@@ -66,8 +77,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"gitstalgia {__version__}")
         return EXIT_OK
     if args.list_themes:
-        for t in list_themes():
-            print(f"{t.name:<16} {t.title:<16} {t.tagline}")
+        try:
+            for t in list_themes():
+                print(f"{t.name:<16} {t.title:<16} {t.tagline}")
+        except (ValueError, OSError) as e:
+            print(f"gitstalgia: broken theme: {e}", file=sys.stderr)
+            return EXIT_NOT_A_REPO
         return EXIT_OK
 
     def say(msg: str) -> None:
@@ -84,9 +99,10 @@ def main(argv: list[str] | None = None) -> int:
         out_path = Path(args.out) if args.out else Path(f"{slugify(meta['name'])}-{meta['year']}.html")
         try:
             theme = load_theme(args.theme or "wrapped")
-        except ThemeNotFound as e:
+        except (ThemeNotFound, ValueError, OSError) as e:
             print(f"gitstalgia: {e}", file=sys.stderr)
             return EXIT_NOT_A_REPO
+        backfill_persona_vars(model)
         html = render_html(model, theme, compress=not args.no_compress)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(html, encoding="utf-8")

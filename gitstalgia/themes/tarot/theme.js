@@ -39,14 +39,14 @@ window.gitstalgiaTheme = (() => {
     for (const ln of wrapText(x, `${p.name} · ${ctx.NAME} · ${ctx.PERIOD}`, W - 240, 32, 400, font).slice(0, 2)) { x.fillText(ln, W / 2, y + 8); y += 42; }
     x.font = `italic 27px ${font}`; y += 8;
     for (const ln of wrapText(x, strip(arch.blurb), W - 240, 27, 400, font).slice(0, 3)) { x.fillText(ln, W / 2, y + 8); y += 36; }
-    const stats = shareStats(p).slice(0, 6), top = H - 250, colW = (W - 240) / 3;
+    const stats = shareStats(p).slice(0, 6), top = H - 290, colW = (W - 240) / 3;
     x.strokeStyle = gold; x.beginPath(); x.moveTo(140, top - 60); x.lineTo(W - 140, top - 60); x.stroke();
     stats.forEach(([v, k], i) => {
       const cx = 120 + colW * (i % 3) + colW / 2, cy = top + Math.floor(i / 3) * 84;
-      x.fillStyle = ink; x.font = `700 38px ${font}`; x.fillText(String(v), cx, cy);
+      x.fillStyle = ink; x.font = `700 ${ctx.fitText(x, v, colW - 16, 38, 20, 700, font)}px ${font}`; x.fillText(String(v), cx, cy);
       x.fillStyle = dim; x.font = `700 16px ${font}`; x.letterSpacing = "3px"; x.fillText(k.toUpperCase(), cx, cy + 28); x.letterSpacing = "0px";
     });
-    x.fillStyle = dim; x.font = `700 18px ${font}`; x.letterSpacing = "8px"; x.fillText(ctx.Vt("share.brand").toUpperCase(), W / 2, H - 100); x.letterSpacing = "0px";
+    x.fillStyle = dim; x.font = `700 18px ${font}`; x.letterSpacing = "8px"; x.fillText(ctx.Vt("share.brand").toUpperCase(), W / 2, H - 128); x.letterSpacing = "0px";
     return c;
   }
   return { decorate, shareCard, shareCanvas };

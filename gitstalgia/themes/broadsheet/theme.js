@@ -2,7 +2,7 @@
 window.gitstalgiaTheme = (() => {
   function decorate(node, slide, i, ctx) {
     // drop caps only where a letter starts the paragraph (a split "1" + "2 commits" reads wrong)
-    if (!["cover", "archetype", "share"].includes(slide.id)) node.querySelectorAll(".lede").forEach(l => { if (/^[A-Za-z]/.test(l.textContent.trim())) l.classList.add("dropcap"); });
+    if (["hello", "outro", "picker", "newcomers"].includes(slide.id)) node.querySelectorAll(".lede").forEach(l => { if (/^[A-Za-z]/.test(l.textContent.trim())) l.classList.add("dropcap"); });
     if (slide.id !== "cover") return;
     const { el, fmt, pct, esc, REPO: R, MONTHS, longDate } = ctx;
     const items = [];

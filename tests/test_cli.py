@@ -170,3 +170,28 @@ def test_cli_from_json_with_theme(tmp_path):
     out = tmp_path / "b.html"
     assert main(["--from-json", str(j), "--theme", "cinema", "--out", str(out)]) == 0
     assert 'data-skin="cinema" data-engine="scroll"' in out.read_text()
+
+
+def test_cli_from_json_backfills_persona_vars_for_old_models(tmp_path):
+    import json
+
+    repo = _six_commit_repo(tmp_path)
+    j = tmp_path / "m.json"
+    assert main([str(repo), "--year", "2026", "--out", str(tmp_path / "a.html"), "--json", str(j)]) == 0
+    model = json.loads(j.read_text())
+    for p in model["people"]:  # strip what a 0.1.x model lacks
+        p["archetype"].pop("vars")
+        p["time_persona"].pop("vars")
+    j.write_text(json.dumps(model))
+    out = tmp_path / "b.html"
+    assert main(["--from-json", str(j), "--theme", "arcade", "--out", str(out)]) == 0
+    _, data = _embedded(out)
+    assert all("vars" in p["archetype"] and "vars" in p["time_persona"] for p in data["people"])
+    assert data["people"][0]["archetype"]["vars"]["commits"] == data["people"][0]["commits"]
+
+
+def test_cli_bad_theme_type_in_toml_reports_cleanly(tmp_path, capsys):
+    repo = _six_commit_repo(tmp_path)
+    (repo / "gitstalgia.toml").write_text("[gitstalgia]\ntheme = 7\n")
+    assert main([str(repo), "--year", "2026", "--out", str(tmp_path / "x.html")]) == 1
+    assert "unknown theme" in capsys.readouterr().err

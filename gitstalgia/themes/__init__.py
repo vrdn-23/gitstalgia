@@ -24,6 +24,10 @@ ARCHETYPE_VARS = frozenset(
     {"commits", "share", "fixes", "active_days", "median", "streak", "langs", "docs_tests", "reviews", "months"}
 )
 PERSONA_VARS = frozenset({"pct"})
+# Placeholders that carry HTML built by the page (inserted raw with ``{!var}``); everything else is escaped text.
+HTML_VARS = frozenset(
+    {"brand", "dirs", "link", "mix", "names", "others", "quiet", "ranknote", "second", "sleep", "subject", "top", "tz"}
+)
 
 _S = frozenset  # noqa: E731 - terse table below
 VOCAB_VARS: dict[str, frozenset[str]] = {
@@ -62,7 +66,7 @@ VOCAB_VARS: dict[str, frozenset[str]] = {
     "hello.eyebrow": _S({"brand"}), "hello.hero": _S({"first"}), "hello.lede": _S({"first"}),
     "hello.lede_cameo": _S({"first"}), "hello.switch": _S({"link"}), "hello.switch_link": _S(),
     "number.eyebrow": _S(), "number.unit": _S({"n"}), "number.lede_cameo": _S({"people"}),
-    "number.lede_rank": _S({"percentile", "people", "rank"}), "number.rank": _S({"rank"}),
+    "number.lede_rank": _S({"percentile", "people", "ranknote"}), "number.rank": _S({"rank"}),
     "number.lede_share": _S({"share"}), "number.foot": _S({"share", "prs"}),
     "footprint.eyebrow": _S(), "footprint.unit": _S(), "footprint.lede": _S({"added", "removed", "files"}),
     "footprint.biggest": _S(), "footprint.foot": _S({"lines"}),
@@ -128,9 +132,10 @@ def available_themes() -> list[str]:
 
 
 def load_theme(name: str = DEFAULT_THEME) -> Theme:
+    # exact directory names only: no paths, no case games
+    if not isinstance(name, str) or name not in available_themes():
+        raise ThemeNotFound(str(name), available_themes())
     folder = THEMES_DIR / name
-    if "/" in name or not (folder / "theme.toml").is_file():
-        raise ThemeNotFound(name, available_themes())
     with (folder / "theme.toml").open("rb") as fh:
         data = tomllib.load(fh)
     meta = data.get("theme", {})

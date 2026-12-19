@@ -17,7 +17,7 @@
 .card { box-shadow: 0 0 0 1px rgba(232,241,255,.12), 0 30px 80px rgba(0,0,0,.6); }
 /* grid paper + corner ticks on every frame */
 .slide.deco-a, .slide.deco-b, .slide.deco-c { background: linear-gradient(var(--faint) 1px, transparent 1px) 0 0 / 100% 48px, linear-gradient(90deg, var(--faint) 1px, transparent 1px) 0 0 / 48px 100%; background-color: transparent; }
-.slide::before { content: "SYS " attr(data-i) " · " attr(data-id) " · NOMINAL"; position: absolute; top: calc(max(12px, env(safe-area-inset-top, 0px)) + 18px); left: var(--pad); font: 700 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.slide::before { content: "FRAME · " attr(data-id) " · NOMINAL"; position: absolute; top: calc(max(12px, env(safe-area-inset-top, 0px)) + 18px); left: var(--pad); font: 700 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .slide::after { content: ""; position: absolute; inset: 12px; pointer-events: none;
   background: linear-gradient(var(--hair), var(--hair)) 0 0 / 14px 2px no-repeat, linear-gradient(var(--hair), var(--hair)) 0 0 / 2px 14px no-repeat,
     linear-gradient(var(--hair), var(--hair)) 100% 0 / 14px 2px no-repeat, linear-gradient(var(--hair), var(--hair)) 100% 0 / 2px 14px no-repeat,
@@ -27,6 +27,7 @@
 .chip { border-radius: 4px; font-family: var(--mono); }
 
 .eyebrow { font-family: var(--mono); letter-spacing: .18em; font-size: 11px; color: var(--accent-text); }
+.eyebrow .brand-name { text-transform: inherit; letter-spacing: inherit; }
 .hero { font-family: var(--mono); font-weight: 700; letter-spacing: -.05em; line-height: .95; }
 .hero .unit { font-family: var(--font); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: .2em; margin-top: .3em; }
 .hero .unit.inline { font-family: var(--mono); font-size: .5em; letter-spacing: 0; text-transform: none; }

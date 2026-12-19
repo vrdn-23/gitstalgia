@@ -382,7 +382,7 @@ html[data-engine="windows"] .win {
   display: flex; flex-direction: column; isolation: isolate;
 }
 html[data-engine="windows"] .win .body { overflow: auto; min-height: 0; }
-html[data-engine="windows"] .win.behind { filter: saturate(.6) brightness(.9); }
+html[data-engine="windows"] .win.behind { filter: saturate(.3) brightness(.78); }
 html[data-engine="windows"] .slide { position: relative; inset: auto; padding: 20px; gap: 12px; overflow: visible; }
 html[data-engine="windows"] .slide .spacer { display: none; }
 html[data-engine="windows"] .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: 6px; padding: 4px 6px; z-index: 30; }

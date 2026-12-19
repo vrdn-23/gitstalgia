@@ -55,6 +55,8 @@
 .picker input { background: transparent; box-shadow: inset 0 0 0 1px var(--accent); border-radius: 999px; text-align: center; font-weight: 400; font-style: italic; }
 .picker li button { border-radius: 999px; font-weight: 400; justify-content: center; }
 .picker li button .c { margin-left: 8px; }
+.picker .hint { text-align: center; }
+.eyebrow .brand-name { text-transform: inherit; letter-spacing: inherit; }
 .menu { border-radius: 12px; }
 .reveal .mask { width: 62cqw; aspect-ratio: 2 / 3.3; align-self: center; border-radius: 12px; display: grid; place-items: center; font-size: 48px; color: var(--accent); background: repeating-linear-gradient(45deg, var(--bg) 0 8px, var(--bg2) 8px 16px); box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 8px var(--bg), inset 0 0 0 9px var(--accent); animation: shimmer 2.4s ease-in-out infinite; }
 @keyframes shimmer { 50% { transform: translateY(-6px) rotate(-1deg); } }
@@ -67,5 +69,5 @@
 .share.arcana .name { font-size: 15px; font-style: italic; margin-top: 6px; color: #3b2a66; overflow-wrap: anywhere; }
 .share.arcana .blurb { font-size: 12.5px; margin-top: 6px; color: #3b2a66; font-style: italic; }
 .share.arcana .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 4px; width: 100%; margin-top: 10px; padding-top: 10px; border-top: 1px solid #b08d2e; }
-.share.arcana .grid .v { font-weight: 700; font-size: 16px; } .share.arcana .grid .k { font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; color: #8a6a14; margin-top: 2px; }
+.share.arcana .grid .v { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; } .share.arcana .grid .k { font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; color: #8a6a14; margin-top: 2px; }
 .share.arcana .brand { font-size: 9px; letter-spacing: .3em; text-transform: uppercase; color: #8a6a14; margin: 10px 0 6px; }

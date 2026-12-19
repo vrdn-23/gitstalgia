@@ -57,23 +57,22 @@ window.gitstalgiaTheme = (() => {
     x.font = `700 150px ${display}`; x.letterSpacing = "10px"; x.fillText("WANTED", W / 2, 230);
     x.font = `700 30px ${display}`; x.letterSpacing = "14px"; x.fillText("DEAD OR ALIVE", W / 2, 285); x.letterSpacing = "0px";
     // mug box with initials
-    x.fillStyle = "#d9bd86"; x.fillRect(300, 330, 480, 400); x.strokeStyle = ink; x.lineWidth = 5; x.strokeRect(300, 330, 480, 400);
-    x.fillStyle = ink; x.font = `700 220px ${display}`; x.fillText(initials(p.name), W / 2, 610);
+    x.fillStyle = "#d9bd86"; x.fillRect(300, 320, 480, 350); x.strokeStyle = ink; x.lineWidth = 5; x.strokeRect(300, 320, 480, 350);
+    x.fillStyle = ink; x.font = `700 200px ${display}`; x.fillText(initials(p.name), W / 2, 570);
     const arch = archetypeOf(p);
-    let y = 830; x.font = `700 64px ${display}`;
-    for (const ln of wrapText(x, p.name, W - 200, 64, 700, display).slice(0, 2)) { x.fillText(ln, W / 2, y); y += 70; }
+    let y = 750; x.font = `700 ${ctx.fitText(x, p.name, W - 200, 64, 36, 700, display)}px ${display}`; x.fillText(p.name, W / 2, y); y += 70;
     x.font = `italic 500 34px ${body}`; x.fillText(strip(arch.title) + "  ·  " + ctx.NAME + "  ·  " + ctx.PERIOD, W / 2, y + 6); y += 70;
     x.fillStyle = ink; x.font = `700 24px ${display}`; x.letterSpacing = "10px"; x.fillText("BOUNTY", W / 2, y + 10); x.letterSpacing = "0px";
     x.fillStyle = seal; x.font = `700 92px ${display}`; x.letterSpacing = "2px"; x.fillText(`฿ ${fmt(bounty(p))}`, W / 2, y + 108); x.letterSpacing = "0px";
     // stats row
-    const stats = shareStats(p).slice(0, 6), top = H - 200, colW = (W - 160) / 3;
+    const stats = shareStats(p).slice(0, 6), top = Math.max(y + 180, H - 262), colW = (W - 160) / 3;
     x.strokeStyle = ink; x.lineWidth = 2; x.beginPath(); x.moveTo(80, top - 52); x.lineTo(W - 80, top - 52); x.stroke();
     stats.forEach(([v, k], i) => {
       const cx = 80 + colW * (i % 3) + colW / 2, yy = top + Math.floor(i / 3) * 78;
-      x.fillStyle = ink; x.font = `700 40px ${body}`; x.fillText(String(v), cx, yy);
+      x.fillStyle = ink; x.font = `700 ${ctx.fitText(x, v, colW - 20, 40, 22, 700, body)}px ${body}`; x.fillText(String(v), cx, yy);
       x.fillStyle = "#5a3a1c"; x.font = `700 15px ${display}`; x.letterSpacing = "2px"; x.fillText(k.toUpperCase(), cx, yy + 26); x.letterSpacing = "0px";
     });
-    x.fillStyle = "#5a3a1c"; x.font = `700 20px ${display}`; x.letterSpacing = "6px"; x.fillText(ctx.Vt("share.brand").toUpperCase(), W / 2, H - 72);
+    x.fillStyle = "#5a3a1c"; x.font = `700 20px ${display}`; x.letterSpacing = "6px"; x.fillText(ctx.Vt("share.brand").toUpperCase(), W / 2, H - 76);
     return c;
   }
   return { decorate, shareCard, shareCanvas };

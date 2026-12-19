@@ -85,6 +85,10 @@ for (const file of files) {
     await page.locator(".win:not(.behind) .x").click(); await settle();
     wins = await page.evaluate(() => document.querySelectorAll(".stage .win").length);
     check(wins === 1 && (await idx()) === 0, `closing the top window goes back (wins ${wins}, i ${await idx()})`);
+    await page.evaluate(() => window.gitstalgia.player.goId("number")); await settle();
+    const label = await page.evaluate(() => [...document.querySelectorAll(".taskbar .tasks button")].pop()?.textContent);
+    const shown = await page.evaluate(() => document.querySelector(".win:not(.behind) .eyebrow")?.textContent);
+    check(label && shown && shown.startsWith(label), `taskbar label matches the window (${JSON.stringify(label)} vs ${JSON.stringify(shown)})`);
   }
 
   // 4. Walk every slide of both decks: no errors, no horizontal overflow.
@@ -93,6 +97,19 @@ for (const file of files) {
     const n = await page.evaluate(() => window.gitstalgia.player.deck.length);
     for (let i = 1; i < n; i++) { await page.evaluate(() => window.gitstalgia.player.next()); await page.waitForTimeout(engine === "terminal" ? 500 : 250); await noWideOverflow(`${deck} slide ${i}`); }
     check((await idx()) === n - 1, `${deck}: next() reaches the last slide (${await idx()} of ${n - 1})`);
+  }
+
+  // 4b. Scrolling pages: on a short viewport (slides taller than the screen) every slide must still reveal.
+  if (engine === "scroll") {
+    await page.setViewportSize({ width: 430, height: 420 });
+    await page.evaluate(h => { location.hash = h; }, `#me=${encodeURIComponent(firstName)}&s=0`); await settle();
+    const n = await page.evaluate(() => window.gitstalgia.player.deck.length);
+    for (let i = 1; i < n; i++) {
+      await page.evaluate(() => window.gitstalgia.player.next()); await settle(500);
+      const r = await page.evaluate(() => { const p = window.gitstalgia.player, node = p.nodes[p.i], eb = node.querySelector(".eyebrow, .hero"); return { i: p.i, seen: node.classList.contains("seen"), opacity: eb ? getComputedStyle(eb).opacity : "1" }; });
+      check(r.i === i && r.seen && r.opacity !== "0", `short viewport: slide ${i} is current and revealed (${JSON.stringify(r)})`);
+    }
+    await page.setViewportSize({ width: 430, height: 932 });
   }
 
   // 5. Share slide buttons are reachable and act; the PNG painter draws something.
@@ -118,6 +135,12 @@ for (const file of files) {
   await (await btn("share.other")).click();
   await settle();
   check((await slideId()) === "picker", `"${await T("share.other")}" returns to the picker`);
+
+  // 5b. With a mouse (pointer: fine) the picker input takes focus when the picker is shown, in every engine.
+  if (await page.evaluate(() => matchMedia("(pointer:fine)").matches)) {
+    await page.evaluate(() => { location.hash = "#pick"; }); await settle(900);
+    check((await page.evaluate(() => document.activeElement?.id)) === "who", `picker input is focused after showing the picker (active: ${await page.evaluate(() => document.activeElement?.tagName)})`);
+  }
 
   // 6. Keyboard: Space on a focused button activates it, not the slide.
   await page.evaluate(() => { location.hash = "#repo&s=0"; });

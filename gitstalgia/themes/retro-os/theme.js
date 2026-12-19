@@ -35,7 +35,8 @@ window.gitstalgiaTheme = (() => {
     x.fillStyle = "#fff"; x.fillRect(left + 3, y + 3, ww - 246, 324);
     stats.forEach(([v, k], i) => {
       const cx = left + 30 + (i % 2) * ((ww - 240) / 2), cy = y + 70 + Math.floor(i / 2) * 100;
-      x.fillStyle = "#000"; x.font = `700 40px ${font}`; x.fillText(String(v), cx, cy);
+      const colW = (ww - 240) / 2 - 50;
+      x.fillStyle = "#000"; x.font = `700 ${ctx.fitText(x, v, colW, 40, 20, 700, font)}px ${font}`; x.fillText(String(v), cx, cy);
       x.font = `22px ${font}`; x.fillText(k, cx, cy + 32);
     });
     bevel(x, wx + ww - 260, wy + wh - 90, 180, 56, false);

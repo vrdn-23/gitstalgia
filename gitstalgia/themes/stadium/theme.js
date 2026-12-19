@@ -39,8 +39,9 @@ window.gitstalgiaTheme = (() => {
     x.fillStyle = "#ffd400"; x.font = `40px ${display}`; x.letterSpacing = "5px"; x.fillText(strip(arch.title).toUpperCase(), 110, y + 4); x.letterSpacing = "0px"; y += 56;
     x.fillStyle = "rgba(255,255,255,.9)"; x.font = `600 27px ${body}`;
     for (const ln of wrapText(x, strip(arch.blurb), W - 220, 27, 600, body).slice(0, 3)) { x.fillText(ln, 110, y); y += 36; }
-    y += 20; const stats = shareStats(p);
-    stats.forEach(([v, k]) => { x.fillStyle = "rgba(255,255,255,.25)"; x.fillRect(110, y - 34, W - 220, 2); x.fillStyle = "#fff"; x.font = `700 26px ${body}`; x.fillText(k.toUpperCase(), 110, y); x.fillStyle = "#ffd400"; x.font = `34px ${display}`; x.textAlign = "right"; x.fillText(String(v).toUpperCase(), W - 110, y + 2); x.textAlign = "left"; y += 58; });
+    const stats = shareStats(p), rowH = Math.min(58, Math.floor((H - 150 - (y + 20)) / stats.length));
+    y = H - 150 - rowH * stats.length + rowH;
+    stats.forEach(([v, k]) => { x.fillStyle = "rgba(255,255,255,.25)"; x.fillRect(110, y - 34, W - 220, 2); x.fillStyle = "#fff"; x.font = `700 26px ${body}`; x.fillText(k.toUpperCase(), 110, y); x.fillStyle = "#ffd400"; x.font = `${ctx.fitText(x, String(v).toUpperCase(), 480, 34, 20, 400, display)}px ${display}`; x.textAlign = "right"; x.fillText(String(v).toUpperCase(), W - 110, y + 2); x.textAlign = "left"; y += rowH; });
     x.fillStyle = "rgba(255,255,255,.7)"; x.font = `22px ${display}`; x.letterSpacing = "6px"; x.fillText(`${ctx.Vt("share.brand").toUpperCase()} · SEASON STATS`, 110, H - 100); x.letterSpacing = "0px";
     return c;
   }

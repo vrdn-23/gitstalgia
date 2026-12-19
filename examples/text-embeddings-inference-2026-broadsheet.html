@@ -390,7 +390,7 @@ html[data-engine="windows"] .win {
   display: flex; flex-direction: column; isolation: isolate;
 }
 html[data-engine="windows"] .win .body { overflow: auto; min-height: 0; }
-html[data-engine="windows"] .win.behind { filter: saturate(.6) brightness(.9); }
+html[data-engine="windows"] .win.behind { filter: saturate(.3) brightness(.78); }
 html[data-engine="windows"] .slide { position: relative; inset: auto; padding: 20px; gap: 12px; overflow: visible; }
 html[data-engine="windows"] .slide .spacer { display: none; }
 html[data-engine="windows"] .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: 6px; padding: 4px 6px; z-index: 30; }
@@ -426,12 +426,13 @@ html[data-engine="windows"] .menu { top: auto; bottom: 50px; right: auto; left: 
 
 /* stories flow at their natural height, separated by rules */
 html[data-engine="scroll"] .slide { min-height: 0; padding: 30px var(--pad) 34px; gap: 12px; border-bottom: 3px double var(--hair); scroll-snap-align: none; }
-html[data-engine="scroll"] .slide[data-id="cover"] { min-height: 100%; }
+html[data-engine="scroll"] .slide[data-id="cover"], html[data-engine="scroll"] .slide[data-id="archetype"] { min-height: 100%; }
+html[data-engine="scroll"] .slide[data-id="archetype"] { justify-content: center; }
 .slide.deco-a, .slide.deco-b, .slide.deco-c { background: none; }
 .slide .spacer { display: none; }
 
-.eyebrow { font-family: var(--sans); font-weight: 700; font-size: 11px; letter-spacing: .18em; color: var(--fg); display: flex; align-items: center; gap: 10px; }
-.eyebrow::after { content: ""; flex: 1; height: 1px; background: var(--fg); }
+.eyebrow { font-family: var(--sans); font-weight: 700; font-size: 11px; letter-spacing: .18em; color: var(--fg); border-bottom: 1px solid var(--fg); padding-bottom: 6px; }
+.eyebrow .brand-name { text-transform: inherit; letter-spacing: inherit; }
 .hero { font-family: var(--display); font-weight: 700; letter-spacing: -.01em; line-height: .98; font-size: clamp(60px, 26cqw, 132px); }
 .hero.len-5 { font-size: clamp(52px, 20cqw, 104px); } .hero.len-7 { font-size: clamp(44px, 16cqw, 84px); }
 .hero.len-9 { font-size: clamp(40px, 13cqw, 70px); } .hero.len-14 { font-size: clamp(34px, 10.5cqw, 56px); } .hero.len-99 { font-size: clamp(28px, 8cqw, 40px); }
@@ -477,8 +478,10 @@ html[data-engine="scroll"] .slide[data-id="cover"] { min-height: 100%; }
 /* masthead */
 .slide[data-id="cover"] { text-align: center; align-items: center; justify-content: flex-start; }
 .slide[data-id="cover"] .eyebrow { width: 100%; justify-content: center; border-top: 1px solid var(--fg); border-bottom: 1px solid var(--fg); padding: 6px 0; font-size: 10px; }
-.slide[data-id="cover"] .eyebrow::after { display: none; }
-.slide[data-id="cover"] .hero { text-transform: uppercase; letter-spacing: -.02em; width: 100%; padding: 10px 0 14px; border-bottom: 4px double var(--fg); margin-bottom: 4px; font-size: clamp(44px, 17cqw, 84px); line-height: .9; overflow-wrap: anywhere; }
+.slide[data-id="cover"] .eyebrow { border-top: 1px solid var(--fg); }
+.slide[data-id="cover"] .hero { text-transform: uppercase; letter-spacing: -.02em; width: 100%; padding: 10px 0 14px; border-bottom: 4px double var(--fg); margin-bottom: 4px; font-size: clamp(40px, 15cqw, 84px); line-height: .9; overflow-wrap: normal; hyphens: manual; }
+.slide[data-id="cover"] .hero.len-14 { font-size: clamp(34px, 12cqw, 64px); }
+.slide[data-id="cover"] .hero.len-99 { font-size: clamp(28px, 9.4cqw, 54px); }
 .slide[data-id="cover"] .lede { font-style: italic; max-width: none; } .slide[data-id="cover"] .lede.dropcap::first-letter { all: unset; }
 .slide[data-id="cover"] .foot { font-style: normal; border-top: 1px solid var(--fg); border-bottom: 1px solid var(--fg); padding: 8px 0; width: 100%; max-width: none; margin-top: 8px; }
 .slide[data-id="cover"] .btn-row { justify-content: center; margin-top: 18px; }
@@ -513,13 +516,13 @@ html[data-engine="scroll"] .slide[data-id="cover"] { min-height: 100%; }
   </div>
   <p class="sr-only" id="announcer" aria-live="polite"></p>
 </main>
-<script type="application/octet-stream" id="gitstalgia-data" data-encoding="gzip+base64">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</script><script type="application/json" id="gitstalgia-theme">{"name":"broadsheet","title":"Broadsheet","engine":"scroll","palettes":["newsprint"],"fixed":{"cover":"masthead","picker":"newsprint","outro":"inkblack","hello":"newsprint","archetype":"inkblack","share":"newsprint"},"progress":"dots","vocab":{"cover.eyebrow":"Vol. {year} · all the commits fit to print","cover.lede":"The {yearword} in commits, as reported by the git log.","cover.play":"Read the edition ▾","cover.find":"Find your byline","cover.foot":"<b>{commits}<\/b> commits · <b>{authors}<\/b> {authors|contributor|contributors} on the masthead","headline.eyebrow":"Front page","headline.lede":"filed by <b>{authors}<\/b> {authors|contributor|contributors}{!tz}.","headline.tz":" from <b>{zones}<\/b> time zones","rhythm.eyebrow":"The calendar","rhythm.lede":"was the busiest month on the desk, with <b>{commits}<\/b> commits.{!quiet}","rhythm.quiet":" {month} was a slow news month.","bigday.eyebrow":"Extra! Extra!","bigday.lede":"<b>{commits}<\/b> commits in a single day. The presses never stopped.","bigday.foot":"Among the headlines: {!subject}","streak.eyebrow":"Daily edition","streak.lede":"of consecutive publication, <b>{start}<\/b> to <b>{end}<\/b>.","streak.lede_long":"Not a single day missed. An edition every day from <b>{start}<\/b> to <b>{end}<\/b>.","clocks.eyebrow":"The late edition","clocks.none":"No late edition","clocks.lede":"of commits went to press between 10pm and 5am, by each writer's own clock. Deadline hour: <b>{peak}<\/b>.","clocks.lede_none":"Everything made the morning edition. Deadline hour: <b>{peak}<\/b>, by each writer's clock.","clocks.weekends":"weekend edition","clocks.spread":"across time zones","words.eyebrow":"Style guide","words.lede":"led <b>{n}<\/b> headlines.","words.foot":"Sections: {!mix}","languages.eyebrow":"The sections","hotspots.eyebrow":"The beats","hotspots.lede":"got <b>{share}<\/b> of the column inches.","ai.eyebrow":"The wire service","ai.lede":"of commits credited an AI assistant as co-author. That's <b>{commits}<\/b> commits off the wire.","robots.eyebrow":"The printing press","robots.lede":"came from bots. <b>{share}<\/b> of everything. The press runs through the weekend.","newcomers.eyebrow":"New bylines","newcomers.unit":"{n|new byline|new bylines}","newcomers.lede":"appeared for the first time {this}.","shoutouts.eyebrow":"The masthead","shoutouts.hero":"Credits","shoutouts.commits":"Most filed","shoutouts.reviews":"Most fact-checked","shoutouts.duo":"Joint byline of the year","shoutouts.duo_lede":"<b>{a}<\/b> & <b>{b}<\/b> shared the byline on <b>{commits}<\/b> commits.","shipped.eyebrow":"Editions published","shipped.lede":"went to print {this}. First <b>{first}<\/b> in {month}, latest <b>{last}<\/b>.","picker.eyebrow":"Classifieds","picker.hero":"Find your byline","picker.placeholder":"Your name or email…","picker.hint":"The most prolific {this}. Start typing to find yourself.","picker.browse":"Just a reader →","outro.eyebrow":"– 30 –","outro.lede":"<b>{commits}<\/b> commits, <b>{authors}<\/b> {authors|contributor|contributors}, {span}. Pass the paper along: everyone can find their byline.","outro.find":"Find your byline","outro.replay":"Back to the front page","outro.foot":"Printed by gitstalgia · {date}","hello.eyebrow":"{!brand} · {period} · personal edition","hello.hero":"By {first}.","hello.lede":"Your {yearword} at {name}, section by section.","hello.lede_cameo":"A guest column {this}. Let's see what ran.","hello.switch_link":"Wrong byline?","number.eyebrow":"Stories filed","number.lede_rank":"That puts you in the <b>top {percentile}%<\/b> of {people} contributors{!rank}.","number.rank":", <b>#{rank}<\/b> on the masthead","footprint.eyebrow":"Column inches","footprint.biggest":"Longest feature","footprint.foot":"{lines} lines in a single piece.","glance.eyebrow":"Publication days","glance.unit":"{n|day|days}","glance.lede":"with a byline. Your busiest: <b>{date}<\/b>, {commits} {commits|commit|commits}.","myrhythm.eyebrow":"Your edition","mystreak.eyebrow":"Longest daily run","mystreak.sleep":" The presses never cooled.","mylanguages.eyebrow":"Your sections","mywords.eyebrow":"Your headlines","people.eyebrow":"Shared bylines","firsts.eyebrow":"First and latest filing","firsts.welcome":"New hire","firsts.hero":"Bookends","firsts.badge":"New byline","archetype.eyebrow":"Your desk","share.eyebrow":"Your clipping","share.png":"Download clipping","share.repo":"Front page ▸","share.other":"Another byline?","share.brand":"printed by gitstalgia","share.text":"{name}, {period}: {commits} {commits|commit|commits}, {lines} lines, {days} publication days. {archetype} · {persona}. #gitstalgia","share.k_days":"days in print","share.k_rhythm":"edition","menu.repo":"Front page","menu.find":"Find your byline","menu.switch":"Another byline","menu.replay":"Reread {first}'s edition","nav.slide":"Page {i} of {n}","archetypes":{"engine":{"title":"The Editor-in-Chief","blurb":"{commits} commits. {share}% of everything that ran came through you. The paper has your name on it."},"firefighter":{"title":"The Corrections Desk","blurb":"You issued {fixes} {fixes|correction|corrections}. The record stands thanks to you."},"gardener":{"title":"The Daily Columnist","blurb":"{commits} commits over {active_days} {active_days|day|days}. A column every day, never missed."},"architect":{"title":"The Feature Writer","blurb":"Your typical piece ran {median} lines. Long-form, well researched, above the fold."},"marathoner":{"title":"The Beat Reporter","blurb":"{streak} days on the beat without a break. Always first on the scene."},"polyglot":{"title":"The Foreign Correspondent","blurb":"{langs} {langs|language|languages} in one year. Filed from every bureau."},"librarian":{"title":"The Copy Desk","blurb":"{docs_tests} commits on docs and tests. Nothing goes to print until you've read it."},"reviewer":{"title":"The Fact-Checker","blurb":"{reviews} reviews. Every claim verified before it ran."},"steady":{"title":"The Staff Writer","blurb":"{commits} commits across {months} {months|month|months}. Reliable copy, every edition."},"newcomer":{"title":"The Cub Reporter","blurb":"First year on staff and already {commits} commits in print."},"cameo":{"title":"Letter to the Editor","blurb":"{commits} {commits|commit|commits}. Short, pointed, published."}},"personas":{"night_owl":{"title":"Late Edition","blurb":"{pct}% of your commits went to press between 10pm and 5am."},"early_bird":{"title":"Morning Edition","blurb":"{pct}% of your commits were filed before 9am."},"weekend_warrior":{"title":"Sunday Edition","blurb":"{pct}% of your commits ran on a weekend."},"lunch_breaker":{"title":"Midday Extra","blurb":"{pct}% of your commits were filed at lunchtime."},"nine_to_five":{"title":"Press Hours","blurb":"{pct}% of your commits kept to office hours. The newsroom clock."},"all_hours":{"title":"Rolling Coverage","blurb":"No fixed edition. You filed whenever the story broke."}}}}</script>
+<script type="application/octet-stream" id="gitstalgia-data" data-encoding="gzip+base64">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</script><script type="application/json" id="gitstalgia-theme">{"name":"broadsheet","title":"Broadsheet","engine":"scroll","palettes":["newsprint"],"fixed":{"cover":"masthead","picker":"newsprint","outro":"inkblack","hello":"newsprint","archetype":"inkblack","share":"newsprint"},"progress":"dots","vocab":{"cover.eyebrow":"Vol. {year} · all the commits fit to print","cover.lede":"The {yearword} in commits, as reported by the git log.","cover.play":"Read the edition ▾","cover.find":"Find your byline","cover.foot":"<b>{commits}<\/b> commits · <b>{authors}<\/b> {authors|contributor|contributors} on the masthead","headline.eyebrow":"Front page","headline.lede":"filed by <b>{authors}<\/b> {authors|contributor|contributors}{!tz}.","headline.tz":" from <b>{zones}<\/b> time zones","rhythm.eyebrow":"The calendar","rhythm.lede":"was the busiest month on the desk, with <b>{commits}<\/b> commits.{!quiet}","rhythm.quiet":" {month} was a slow news month.","bigday.eyebrow":"Extra! Extra!","bigday.lede":"<b>{commits}<\/b> commits in a single day. The presses never stopped.","bigday.foot":"Among the headlines: {!subject}","streak.eyebrow":"Daily edition","streak.lede":"of consecutive publication, <b>{start}<\/b> to <b>{end}<\/b>.","streak.lede_long":"Not a single day missed. An edition every day from <b>{start}<\/b> to <b>{end}<\/b>.","clocks.eyebrow":"The late edition","clocks.none":"No late edition","clocks.lede":"of commits went to press between 10pm and 5am, by each writer's own clock. Deadline hour: <b>{peak}<\/b>.","clocks.lede_none":"Everything made the morning edition. Deadline hour: <b>{peak}<\/b>, by each writer's clock.","clocks.weekends":"weekend edition","clocks.spread":"across time zones","words.eyebrow":"Style guide","words.lede":"led <b>{n}<\/b> headlines.","words.foot":"Sections: {!mix}","languages.eyebrow":"The sections","hotspots.eyebrow":"The beats","hotspots.lede":"got <b>{share}<\/b> of the column inches.","ai.eyebrow":"The wire service","ai.lede":"of commits credited an AI assistant as co-author. That's <b>{commits}<\/b> commits off the wire.","robots.eyebrow":"The printing press","robots.lede":"came from bots. <b>{share}<\/b> of everything. The press runs through the weekend.","newcomers.eyebrow":"New bylines","newcomers.unit":"{n|new byline|new bylines}","newcomers.lede":"appeared for the first time {this}.","shoutouts.eyebrow":"The masthead","shoutouts.hero":"Credits","shoutouts.commits":"Most filed","shoutouts.reviews":"Most fact-checked","shoutouts.duo":"Joint byline of the year","shoutouts.duo_lede":"<b>{a}<\/b> & <b>{b}<\/b> shared the byline on <b>{commits}<\/b> commits.","shipped.eyebrow":"Editions published","shipped.lede":"went to print {this}. First <b>{first}<\/b> in {month}, latest <b>{last}<\/b>.","picker.eyebrow":"Classifieds","picker.hero":"Find your byline","picker.placeholder":"Your name or email…","picker.hint":"The most prolific {this}. Start typing to find yourself.","picker.browse":"Just a reader →","outro.eyebrow":"– 30 –","outro.lede":"<b>{commits}<\/b> commits, <b>{authors}<\/b> {authors|contributor|contributors}, {span}. Pass the paper along: everyone can find their byline.","outro.find":"Find your byline","outro.replay":"Back to the front page","outro.foot":"Printed by gitstalgia · {date}","hello.eyebrow":"{!brand} · {period} · personal edition","hello.hero":"By {first}.","hello.lede":"Your {yearword} at {name}, section by section.","hello.lede_cameo":"A guest column {this}. Let's see what ran.","hello.switch_link":"Wrong byline?","number.eyebrow":"Stories filed","number.lede_rank":"That puts you in the <b>top {percentile}%<\/b> of {people} contributors{!ranknote}.","number.rank":", <b>#{rank}<\/b> on the masthead","footprint.eyebrow":"Column inches","footprint.biggest":"Longest feature","footprint.foot":"{lines} lines in a single piece.","glance.eyebrow":"Publication days","glance.unit":"{n|day|days}","glance.lede":"with a byline. Your busiest: <b>{date}<\/b>, {commits} {commits|commit|commits}.","myrhythm.eyebrow":"Your edition","mystreak.eyebrow":"Longest daily run","mystreak.sleep":" The presses never cooled.","mylanguages.eyebrow":"Your sections","mywords.eyebrow":"Your headlines","people.eyebrow":"Shared bylines","firsts.eyebrow":"First and latest filing","firsts.welcome":"New hire","firsts.hero":"Bookends","firsts.badge":"New byline","archetype.eyebrow":"Your desk","share.eyebrow":"Your clipping","share.png":"Download clipping","share.repo":"Front page ▸","share.other":"Another byline?","share.brand":"printed by gitstalgia","share.text":"{name}, {period}: {commits} {commits|commit|commits}, {lines} lines, {days} publication days. {archetype} · {persona}. #gitstalgia","share.k_days":"days in print","share.k_rhythm":"hours","menu.repo":"Front page","menu.find":"Find your byline","menu.switch":"Another byline","menu.replay":"Reread {first}'s edition","nav.slide":"Page {i} of {n}","archetypes":{"engine":{"title":"The Editor-in-Chief","blurb":"{commits} commits. {share}% of everything that ran came through you. The paper has your name on it."},"firefighter":{"title":"The Corrections Desk","blurb":"You issued {fixes} {fixes|correction|corrections}. The record stands thanks to you."},"gardener":{"title":"The Daily Columnist","blurb":"{commits} commits over {active_days} {active_days|day|days}. A column every day, never missed."},"architect":{"title":"The Feature Writer","blurb":"Your typical piece ran {median} lines. Long-form, well researched, above the fold."},"marathoner":{"title":"The Beat Reporter","blurb":"{streak} days on the beat without a break. Always first on the scene."},"polyglot":{"title":"The Foreign Correspondent","blurb":"{langs} {langs|language|languages} in one year. Filed from every bureau."},"librarian":{"title":"The Copy Desk","blurb":"{docs_tests} commits on docs and tests. Nothing goes to print until you've read it."},"reviewer":{"title":"The Fact-Checker","blurb":"{reviews} reviews. Every claim verified before it ran."},"steady":{"title":"The Staff Writer","blurb":"{commits} commits across {months} {months|month|months}. Reliable copy, every edition."},"newcomer":{"title":"The Cub Reporter","blurb":"First year on staff and already {commits} commits in print."},"cameo":{"title":"Letter to the Editor","blurb":"{commits} {commits|commit|commits}. Short, pointed, published."}},"personas":{"night_owl":{"title":"Late Edition","blurb":"{pct}% of your commits went to press between 10pm and 5am."},"early_bird":{"title":"Morning Edition","blurb":"{pct}% of your commits were filed before 9am."},"weekend_warrior":{"title":"Sunday Edition","blurb":"{pct}% of your commits ran on a weekend."},"lunch_breaker":{"title":"Midday Extra","blurb":"{pct}% of your commits were filed at lunchtime."},"nine_to_five":{"title":"Press Hours","blurb":"{pct}% of your commits kept to office hours. The newsroom clock."},"all_hours":{"title":"Rolling Coverage","blurb":"No fixed edition. You filed whenever the story broke."}}}}</script>
 <script>
 /* Broadsheet theme hooks: the front page gets a two-column teaser of the edition's headlines. */
 window.gitstalgiaTheme = (() => {
   function decorate(node, slide, i, ctx) {
     // drop caps only where a letter starts the paragraph (a split "1" + "2 commits" reads wrong)
-    if (!["cover", "archetype", "share"].includes(slide.id)) node.querySelectorAll(".lede").forEach(l => { if (/^[A-Za-z]/.test(l.textContent.trim())) l.classList.add("dropcap"); });
+    if (["hello", "outro", "picker", "newcomers"].includes(slide.id)) node.querySelectorAll(".lede").forEach(l => { if (/^[A-Za-z]/.test(l.textContent.trim())) l.classList.add("dropcap"); });
     if (slide.id !== "cover") return;
     const { el, fmt, pct, esc, REPO: R, MONTHS, longDate } = ctx;
     const items = [];
@@ -688,7 +691,7 @@ window.gitstalgiaTheme = (() => {
     "number.eyebrow": "Your commits",
     "number.unit": "{n|commit|commits}",
     "number.lede_cameo": "One of <b>{people}</b> people who shipped something here {this}.",
-    "number.lede_rank": "That puts you in the <b>top {percentile}%</b> of {people} contributors{!rank}.",
+    "number.lede_rank": "That puts you in the <b>top {percentile}%</b> of {people} contributors{!ranknote}.",
     "number.rank": ", <b>#{rank}</b> overall",
     "number.lede_share": "<b>{share}</b> of everything that landed {this}.",
     "number.foot": "{share} of all commits · {prs} pull requests",
@@ -775,12 +778,13 @@ window.gitstalgiaTheme = (() => {
     });
   }
   const V = (key, vars) => tpl(VOCAB[key] ?? BASE[key] ?? key, vars);
-  const strip = html => { const t = document.createElement("div"); t.innerHTML = html; return t.textContent; };
+  const strip = html => new DOMParser().parseFromString(String(html ?? ""), "text/html").body.textContent;  // never executes markup
   const Vt = (key, vars) => strip(V(key, vars));   // text-only (buttons, labels, placeholders)
   /* a theme may rename an archetype or persona and re-template its blurb from the model's vars */
   const voiced = (entry, group) => {
     const o = VOCAB[group] && VOCAB[group][entry.id];
-    return o ? { id: entry.id, title: strip(tpl(o.title, entry.vars)), blurb: tpl(o.blurb, entry.vars) } : entry;
+    if (o && entry.vars) return { id: entry.id, title: strip(tpl(o.title, entry.vars)), blurb: tpl(o.blurb, entry.vars) };
+    return { id: entry.id, title: entry.title, blurb: esc(entry.blurb) };   // models saved before 0.2 carry no vars: keep their English copy
   };
   const archetypeOf = p => voiced(p.archetype, "archetypes");
   const personaOf = p => voiced(p.time_persona, "personas");
@@ -915,9 +919,14 @@ window.gitstalgiaTheme = (() => {
   const CTX = { el, svg, fmt, compact, pct, esc, V, Vt, tpl, plural, firstName, parseDate, shortDate, longDate, hour12,
     MONTHS, MONTHS_S, DAYS, MONTH_IDX, RANGE, FULL, PERIOD, YEAR, NAME, REDUCED, META, REPO, PEOPLE, THEME,
     archetypeOf, personaOf, lenClass, heroText, stackedShares, board, cloud, tiles, ref };
-  const heroNum = (n, unit, opts) => HOOKS.heroNum ? HOOKS.heroNum(n, unit, opts || {}, CTX, baseHeroNum) : baseHeroNum(n, unit, opts);
-  const bars = (values, labels, hi, opts) => HOOKS.bars ? HOOKS.bars(values, labels, hi, opts || {}, CTX, baseBars) : baseBars(values, labels, hi, opts);
-  const heatmap = (byDay, peak) => HOOKS.heatmap ? HOOKS.heatmap(byDay, peak, CTX, baseHeatmap) : baseHeatmap(byDay, peak);
+  const hook = (name, fallback) => (...args) => {
+    if (typeof HOOKS[name] !== "function") return fallback(...args);
+    try { return HOOKS[name](...args, CTX, fallback); }
+    catch (err) { console.error(`gitstalgia: theme hook ${name} failed`, err); return fallback(...args); }
+  };
+  const heroNum = (n, unit, opts) => hook("heroNum", baseHeroNum)(n, unit, opts || {});
+  const bars = (values, labels, hi, opts) => hook("bars", baseBars)(values, labels, hi, opts || {});
+  const heatmap = (byDay, peak) => hook("heatmap", baseHeatmap)(byDay, peak);
   const monthBars = (vals, hi) => bars(MONTH_IDX.map(i => vals[i]), MONTH_IDX.map(i => MONTH_IDX.length <= 8 ? MONTHS_S[i] : MONTHS_S[i][0]), MONTH_IDX.indexOf(hi), { label: "Commits by month" });
   const hourBars = (vals, hi) => bars(vals, Array.from({ length: 24 }, (_, i) => [0, 6, 12, 18].includes(i) ? hour12(i).replace("midnight", "12am") : ""), hi, { label: "Commits by hour of day" });
   Object.assign(CTX, { heroNum, bars, heatmap, monthBars, hourBars });
@@ -1137,7 +1146,7 @@ window.gitstalgiaTheme = (() => {
       eyebrow(V("number.eyebrow")),
       heroNum(p.commits, Vt("number.unit", { n: p.commits })),
       lede(cameo ? V("number.lede_cameo", { people: PEOPLE.length })
-         : many ? V("number.lede_rank", { percentile: p.percentile, people: PEOPLE.length, rank: p.rank <= 3 ? V("number.rank", { rank: p.rank }) : "" })
+         : many ? V("number.lede_rank", { percentile: p.percentile, people: PEOPLE.length, ranknote: p.rank <= 3 ? V("number.rank", { rank: p.rank }) : "" })
          : V("number.lede_share", { share: pct(p.share) })),
       p.commits >= 3 ? monthBars(p.by_month, p.by_month.indexOf(Math.max(...p.by_month))) : null,
       spacer(),
@@ -1270,7 +1279,7 @@ window.gitstalgiaTheme = (() => {
   }
   Object.assign(CTX, { shareStats, shareText, baseShareCard });
   function shareSlide(p) {
-    const card = HOOKS.shareCard ? HOOKS.shareCard(p, CTX) : baseShareCard(p);
+    const card = hook("shareCard", baseShareCard)(p);
     const copyBtn = el("button", { class: "btn small", onclick: () => copy(shareText(p), Vt("toast.copied")) }, Vt("share.copy"));
     const linkBtn = el("button", { class: "btn small ghost", onclick: () => copy(location.href.replace(/&s=\d+$/, ""), Vt("toast.link")) }, Vt("share.link"));
     const pngBtn = el("button", { class: "btn small ghost", onclick: () => downloadPng(p) }, Vt("share.png"));
@@ -1310,6 +1319,11 @@ window.gitstalgiaTheme = (() => {
     for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
     if (cur) lines.push(cur); return lines;
   }
+  /* shrink a font size until text fits a width (painters use it for long stat values and titles) */
+  function fitText(ctx, text, maxW, size, minSize, weight, family) {
+    for (let sz = size; sz >= minSize; sz -= 2) { ctx.font = `${weight} ${sz}px ${family}`; if (ctx.measureText(String(text)).width <= maxW) return sz; }
+    return minSize;
+  }
   function baseShareCanvas(p) {
     const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d");
@@ -1335,20 +1349,20 @@ window.gitstalgiaTheme = (() => {
     y += 6; ctx.fillStyle = fg; dim(.86); ctx.font = font(600, 32);
     for (const ln of wrapText(ctx, strip(arch.blurb), W - pad * 2, 32, 600, family)) { ctx.fillText(ln, pad, y); y += 42; }
     dim(1);
-    const stats = shareStats(p), colW = (W - pad * 2) / 2;
-    const rows = Math.ceil(stats.length / 2), top = Math.max(y + 90, 640), bottom = H - 190;
-    const rowGap = (bottom - top) / Math.max(rows - 1, 1);
+    const stats = shareStats(p), colW = (W - pad * 2) / 2, rows = Math.ceil(stats.length / 2);
+    const rowH = 150, top = Math.max(y + 110, H - 170 - rowH * (rows - 1) - 60);
+    ctx.fillStyle = accent; ctx.fillRect(pad, top - 90, W - pad * 2, 3);
     stats.forEach(([v, k], i) => {
-      const x = pad + (i % 2) * colW, yy = top + Math.floor(i / 2) * rowGap;
-      ctx.fillStyle = fg; ctx.font = font(800, 72); ctx.fillText(String(v), x, yy);
+      const x = pad + (i % 2) * colW, yy = top + Math.floor(i / 2) * rowH;
+      ctx.fillStyle = fg; ctx.font = font(800, fitText(ctx, v, colW - 30, 72, 30, 800, family)); ctx.fillText(String(v), x, yy);
       dim(.85); ctx.font = font(800, 24); ctx.letterSpacing = "3px"; ctx.fillText(k.toUpperCase(), x, yy + 42); ctx.letterSpacing = "0px"; dim(1);
     });
     dim(.7); ctx.font = font(800, 24); ctx.letterSpacing = "4px";
     ctx.fillText(Vt("share.brand").toUpperCase(), pad, H - 90); ctx.letterSpacing = "0px"; dim(1);
     return c;
   }
-  Object.assign(CTX, { wrapText, cssVar, baseShareCanvas, strip });
-  const renderShareCanvas = p => HOOKS.shareCanvas ? HOOKS.shareCanvas(p, CTX) : baseShareCanvas(p);
+  Object.assign(CTX, { wrapText, fitText, cssVar, baseShareCanvas, strip });
+  const renderShareCanvas = p => hook("shareCanvas", baseShareCanvas)(p);
   function downloadPng(p) {
     renderShareCanvas(p).toBlob(blob => {
       if (!blob) { toast("Couldn't render the image"); return; }
@@ -1390,12 +1404,13 @@ window.gitstalgiaTheme = (() => {
   }
 
   /* ---------- layout engines ----------
-     Each engine places the slide nodes the player builds; the player owns decks, routing and chrome. */
+     Each engine places slides; the player owns decks, routing and chrome. show() returns the slide node it displayed. */
   const stories = {
     tapNav: true,
     mount() {},
     reset(pl) { pl.stage.replaceChildren(); },
-    show(pl, i, node) {
+    show(pl, i) {
+      const node = pl.build(i);
       pl.card.dataset.theme = node.dataset.theme; document.documentElement.dataset.theme = node.dataset.theme;
       for (const old of [...pl.stage.children]) {
         if (REDUCED || old.classList.contains("leave")) { old.remove(); continue; }
@@ -1405,19 +1420,39 @@ window.gitstalgiaTheme = (() => {
       node.classList.add("enter");
       pl.stage.append(node);
       pl.reveal(node);
+      return node;
     },
   };
 
   const scroll = {
     tapNav: false,
     mount(pl) {
+      // reveal a slide when any part of it is on screen (works for slides taller than the stage too)
       pl.observer = new IntersectionObserver(entries => {
-        for (const e of entries) if (e.isIntersecting && e.intersectionRatio >= .5) {
+        for (const e of entries) if (e.isIntersecting) {
           const i = Number(e.target.dataset.i);
+          if (pl.scrolling && i !== pl.scrollTarget) continue;   // a smooth jump passes slides without revealing them
           pl.reveal(e.target);
-          if (i !== pl.i && !pl.scrolling) pl.setCurrent(i);
         }
-      }, { root: pl.stage, threshold: [.5] });
+      }, { root: pl.stage, threshold: 0 });
+      // the current slide is the one at the top edge of the stage (a reading position), pinned to the first/last at the ends
+      const current = () => {
+        const st = pl.stage, nodes = pl.nodes || [];
+        if (!nodes.length) return -1;
+        if (st.scrollTop <= 2) return 0;
+        if (st.scrollTop + st.clientHeight >= st.scrollHeight - 2) return nodes.length - 1;
+        const probe = st.scrollTop + Math.min(60, st.clientHeight * .1);
+        return Math.max(0, nodes.findIndex(n => probe < n.offsetTop + n.offsetHeight));
+      };
+      let raf = 0;
+      pl.stage.addEventListener("scroll", () => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => {
+          const i = current();
+          if (pl.scrolling) { if (i === pl.scrollTarget) pl.scrolling = false; return; }   // a jump is over when it arrives
+          if (i >= 0 && i !== pl.i) pl.setCurrent(i);
+        });
+      }, { passive: true });
     },
     reset(pl) {
       pl.observer.disconnect();
@@ -1427,28 +1462,27 @@ window.gitstalgiaTheme = (() => {
       pl.stage.scrollTop = 0;
       document.documentElement.dataset.theme = pl.nodes[0] ? pl.nodes[0].dataset.theme : "";
     },
-    show(pl, i, node, dir, silent) {
-      const target = pl.nodes[i];
-      pl.scrolling = true; clearTimeout(pl._scrollT);
-      target.scrollIntoView({ behavior: REDUCED || silent ? "auto" : "smooth", block: "start" });
-      pl._scrollT = setTimeout(() => { pl.scrolling = false; }, REDUCED || silent ? 50 : 650);
+    show(pl, i, dir, silent) {
+      const target = pl.nodes[i], instant = REDUCED || silent;
+      pl.scrolling = true; pl.scrollTarget = i; clearTimeout(pl._scrollT);
+      target.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
+      pl._scrollT = setTimeout(() => { pl.scrolling = false; }, instant ? 50 : 1500);  // fallback where scrollend is missing
       pl.reveal(target);
+      return target;
     },
-    build: true, // the player must not build a second node; use pl.nodes[i]
   };
 
   const terminal = {
     tapNav: false,
     mount(pl) { pl.blocks = []; pl.user = (PEOPLE[0] ? "you" : "guest"); },
     reset(pl) { pl.stage.replaceChildren(); pl.blocks = []; },
-    show(pl, i, node, dir, silent) {
+    show(pl, i, dir, silent) {
       // the screen always shows blocks 0..i: append missing ones (only the last types), drop the ones past i
       while (pl.blocks.length > i + 1) pl.blocks.pop().remove();
       for (let k = pl.blocks.length; k <= i; k++) {
-        const n = k === i ? node : pl.build(k);
-        const slide = pl.deck[k];
+        const n = pl.build(k), slide = pl.deck[k];
         const block = el("section", { class: "block", "data-theme": n.dataset.theme },
-          el("div", { class: "prompt", "aria-hidden": "true" }, el("span", { class: "ps1" }, `${pl.user}@${NAME.toLowerCase().replace(/\s+/g, "-")}`), el("span", { class: "sep" }, ":~$ "), el("span", { class: "cmd" }, `gitstalgia ${slide.id}`), el("span", { class: "cursor" })),
+          el("div", { class: "prompt", "aria-hidden": "true" }, el("span", { class: "ps1" }, `${pl.user}@git`), el("span", { class: "sep" }, ":~$ "), el("span", { class: "cmd" }, `gitstalgia ${slide.id}`), el("span", { class: "cursor" })),
           n);
         n.classList.add("out");
         pl.stage.append(block); pl.blocks.push(block);
@@ -1460,8 +1494,10 @@ window.gitstalgiaTheme = (() => {
         } else pl.reveal(n);
       }
       pl.stage.querySelectorAll(".block .cursor").forEach((c, k, all) => c.classList.toggle("on", k === all.length - 1));
+      const node = pl.blocks[i].querySelector(".slide");
       document.documentElement.dataset.theme = node.dataset.theme;
       requestAnimationFrame(() => { pl.stage.scrollTop = pl.stage.scrollHeight; });
+      return node;
     },
   };
 
@@ -1477,26 +1513,28 @@ window.gitstalgiaTheme = (() => {
     },
     reset(pl) { pl.stage.replaceChildren(); pl.wins = []; this.tasks(pl); },
     tasks(pl) {
-      pl.taskbar.querySelector(".tasks").replaceChildren(...pl.wins.map(w => el("button", { type: "button", class: w.i === pl.i ? "on" : "", onclick: () => pl.go(w.i) }, strip(V(`${pl.deck[w.i].id}.eyebrow`) === `${pl.deck[w.i].id}.eyebrow` ? pl.deck[w.i].id : V(`${pl.deck[w.i].id}.eyebrow`)))));
+      pl.taskbar.querySelector(".tasks").replaceChildren(...pl.wins.map(w => el("button", { type: "button", class: w.i === pl.i ? "on" : "", onclick: () => pl.go(w.i) }, w.title)));
     },
-    show(pl, i, node) {
+    show(pl, i) {
       for (const w of pl.wins.filter(w => w.i > i)) { w.node.remove(); }
       pl.wins = pl.wins.filter(w => w.i <= i);
       let win = pl.wins.find(w => w.i === i);
       if (!win) {
-        const n = pl.deck.length, eb = node.querySelector(".eyebrow");
+        const node = pl.build(i), n = pl.deck.length, eb = node.querySelector(".eyebrow");
         const title = eb ? eb.textContent : pl.deck[i].id;
         const frame = el("section", { class: "win", "data-theme": node.dataset.theme, style: `--k:${pl.wins.length % 5}` },
           el("div", { class: "titlebar ui" }, el("span", { class: "t" }, `${title} — ${Vt("nav.slide", { i: i + 1, n })}`),
-            el("button", { class: "x", type: "button", "aria-label": "Close", onclick: () => pl.prev() }, "×")),
+            // closing window i closes it and everything stacked above it
+            el("button", { class: "x", type: "button", "aria-label": "Close", onclick: () => pl.go(i - 1) }, "×")),
           el("div", { class: "body" }, node));
-        pl.stage.append(frame); win = { i, node: frame }; pl.wins.push(win);
+        pl.stage.append(frame); win = { i, node: frame, slide: node, title }; pl.wins.push(win);
         while (pl.wins.length > 4) pl.wins.shift().node.remove();
       }
       pl.wins.forEach(w => { w.node.classList.toggle("behind", w !== win); w.node.style.zIndex = w === win ? 10 : 1 + w.i % 8; });
-      document.documentElement.dataset.theme = node.dataset.theme;
-      pl.reveal(node);
+      document.documentElement.dataset.theme = win.slide.dataset.theme;
+      pl.reveal(win.slide);
       this.tasks(pl);
+      return win.slide;
     },
   };
   const ENGINES = { stories, scroll, terminal, windows };
@@ -1579,16 +1617,21 @@ window.gitstalgiaTheme = (() => {
       if (!kids.some(k => k.classList && k.classList.contains("spacer"))) kids.push(spacer());
       node.append(el("div", { class: "spacer top" }), ...kids);
       const sw = node.querySelector("#switch"); if (sw) sw.addEventListener("click", () => { location.hash = "#pick"; });
-      if (HOOKS.decorate) HOOKS.decorate(node, slide, i, CTX);
+      hook("decorate", () => {})(node, slide, i);
       return node;
     }
-    /* count-ups and reveal effects, once per node */
+    /* count-ups and reveal effects, once per node; the picker gets focus the moment it is actually visible */
     reveal(node) {
       if (node._revealed) return; node._revealed = true;
       node.classList.add("seen");
       node.querySelectorAll("[class~=hero]").forEach(h => h._count && h._count());
       const slide = this.deck[Number(node.dataset.i)];
       if (slide && slide.onEnter) slide.onEnter(node);
+      if (slide && slide.id === "picker") this.focusPicker(node);
+    }
+    focusPicker(node) {
+      if (!matchMedia("(pointer:fine)").matches) return;
+      setTimeout(() => { const inp = node.querySelector("input"); if (inp && inp.offsetParent !== null) inp.focus({ preventScroll: true }); }, 60);
     }
     goId(id, silent) { const i = this.deck.findIndex(s => s.id === id); if (i >= 0) this.go(i, silent); }
     next() { if (this.i < this.deck.length - 1) this.go(this.i + 1); }
@@ -1596,9 +1639,10 @@ window.gitstalgiaTheme = (() => {
     go(i, silent) {
       i = Math.max(0, Math.min(this.deck.length - 1, i));
       if (i === this.i) return;
-      const dir = i > this.i ? 1 : -1; this.i = i;
-      const node = this.engine.build ? this.nodes[i] : this.build(i);
-      this.engine.show(this, i, node, dir, silent);
+      const dir = i > this.i ? 1 : -1, prev = this.i; this.i = i;
+      let node;
+      try { node = this.engine.show(this, i, dir, silent); }
+      catch (err) { this.i = prev; console.error("gitstalgia: slide failed to render", err); return; }
       this.afterShow(node, silent);
     }
     /* the engine moved the viewport (scroll): adopt the slide without moving again */
@@ -1609,7 +1653,7 @@ window.gitstalgiaTheme = (() => {
       const eb = node.querySelector(".eyebrow"), hero = node.querySelector(".hero");
       this.announcer.textContent = `${eb ? eb.textContent + ". " : ""}${hero ? hero.textContent : ""}`;
       if (!silent || location.hash === "") this.syncHash();
-      if (this.mode === "repo" && slide.id === "picker" && matchMedia("(pointer:fine)").matches) setTimeout(() => node.querySelector("input")?.focus({ preventScroll: this.engine === scroll }), 350);
+      if (slide.id === "picker") this.focusPicker(node);
       this.toggleMenu(false);
     }
     syncHash() {
