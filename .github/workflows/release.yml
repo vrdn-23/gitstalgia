@@ -1,7 +1,7 @@
 name: Release to PyPI
 # release-please keeps a "chore(main): release X.Y.Z" pull request open on main, built from
 # conventional commits (feat → minor, fix → patch, feat! → major; see release-please-config.json).
-# Merging that PR tags vX.Y.Z and creates the GitHub release; this workflow then builds, tests and
+# Merging that PR (which bumps pyproject.toml and uv.lock) tags vX.Y.Z and creates the GitHub release; this workflow then builds, tests and
 # publishes that tag to PyPI with trusted publishing (OIDC, no token in the repo). One-time setup on
 # pypi.org: project gitstalgia · owner vrdn-23 · repo gitstalgia · workflow release.yml · environment pypi.
 # Optional: a RELEASE_PLEASE_TOKEN secret (a fine-grained PAT with contents + pull-requests write)

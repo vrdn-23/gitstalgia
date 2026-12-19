@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gitstalgia"
-dynamic = ["version"]
+version = "0.2.0"
 description = "Your repo's year, relived. A wrapped-style HTML review of any local git repository."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -31,9 +31,6 @@ gitstalgia = "gitstalgia.cli:main"
 
 [tool.setuptools]
 packages = ["gitstalgia", "gitstalgia.themes"]
-
-[tool.setuptools.dynamic]
-version = { attr = "gitstalgia.__version__" }
 
 [tool.setuptools.package-data]
 gitstalgia = ["template/*", "themes/*/theme.*"]

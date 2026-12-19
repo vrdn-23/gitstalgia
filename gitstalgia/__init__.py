@@ -1,3 +1,8 @@
 """Gitstalgia — your repo's year, relived."""
 
-__version__ = "0.2.0"  # x-release-please-version
+from importlib.metadata import PackageNotFoundError, version
+
+try:
+    __version__ = version("gitstalgia")
+except PackageNotFoundError:  # imported from a checkout that was never installed
+    __version__ = "0.0.0+local"
