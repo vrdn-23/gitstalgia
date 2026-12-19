@@ -168,8 +168,8 @@ def test_cli_from_json_with_theme(tmp_path):
     j = tmp_path / "m.json"
     assert main([str(repo), "--year", "2026", "--out", str(tmp_path / "a.html"), "--json", str(j)]) == 0
     out = tmp_path / "b.html"
-    assert main(["--from-json", str(j), "--theme", "cinema", "--out", str(out)]) == 0
-    assert 'data-skin="cinema" data-engine="scroll"' in out.read_text()
+    assert main(["--from-json", str(j), "--theme", "broadsheet", "--out", str(out)]) == 0
+    assert 'data-skin="broadsheet" data-engine="scroll"' in out.read_text()
 
 
 def test_cli_from_json_backfills_persona_vars_for_old_models(tmp_path):

@@ -1,9 +1,9 @@
 [theme]
 title = "Mission Control"
-tagline = "Telemetry panels in navy and amber: flight roles for archetypes, GO/NO-GO calls, mono readouts."
+tagline = "A launch: ticking countdown, live mission clock, GO/NO-GO poll, flight roles and a mission patch."
 engine = "stories"
 progress = "segments"
-palettes = ["console", "telemetry", "amber", "console", "white-room", "alert"]
+palettes = ["console", "telemetry", "console", "amber", "console", "alert"]
 
 [theme.fixed]
 cover = "console"
@@ -51,10 +51,10 @@ share = "console"
 "newcomers.eyebrow" = "New crew"
 "newcomers.unit" = "{n|rookie|rookies}"
 "newcomers.lede" = "flew their first mission here {this}."
-"shoutouts.eyebrow" = "Flight roster"
+"shoutouts.eyebrow" = "Go / No-Go poll"
 "shoutouts.hero" = "Go for launch"
-"shoutouts.commits" = "Most commits"
-"shoutouts.reviews" = "Most sign-offs"
+"shoutouts.commits" = "Flight · most commits"
+"shoutouts.reviews" = "CAPCOM · most sign-offs"
 "shoutouts.duo" = "Crew pairing of the year"
 "shoutouts.duo_lede" = "<b>{a}</b> & <b>{b}</b> flew <b>{commits}</b> commits together."
 "shipped.eyebrow" = "Launches"

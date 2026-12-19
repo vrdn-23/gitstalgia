@@ -23,7 +23,7 @@ PLACEHOLDER = re.compile(r"\{!?([a-z_]+)(?:\|[^}]*)?\}")
 def test_list_themes_default_first_and_one_piece_present():
     assert NAMES[0] == "wrapped"
     assert "one-piece" in NAMES
-    assert len(NAMES) == 11
+    assert len(NAMES) == 9
     assert NAMES == sorted(NAMES, key=lambda n: (n != "wrapped", n))
 
 

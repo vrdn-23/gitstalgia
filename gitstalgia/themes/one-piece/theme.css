@@ -48,14 +48,25 @@
 .toast { border-radius: 4px; font-family: var(--display); letter-spacing: .08em; font-size: 12px; }
 .arrow { border-radius: 4px; }
 
-/* decorations drawn in theme.js */
+/* decorations drawn in theme.js: line art in the slide's own ink, placed as quiet watermarks */
 .deco { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
-.compass { position: absolute; right: -40px; bottom: -40px; width: 56cqw; opacity: .14; }
-.compass * { fill: none; stroke: var(--fg); stroke-width: 1.2; }
-.compass .n { fill: var(--accent); stroke: none; }
-.jolly { position: absolute; right: 18px; top: 72px; width: 26cqw; opacity: .16; }
-.jolly * { fill: var(--fg); }
+.art { position: absolute; fill: none; stroke: var(--fg); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.art .thin { stroke-width: 1.2; } .art .thick { stroke-width: 3.4; }
+.art .fill { fill: var(--fg); stroke: none; } .art .hole { fill: var(--bg); stroke: none; }
+.art .fill-accent { fill: var(--accent); stroke: none; } .art .stroke-accent { stroke: var(--accent); }
+.deco.corner .art { right: 14px; bottom: 16px; width: 34cqw; opacity: .22; }
+.deco.corner .art.compass { right: -30px; bottom: -30px; width: 56cqw; opacity: .14; }
+.deco.hero-art .art { right: 18px; top: 60px; width: 40cqw; opacity: .3; }
+.deco.hero-art .art.ship { width: 52cqw; top: auto; bottom: 40px; right: 10px; opacity: .26; }
+.deco.hero-art .art.jolly { width: 32cqw; top: 70px; opacity: .22; }
+.deco.foot-art .art.waves { left: 0; right: 0; bottom: 14px; width: 100%; opacity: .25; }
+.slide[data-id="cover"] .deco.hero-art .art.hat { top: 5%; right: 4%; width: 50cqw; opacity: .38; }
 .reveal .mask { font-family: var(--display); color: var(--accent); }
+/* the poster's mug shot wears the hat */
+.share.poster .mug { position: relative; }
+.share.poster .mug .mug-hat { position: absolute; left: 50%; top: -6px; width: 72%; transform: translateX(-50%); }
+.share.poster .mug .mug-hat .art { position: static; width: 100%; stroke: #3a2410; stroke-width: 3; opacity: .9; }
+.share.poster .mug .mug-hat .art .stroke-accent { stroke: #b3261e; }
 
 /* WANTED poster */
 .share.poster {
@@ -66,7 +77,7 @@
 }
 .share.poster .wanted { font-family: var(--display); font-weight: 700; font-size: clamp(40px, 15cqw, 64px); letter-spacing: .08em; line-height: 1; margin-top: 6px; }
 .share.poster .doa { font-family: var(--display); font-size: 11px; letter-spacing: .3em; margin-top: 4px; }
-.share.poster .mug { margin: 14px auto 10px; width: 46cqw; max-width: 190px; aspect-ratio: 1; display: grid; place-items: center; background: #d9bd86; box-shadow: inset 0 0 0 2px var(--ink); font-family: var(--display); font-weight: 700; font-size: clamp(44px, 18cqw, 80px); color: var(--ink); overflow: hidden; }
+.share.poster .mug { margin: 26px auto 10px; width: 46cqw; max-width: 190px; aspect-ratio: 1; display: grid; place-items: center; padding-top: 18px; background: #d9bd86; box-shadow: inset 0 0 0 2px var(--ink); font-family: var(--display); font-weight: 700; font-size: clamp(44px, 18cqw, 80px); color: var(--ink); overflow: hidden; }
 .share.poster .name { font-family: var(--display); font-size: clamp(20px, 7cqw, 30px); font-weight: 700; letter-spacing: .04em; line-height: 1.05; overflow-wrap: anywhere; }
 .share.poster .arch { font-style: italic; font-size: 15px; margin-top: 4px; color: var(--ink); font-weight: 500; }
 .share.poster .bounty { font-family: var(--display); font-weight: 700; font-size: clamp(26px, 9.5cqw, 40px); letter-spacing: .02em; margin-top: 10px; color: var(--seal); line-height: 1; white-space: nowrap; }
