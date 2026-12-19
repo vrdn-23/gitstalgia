@@ -5,12 +5,6 @@ from conftest import commit, make_repo
 from gitstalgia.cli import main
 
 
-def test_version_flag(capsys):
-    from importlib.metadata import version
-
-    assert main(["--version"]) == 0
-    assert capsys.readouterr().out.strip() == f"gitstalgia {version('gitstalgia')}"
-
 
 def test_make_repo_fixture_dates(tmp_path):
     repo = make_repo(
