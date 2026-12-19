@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gitstalgia"
+dynamic = ["version"]
+description = "Your repo's year, relived. A wrapped-style HTML review of any local git repository."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "vrdn" }]
+keywords = ["git", "wrapped", "year-in-review", "statistics"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Environment :: Console",
+  "Topic :: Software Development :: Version Control :: Git",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+gitstalgia = "gitstalgia.cli:main"
+
+[tool.setuptools]
+packages = ["gitstalgia"]
+
+[tool.setuptools.dynamic]
+version = { attr = "gitstalgia.__version__" }
+
+[tool.setuptools.package-data]
+gitstalgia = ["template/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
