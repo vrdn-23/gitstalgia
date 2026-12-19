@@ -11,9 +11,13 @@ def _pct(x: float) -> int:
     return int(round(x * 100))
 
 
+def _n(count: int, one: str, many: str | None = None) -> str:
+    return f"{count} {one if count == 1 else (many or one + 's')}"
+
+
 def time_persona(by_hour: list[int], by_weekday: list[int], total: int) -> dict:
-    if total <= 0:
-        return {"id": "all_hours", "title": "All Hours", "blurb": "No pattern yet. Commits whenever inspiration strikes."}
+    if total < 3:
+        return {"id": "all_hours", "title": "All Hours", "blurb": "Too few commits to call a pattern. Yet."}
     night = sum(by_hour[h] for h in NIGHT) / total
     early = sum(by_hour[h] for h in EARLY) / total
     weekend = sum(by_weekday[5:]) / total
@@ -83,15 +87,15 @@ def archetype(p: dict, repo: dict) -> dict:
 
     share = commits / max(repo.get("commits", 1), 1)
     blurbs = {
-        "engine": ("The Engine", f"{commits} commits. {share:.1%} of everything that happened here, from one person."),
-        "firefighter": ("The Firefighter", f"You put out {fixes} fires this year."),
-        "gardener": ("The Gardener", f"{p.get('commits', 0)} commits across {active_days} days. Small, steady, constant tending."),
+        "engine": ("The Engine", f"{_n(commits, 'commit')}. {share:.1%} of everything that happened here, from one person."),
+        "firefighter": ("The Firefighter", f"You put out {_n(fixes, 'fire')} this year."),
+        "gardener": ("The Gardener", f"{_n(p.get('commits', 0), 'commit')} across {_n(active_days, 'day')}. Small, steady, constant tending."),
         "architect": ("The Architect", f"Your typical commit moved {median} lines. You think in blueprints."),
         "marathoner": ("The Marathoner", f"A {streak}-day commit streak. Did you sleep?"),
-        "polyglot": ("The Polyglot", f"{len(langs)} languages in one year. Show-off."),
-        "librarian": ("The Librarian", f"{docs_tests} commits on docs and tests. The unsung work."),
-        "reviewer": ("The Reviewer", f"You reviewed {reviews} changes. Someone has to read all this."),
-        "steady": ("The Steady Hand", f"{p.get('commits', 0)} commits across {months_active} months. No drama, all progress."),
+        "polyglot": ("The Polyglot", f"{_n(len(langs), 'language')} in one year. Show-off."),
+        "librarian": ("The Librarian", f"{_n(docs_tests, 'commit')} on docs and tests. The unsung work."),
+        "reviewer": ("The Reviewer", f"You reviewed {_n(reviews, 'change')}. Someone has to read all this."),
+        "steady": ("The Steady Hand", f"{_n(p.get('commits', 0), 'commit')} across {_n(months_active, 'month')}. No drama, all progress."),
     }
     title, blurb = blurbs[best_id]
     return {"id": best_id, "title": title, "blurb": blurb}

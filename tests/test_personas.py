@@ -82,3 +82,22 @@ def test_archetype_engine_for_outsized_share():
     a = archetype(base_person(commits=800, active_days=200, median_lines=10), base_repo())
     assert a["id"] == "engine" and "800" in a["blurb"]
     assert archetype(base_person(commits=100, active_days=200, median_lines=10), base_repo())["id"] == "gardener"
+
+
+def test_blurbs_pluralise_counts():
+    a = archetype(base_person(commits=3, types={"fix": 0, "other": 3}, active_days=1, median_lines=1,
+                              longest_streak={"days": 1}, languages=[], by_month=[3] + [0] * 11), base_repo())
+    assert a["id"] == "steady"
+    assert "3 commits across 1 month." in a["blurb"]
+    m = archetype(base_person(longest_streak={"days": 40}), base_repo())
+    assert "40-day" in m["blurb"]
+    one_fix = archetype(base_person(commits=3, types={"fix": 1, "revert": 0, "other": 2}, active_days=1,
+                                    median_lines=1, longest_streak={"days": 1}, languages=[]), base_repo())
+    assert "fire " not in one_fix["blurb"] or "1 fire " in one_fix["blurb"]
+
+
+def test_time_persona_needs_three_commits_for_a_pattern():
+    p = time_persona(hours(h23=1), wd(1, 0, 0, 0, 0, 0, 0), 1)
+    assert p["id"] == "all_hours" and "pattern" in p["blurb"].lower() and "Yet" in p["blurb"]
+    p2 = time_persona(hours(h23=2), wd(2, 0, 0, 0, 0, 0, 0), 2)
+    assert p2["id"] == "all_hours"

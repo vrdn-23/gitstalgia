@@ -370,7 +370,9 @@
     add(() => ({ id: "number", render: () => [
       eyebrow("Your commits"),
       heroNum(p.commits, plural(p.commits, "commit")),
-      lede(many ? `That puts you in the <b>top ${p.percentile}%</b> of ${fmt(PEOPLE.length)} contributors${p.rank <= 3 ? `, <b>#${p.rank}</b> overall` : ""}.` : `<b>${pct(p.share)}</b> of everything that landed this year.`),
+      lede(cameo ? `One of <b>${fmt(PEOPLE.length)}</b> people who shipped something here this year.`
+         : many ? `That puts you in the <b>top ${p.percentile}%</b> of ${fmt(PEOPLE.length)} contributors${p.rank <= 3 ? `, <b>#${p.rank}</b> overall` : ""}.`
+         : `<b>${pct(p.share)}</b> of everything that landed this year.`),
       p.commits >= 3 ? monthBars(p.by_month, p.by_month.indexOf(Math.max(...p.by_month))) : null,
       spacer(),
       many && p.commits >= 3 ? foot(`${pct(p.share)} of all commits · ${fmt(p.prs)} pull requests`) : null,

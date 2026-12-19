@@ -237,7 +237,8 @@ button, input { font: inherit; }
 
 /* chips of tags */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips span { padding: 7px 11px; border-radius: 999px; font-size: 13px; font-weight: 800; background: color-mix(in srgb, var(--fg) 12%, transparent); font-family: var(--mono); letter-spacing: 0; }
+.chips span { padding: 7px 11px; border-radius: 999px; font-size: 13px; font-weight: 800; background: color-mix(in srgb, var(--fg) 12%, transparent); font-family: var(--mono); letter-spacing: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lede b, .foot b { overflow-wrap: anywhere; }
 
 /* commit refs */
 .ref { padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--fg) 10%, transparent); }
