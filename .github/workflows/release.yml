@@ -1,19 +1,26 @@
 name: Release to PyPI
 # release-please keeps a "chore(main): release X.Y.Z" pull request open on main, built from
 # conventional commits (feat → minor, fix → patch, feat! → major; see release-please-config.json).
-# Merging that PR (which bumps pyproject.toml and uv.lock) tags vX.Y.Z and creates the GitHub release; this workflow then builds, tests and
-# publishes that tag to PyPI with trusted publishing (OIDC, no token in the repo). One-time setup on
-# pypi.org: project gitstalgia · owner vrdn-23 · repo gitstalgia · workflow release.yml · environment pypi.
+# Merging that PR (which bumps pyproject.toml and uv.lock) tags vX.Y.Z and creates the GitHub release; this
+# workflow then builds the tag, renders the example pages and publishes to PyPI with trusted publishing
+# (OIDC, no token in the repo). One-time setup on pypi.org: project gitstalgia · owner vrdn-23 ·
+# repo gitstalgia · workflow release.yml · environment pypi.
+#
+# This workflow runs when the CI workflow finishes on main and only proceeds if it succeeded, so a
+# release depends on the tests, lint, type check and the browser smoke test of every theme.
 # Optional: a RELEASE_PLEASE_TOKEN secret (a fine-grained PAT with contents + pull-requests write)
 # lets CI run on the release PR itself; with the default token GitHub does not trigger workflows there.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
 permissions:
   contents: write
   pull-requests: write
 jobs:
   release-please:
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     outputs:
       created: ${{ steps.rp.outputs.release_created }}
@@ -40,7 +47,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.13"
-      - run: uv sync --locked && uv run pytest -q
+      - run: uv sync --locked
       - run: uv build
       # example pages from public repositories, attached to the release next to the wheel
       - run: uv run scripts/examples.sh examples
