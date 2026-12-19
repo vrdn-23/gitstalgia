@@ -10,7 +10,7 @@ scripts/package-lock.json
 .superpowers/
 .samples/
 /*.html
-!examples/*.html
+examples/
 *.json.tmp
 .DS_Store
 docs/superpowers/

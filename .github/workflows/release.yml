@@ -42,11 +42,13 @@ jobs:
           python-version: "3.13"
       - run: uv sync --locked && uv run pytest -q
       - run: uv build
+      # example pages from public repositories, attached to the release next to the wheel
+      - run: uv run scripts/examples.sh examples
       - run: test "v$(uv run python -c 'import gitstalgia; print(gitstalgia.__version__)')" = "${TAG}" || (echo "tag ${TAG} does not match gitstalgia.__version__" && exit 1)
         env:
           TAG: ${{ needs.release-please.outputs.tag }}
       - uses: pypa/gh-action-pypi-publish@release/v1
-      - run: gh release upload "${TAG}" dist/* --clobber
+      - run: gh release upload "${TAG}" dist/* examples/*.html --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag }}
