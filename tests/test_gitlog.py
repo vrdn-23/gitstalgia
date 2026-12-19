@@ -187,3 +187,16 @@ def test_is_shallow_true_for_depth_one_clone(tmp_path):
     git(tmp_path, "clone", "-q", "--depth", "1", f"file://{src}", str(dst))
     assert is_shallow(dst) is True
     assert is_shallow(src) is False
+
+
+def test_branch_cannot_smuggle_git_options(tmp_path):
+    """A repo-local gitstalgia.toml sets branch; it must be a revision, never an option like --output."""
+    repo = make_repo(tmp_path / "r", [commit("Ana", "ana@x.com", "2026-03-01T10:00:00+00:00", "one", {"a.py": "x\n"})])
+    target = tmp_path / "smuggled.txt"
+    with pytest.raises(RuntimeError):
+        read_commits_between(repo, *YEAR, branch=f"--output={target}")
+    with pytest.raises(RuntimeError):
+        merge_count_between(repo, *YEAR, branch=f"--output={target}")
+    with pytest.raises(RuntimeError):
+        first_seen(repo, branch=f"--output={target}")
+    assert not target.exists()

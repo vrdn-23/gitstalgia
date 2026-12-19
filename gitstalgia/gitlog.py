@@ -74,6 +74,8 @@ def _env() -> dict[str, str]:
 
 
 def _spawn(repo: Path, args: tuple[str, ...]) -> subprocess.Popen[str]:
+    """Start a git command. Callers put ``--end-of-options`` before any revision that comes from config,
+    so a repo-local gitstalgia.toml cannot turn ``branch`` into a git option."""
     try:
         return subprocess.Popen(
             ["git", "-C", str(repo), *args],
@@ -202,8 +204,8 @@ def read_commits_between(repo: Path, start: date, end: date, branch: str = "HEAD
     """Non-merge commits authored (author-local date) between ``start`` and ``end`` inclusive, newest first."""
     since, until = window(start, end)
     proc = _spawn(repo, (
-        "log", branch, "--no-merges", "--use-mailmap", "--numstat",
-        f"--since={since}", f"--until={until}", f"--format={LOG_FORMAT}",
+        "log", "--no-merges", "--use-mailmap", "--numstat",
+        f"--since={since}", f"--until={until}", f"--format={LOG_FORMAT}", "--end-of-options", branch,
     ))
     assert proc.stdout is not None and proc.stderr is not None
     commits: list[Commit] = []
@@ -219,7 +221,7 @@ def read_commits_between(repo: Path, start: date, end: date, branch: str = "HEAD
 
 def first_seen(repo: Path, branch: str = "HEAD") -> dict[str, datetime]:
     """Earliest author date per lowercased email over all available history."""
-    out = _git(repo, "log", branch, "--use-mailmap", f"--format=%aE{FIELD}%aI")
+    out = _git(repo, "log", "--use-mailmap", f"--format=%aE{FIELD}%aI", "--end-of-options", branch)
     seen: dict[str, datetime] = {}
     for line in out.splitlines():
         if FIELD not in line:
@@ -259,7 +261,8 @@ def tags_between(repo: Path, start: date, end: date, pattern: str) -> list[tuple
 def merge_count_between(repo: Path, start: date, end: date, branch: str = "HEAD") -> int:
     """Merge commits authored (author-local date) in the range."""
     since, until = window(start, end)
-    out = _git(repo, "log", branch, "--merges", f"--since={since}", f"--until={until}", "--format=%aI")
+    out = _git(repo, "log", "--merges", f"--since={since}", f"--until={until}", "--format=%aI",
+               "--end-of-options", branch)
     n = 0
     for line in out.split():
         try:
