@@ -1,6 +1,6 @@
 import subprocess
 
-from conftest import commit, make_repo
+from conftest import commit, git, make_repo
 
 from gitstalgia.cli import main
 
@@ -107,8 +107,7 @@ def test_cli_bad_branch_and_missing_json_report_cleanly(tmp_path, capsys):
     assert "missing.json" in capsys.readouterr().err
     empty = tmp_path / "empty"
     empty.mkdir()
-    import subprocess
-    subprocess.run(["git", "-C", str(empty), "init", "-q"], check=True)
+    git(empty, "init", "-q")
     assert main([str(empty), "--year", "2026", "--quiet"]) in (1, 2)
     assert "Traceback" not in capsys.readouterr().err
 

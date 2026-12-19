@@ -112,25 +112,16 @@ def test_tags_in_year(tmp_path):
 
 
 def test_merge_count(tmp_path):
+    day2 = "2026-01-02T10:00:00+00:00"
     repo = make_repo(
         tmp_path / "r",
-        [commit("Ana", "ana@x.com", "2026-01-01T10:00:00+00:00", "a", {"a.py": "1\n"})],
+        [
+            commit("Ana", "ana@x.com", "2026-01-01T10:00:00+00:00", "a", {"a.py": "1\n"}),
+            commit("Ana", "ana@x.com", day2, "feat", {"f.py": "f\n"}, branch="feat"),
+            commit("Ana", "ana@x.com", day2, "main work", {"g.py": "g\n"}),
+            commit("Ana", "ana@x.com", day2, "merge", merge_from="feat"),
+        ],
     )
-    import subprocess
-    env = {"GIT_AUTHOR_DATE": "2026-01-02T10:00:00+00:00", "GIT_COMMITTER_DATE": "2026-01-02T10:00:00+00:00",
-           "GIT_AUTHOR_NAME": "Ana", "GIT_AUTHOR_EMAIL": "ana@x.com", "GIT_COMMITTER_NAME": "Ana",
-           "GIT_COMMITTER_EMAIL": "ana@x.com"}
-    import os
-    env = {**os.environ, **env}
-    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "-b", "feat"], check=True)
-    (repo / "f.py").write_text("f\n")
-    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
-    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "feat", "--no-gpg-sign"], check=True, env=env)
-    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "main"], check=True)
-    (repo / "g.py").write_text("g\n")
-    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
-    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "main work", "--no-gpg-sign"], check=True, env=env)
-    subprocess.run(["git", "-C", str(repo), "merge", "-q", "--no-ff", "--no-edit", "feat"], check=True, env=env)
     assert merge_count(repo, 2026, "HEAD") == 1
     assert merge_count(repo, 2025, "HEAD") == 0  # January merges are not last year's
     assert len(read_commits(repo, 2026)) == 3  # merge excluded

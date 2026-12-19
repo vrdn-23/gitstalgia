@@ -2,9 +2,6 @@
 # Runs what CI runs before every commit: lint and the test suite (the browser smoke test stays in CI).
 # Enable once per clone:  git config core.hooksPath .githooks
 set -e
-cd "$(git rev-parse --show-toplevel)"
-# git exports GIT_DIR / GIT_INDEX_FILE to hooks; the tests create their own repositories and must not inherit them
-unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
 echo "pre-commit: ruff"
 uv run --quiet ruff check gitstalgia tests
 echo "pre-commit: pytest"
