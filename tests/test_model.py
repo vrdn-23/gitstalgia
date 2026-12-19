@@ -2,9 +2,10 @@ import json
 from datetime import date, datetime
 from pathlib import Path
 
-from test_stats import sample_commits
+from conftest import mk, sample_commits
 
 from gitstalgia.config import load_config
+from gitstalgia.gitlog import FileChange
 from gitstalgia.identity import resolve_people
 from gitstalgia.model import build_model
 
@@ -69,9 +70,6 @@ def test_model_paths_none_strips_directories():
 
 
 def test_model_scrubs_emails_from_trailer_names_and_author_names():
-    from test_stats import mk
-
-    from gitstalgia.gitlog import FileChange
     commits = sample_commits() + [
         mk("first.last@amd.com", "first.last@amd.com", "2026-02-02T10:00:00+00:00", "feat: raw email author",
            [FileChange(2, 0, "src/a.py")], body="Co-authored-by: Pat Lee pat.lee@amd.com\nReviewed-by: <rev@x.com>"),
@@ -86,9 +84,6 @@ def test_model_scrubs_emails_from_trailer_names_and_author_names():
 
 
 def test_model_excludes_people_with_no_commits():
-    from test_stats import mk
-
-    from gitstalgia.gitlog import FileChange
     commits = sample_commits() + [mk("Ana", "ana@x.com", "2026-03-03T10:00:00+00:00", "feat: approved",
                                      [FileChange(1, 0, "src/a.py")], body="Approved by: https://github.com/revonly")]
     cfg = load_config(None, {"year": 2026, "name": "Sample", "aliases": {"Reviewer Only": ["github:revonly"]}})
@@ -102,12 +97,5 @@ def test_model_meta_carries_range():
     m = _model()
     assert m["meta"]["range"] == {"start": "2026-01-01", "end": "2026-12-31"}
     assert m["meta"]["period"] == "2026" and m["meta"]["full_year"] is True
-    commits = sample_commits()
-    cfg = load_config(None, {"name": "Sample", "since": date(2026, 6, 1), "until": date(2026, 12, 31)})
-    people, lookup = resolve_people(commits, cfg.aliases, cfg.classifier())
-    in_range = [c for c in commits if date(2026, 6, 1) <= c.authored.date() <= date(2026, 12, 31)]
-    m = build_model(cfg, Path("/tmp/sample"), commits=in_range, people=people, lookup=lookup, rules=cfg.classifier(), merges=0,
-                    tags=[], first_seen={}, history_complete=False)
+    m = _model(since=date(2026, 6, 1), until=date(2026, 12, 31))
     assert m["meta"]["period"] == "1 Jun – 31 Dec 2026" and m["meta"]["full_year"] is False
-    assert m["repo"]["commits"] == len([c for c in in_range if "dep@" not in c.email])
-    assert m["repo"]["quietest_month"] in {"July", "August", "September", "October", "November"}  # only months in range

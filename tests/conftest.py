@@ -7,9 +7,12 @@ import json
 import os
 import re
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 import pytest
+
+from gitstalgia.gitlog import Commit, FileChange
 
 
 def git(repo: Path, *args: str, env: dict | None = None) -> str:
@@ -81,6 +84,36 @@ def make_repo(path: Path, commits: list[dict]) -> Path:
 def commit(name: str, email: str, date: str, subject: str, files: dict | None = None, **extra) -> dict:
     """Terse constructor for a commit spec."""
     return {"name": name, "email": email, "date": date, "subject": subject, "files": files or {}, **extra}
+
+
+# ---- in-memory commits ------------------------------------------------------
+
+def mk(name, email, when, subject="work", files=None, body="") -> Commit:
+    """A Commit without a repository; the sha is derived from the arguments."""
+    files = files or [FileChange(5, 2, "src/app.py")]
+    return Commit(sha=f"{abs(hash((name, when, subject))):040x}"[:40], name=name, email=email,
+                  authored=datetime.fromisoformat(when), committed=datetime.fromisoformat(when),
+                  parents=["p"], subject=subject, body=body, files=files)
+
+
+def sample_commits() -> list[Commit]:
+    """Three humans, one bot, one AI co-author, a revert, a holiday and a New Year commit, all in 2026."""
+    return [
+        mk("Ana", "ana@x.com", "2026-01-05T09:00:00+01:00", "feat: start", [FileChange(100, 0, "src/app.py")]),
+        mk("Ana", "ana@x.com", "2026-01-06T22:30:00+01:00", "fix: late night (#1)", [FileChange(3, 1, "src/app.py")]),
+        mk("Ana", "ana@x.com", "2026-01-07T23:10:00+01:00", "fix: again (#2)", [FileChange(1, 0, "docs/README.md")]),
+        mk("Bo", "bo@x.com", "2026-01-07T02:00:00-08:00", "[Perf] kernels", [FileChange(40, 10, "csrc/k.cu")],
+           body="Co-authored-by: Ana <ana@x.com>\nReviewed-by: Cy <cy@x.com>"),
+        mk("Bo", "bo@x.com", "2026-03-14T12:00:00-08:00", "Revert \"kernels\" (#3)", [FileChange(10, 40, "csrc/k.cu")],
+           body="Co-authored-by: mergify[bot] <mergify@users.noreply.github.com>"),
+        mk("Cy", "cy@x.com", "2026-06-20T15:00:00+09:00", "docs: guide", [FileChange(30, 0, "docs/guide.md")]),
+        mk("Cy", "cy@x.com", "2026-06-21T15:00:00+09:00", "docs: more guide", [FileChange(12, 2, "docs/guide.md")]),
+        mk("Cy", "cy@x.com", "2026-12-25T10:00:00+09:00", "chore: holiday bump", [FileChange(1, 1, "pyproject.toml")]),
+        mk("dependabot[bot]", "dep@github.com", "2026-07-01T04:00:00+00:00", "chore(deps): bump x",
+           [FileChange(2, 2, "requirements.txt")]),
+        mk("Cy", "cy@x.com", "2026-01-01T00:30:00+09:00", "feat: new year 🎉", [FileChange(8, 0, "src/ny.py")],
+           body="Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>"),
+    ]
 
 
 # ---- model helpers ----------------------------------------------------------

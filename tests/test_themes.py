@@ -3,6 +3,7 @@ import re
 import pytest
 from conftest import tiny_model
 
+import gitstalgia.themes as themes
 from gitstalgia.personas import ARCHETYPE_IDS, PERSONA_IDS
 from gitstalgia.render import render_html
 from gitstalgia.themes import (
@@ -130,8 +131,6 @@ def test_load_theme_rejects_anything_but_a_known_name(bad):
 
 
 def test_load_theme_rejects_unknown_vocab_keys(tmp_path, monkeypatch):
-    import gitstalgia.themes as themes
-
     bad = tmp_path / "themes" / "odd"
     bad.mkdir(parents=True)
     (bad / "theme.toml").write_text('[theme]\ntitle = "Odd"\ntagline = "x"\n[vocab]\n"cover.nope" = "?"\n')

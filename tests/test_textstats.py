@@ -61,11 +61,8 @@ def test_extract_trailers_pytorch_and_vllm():
     assert t["co-authored-by"] == ["Bo Li <bo@x.com>"]
     assert t["signed-off-by"] == ["Nick Hill <nickhill123@gmail.com>"]
     assert "summary" not in t
-
-
-def test_extract_trailers_case_insensitive_and_absent():
-    t = extract_trailers("Co-Authored-By: A <a@x.com>\nco-authored-by: B <b@x.com>")
-    assert t["co-authored-by"] == ["A <a@x.com>", "B <b@x.com>"]
+    # keys are case-insensitive; a body without trailers gives nothing
+    assert extract_trailers("Co-Authored-By: A <a@x.com>\nco-authored-by: B <b@x.com>")["co-authored-by"] == ["A <a@x.com>", "B <b@x.com>"]
     assert extract_trailers("") == {}
 
 

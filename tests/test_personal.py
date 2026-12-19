@@ -1,8 +1,8 @@
 from datetime import date, datetime
 
-from test_stats import sample_commits
+from conftest import sample_commits
 
-from gitstalgia.identity import DEFAULT_CLASSIFIER, resolve_people
+from gitstalgia.identity import DEFAULT_CLASSIFIER, fnv1a32, resolve_people
 from gitstalgia.personal import build_index, person_stats, rank_people
 from gitstalgia.stats import repo_stats
 
@@ -22,7 +22,6 @@ def test_person_stats_ana():
     commits, people, lookup, repo, first = _setup()
     p = person_stats(people["Ana"], build_index(commits, lookup, DEFAULT_CLASSIFIER), repo, first, history_complete=True)
     assert p["name"] == "Ana"
-    from gitstalgia.identity import fnv1a32
     assert p["email_hashes"] == [fnv1a32("ana@x.com")]
     assert p["commits"] == 3
     assert p["share"] == round(3 / 9, 3)
@@ -33,8 +32,7 @@ def test_person_stats_ana():
     assert p["longest_streak"] == {"days": 3, "start": "2026-01-05", "end": "2026-01-07"}
     assert p["busiest_day"]["commits"] == 1
     assert p["by_month"][0] == 3
-    assert p["favorite_hour"] in (9, 22, 23)
-    assert p["favorite_weekday"] in (0, 1, 2)
+    assert p["favorite_hour"] == 9 and p["favorite_weekday"] == 0  # ties resolve to the earliest
     assert p["types"]["fix"] == 2 and p["types"]["feat"] == 1
     assert p["languages"][0]["name"] == "Python"
     assert p["directories"][0]["name"] == "src"

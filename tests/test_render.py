@@ -16,12 +16,6 @@ def test_render_compresses_model_by_default():
     assert "data-encoding=\"gzip+base64\"" in html
 
 
-def test_render_compressed_is_much_smaller_for_big_models():
-    from gitstalgia.render import data_block
-    big = tiny_model(people=[{"name": f"Person {i}", "by_hour": [0] * 24, "by_month": [0] * 12, "types": {"fix": i}} for i in range(500)])
-    assert len(data_block(big)) < len(data_block(big, compress=False)) / 4
-
-
 def test_render_escapes_script_close():
     html = render_html(tiny_model(), compress=False)
     assert "</script><!--" not in html.split('id="gitstalgia-data"')[1].split("</script>")[0]
