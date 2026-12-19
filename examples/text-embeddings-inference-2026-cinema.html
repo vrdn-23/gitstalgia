@@ -1,0 +1,1659 @@
+<!doctype html>
+<html lang="en" data-skin="cinema" data-engine="scroll">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>text-embeddings-inference 2026</title>
+<style>
+/* Gitstalgia story player.
+   Layout: a 9:16 story card centred on a dark stage; full-bleed on phones.
+   Each slide carries one theme (bg gradient + fg + accent) via data-theme. */
+
+:root {
+  --stage: #0b0b10;
+  --stage-fg: #f3f1ff;
+  --font: ui-rounded, -apple-system, "SF Pro Rounded", "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 28px;
+  --pad: 28px;
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --dur: 380ms;
+  /* default theme (noir) — every token defined here, themes override */
+  --bg: #0b0b10;
+  --bg2: #1a1530;
+  --fg: #f6f3ff;
+  --accent: #ffd166;
+  --muted: rgba(246,243,255,.68);
+  --faint: rgba(246,243,255,.18);
+  --hair: rgba(246,243,255,.28);
+  --glow1: #4a2bb3;
+  --glow2: #ffd166;
+  --accent-text: #ffd166;   /* accent that is safe for text; equals --fg on light grounds */
+  --disc-alpha: 8%;
+  /* share PNG painter tokens (themes override) */
+  --share-bg1: #5a2fd0; --share-bg2: #1f6bff; --share-fg: #f6f3ff; --share-accent: #ffd166;
+  color-scheme: dark;
+}
+
+/* ---- themes: one idea per slide, consecutive slides contrast ---- */
+[data-theme="plum"]      { --accent-text: #ffd166; --disc-alpha: 14%; --bg:#2a1570; --bg2:#5a2fd0; --fg:#fff7ff; --accent:#ffd166; --muted:rgba(255,247,255,.72); --faint:rgba(255,247,255,.18); --hair:rgba(255,247,255,.3); --glow1:#5a2fd0; --glow2:#ffd166; }
+[data-theme="coral"]     { --accent-text: #1d0812; --disc-alpha: 16%; --bg:#ff3d5f; --bg2:#ff8a4c; --fg:#1d0812; --accent:#fff1dc; --muted:rgba(29,8,18,.72); --faint:rgba(29,8,18,.16); --hair:rgba(29,8,18,.3); --glow1:#ff3d5f; --glow2:#ff8a4c; }
+[data-theme="lime"]      { --accent-text: #121a04; --disc-alpha: 12%; --bg:#d6ff3b; --bg2:#b9f21a; --fg:#121a04; --accent:#4b2ae0; --muted:rgba(18,26,4,.7); --faint:rgba(18,26,4,.14); --hair:rgba(18,26,4,.3); --glow1:#d6ff3b; --glow2:#4b2ae0; }
+[data-theme="cobalt"]    { --accent-text: #9df7ff; --disc-alpha: 14%; --bg:#0a2fd1; --bg2:#1f6bff; --fg:#f2f8ff; --accent:#9df7ff; --muted:rgba(242,248,255,.74); --faint:rgba(242,248,255,.18); --hair:rgba(242,248,255,.3); --glow1:#1f6bff; --glow2:#9df7ff; }
+[data-theme="tangerine"] { --accent-text: #231000; --disc-alpha: 16%; --bg:#ff6a00; --bg2:#ffb000; --fg:#231000; --accent:#fff8e6; --muted:rgba(35,16,0,.72); --faint:rgba(35,16,0,.16); --hair:rgba(35,16,0,.3); --glow1:#ff6a00; --glow2:#ffb000; }
+[data-theme="mint"]      { --accent-text: #04261c; --disc-alpha: 16%; --bg:#0fb98b; --bg2:#5af0c4; --fg:#04261c; --accent:#ffffff; --muted:rgba(4,38,28,.72); --faint:rgba(4,38,28,.16); --hair:rgba(4,38,28,.3); --glow1:#0fb98b; --glow2:#5af0c4; }
+[data-theme="noir"]      { --accent-text: #ffd166; --disc-alpha: 7%; --bg:#0b0b10; --bg2:#1a1530; --fg:#f6f3ff; --accent:#ffd166; --muted:rgba(246,243,255,.68); --faint:rgba(246,243,255,.18); --hair:rgba(246,243,255,.28); --glow1:#4a2bb3; --glow2:#ffd166; }
+[data-theme="ink"]       { --accent-text: #ff7a8a; --disc-alpha: 7%; --bg:#12131c; --bg2:#262a44; --fg:#f6f3ff; --accent:#ff7a8a; --muted:rgba(246,243,255,.68); --faint:rgba(246,243,255,.16); --hair:rgba(246,243,255,.28); --glow1:#262a44; --glow2:#ff7a8a; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--stage);
+  color: var(--stage-fg);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+button, input { font: inherit; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---- stage + backdrop ---- */
+#player {
+  overflow: hidden;
+  position: relative;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.backdrop {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(42% 55% at 22% 28%, var(--glow1) 0%, transparent 70%),
+    radial-gradient(38% 48% at 80% 78%, var(--glow2) 0%, transparent 70%),
+    var(--stage);
+  opacity: .55;
+  filter: blur(40px) saturate(1.1);
+  transform: scale(1.15);
+  transition: background 700ms var(--ease);
+}
+.card {
+  position: relative;
+  width: min(100vw, 480px);
+  height: min(100dvh, 860px);
+  background: linear-gradient(165deg, var(--bg) 0%, var(--bg2) 100%);
+  color: var(--fg);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06);
+  container-type: inline-size;
+  transition: background 500ms var(--ease), color 500ms var(--ease);
+}
+@media (max-width: 560px), (max-height: 600px) {
+  .card { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+}
+
+/* ---- progress + topbar ---- */
+.progress {
+  position: absolute; z-index: 20;
+  top: max(12px, env(safe-area-inset-top, 0px)); left: 14px; right: 14px;
+}
+.progress[hidden] { display: none; }
+.segs { display: flex; gap: 4px; height: 3px; }
+.segs .seg { flex: 1; height: 100%; border-radius: 2px; background: var(--faint); overflow: hidden; }
+.segs .seg i { display: block; height: 100%; width: 0; background: var(--fg); border-radius: 2px; transition: width 240ms var(--ease); }
+.segs .seg.done i, .segs .seg.now i { width: 100%; }
+/* route: a dotted course with one island per slide and a marker sailing along it */
+.route svg { display: block; width: 100%; height: 28px; overflow: visible; }
+.route .sea { fill: none; stroke: var(--hair); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.route .isle { fill: var(--faint); stroke: var(--hair); stroke-width: 1; }
+.route .isle.done { fill: var(--fg); stroke: var(--fg); }
+.route .isle.now { fill: var(--accent); stroke: var(--fg); r: 4.5; }
+.route .ship { fill: var(--fg); transition: transform 600ms var(--ease); }
+/* dots: a vertical rail of slide buttons (scroll engine) */
+.dots { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 20; }
+.dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: var(--faint); cursor: pointer; transition: transform 200ms var(--ease), background 200ms; }
+.dots button.done { background: var(--hair); }
+.dots button.now { background: var(--accent); transform: scale(1.5); }
+
+.topbar {
+  position: absolute; z-index: 21;
+  top: calc(max(12px, env(safe-area-inset-top, 0px)) + 12px); right: 12px;
+  display: flex; gap: 8px;
+}
+.chip {
+  appearance: none; border: 0; cursor: pointer;
+  height: 34px; min-width: 34px; padding: 0 10px; border-radius: 17px;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  color: var(--fg); font-weight: 700; font-size: 14px; letter-spacing: .02em;
+  backdrop-filter: blur(8px);
+}
+.chip:hover { background: color-mix(in srgb, var(--fg) 20%, transparent); }
+.chip:focus-visible, button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* tap/click anywhere on the card advances (left third goes back); controls are exempt in JS */
+.card { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.card button, .card input, .card .ui { cursor: auto; user-select: auto; }
+.card button { cursor: pointer; }
+
+/* ---- slides ---- */
+.stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+.slide {
+  position: absolute; inset: 0;
+  isolation: isolate;
+  display: flex; flex-direction: column;
+  padding: calc(max(12px, env(safe-area-inset-top, 0px)) + 54px) var(--pad) calc(var(--pad) + env(safe-area-inset-bottom, 0px));
+  gap: 14px;
+  overflow: hidden;
+}
+/* the hero group sits a little above centre; the foot/buttons stay pinned to the bottom */
+.spacer { flex: 1.5 1 0; min-height: 0; animation: none !important; }
+.spacer.top { flex: 1 1 0; }
+/* one big quiet accent disc per slide so empty ground reads as designed (a background, so it never overflows) */
+.slide { --disc: color-mix(in srgb, var(--accent) var(--disc-alpha), transparent); }
+.slide.deco-a { background: radial-gradient(circle 46cqw at 96% 4%, var(--disc) 99.2%, transparent 100%); }
+.slide.deco-b { background: radial-gradient(circle 60cqw at -6% 10%, var(--disc) 99.2%, transparent 100%); }
+.slide.deco-c { background: radial-gradient(circle 30cqw at 82% 14%, var(--disc) 99.2%, transparent 100%); }
+.slide.enter { animation: slide-in var(--dur) var(--ease) both; }
+.slide.leave { animation: slide-out 260ms var(--ease) both; pointer-events: none; }
+@keyframes slide-in { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes slide-out { from { opacity: 1; } to { opacity: 0; transform: translateY(-10px); } }
+.slide > * { animation: rise 520ms var(--ease) both; }
+.slide > :nth-child(1) { animation-delay: 40ms; }
+.slide > :nth-child(2) { animation-delay: 120ms; }
+.slide > :nth-child(3) { animation-delay: 200ms; }
+.slide > :nth-child(4) { animation-delay: 280ms; }
+.slide > :nth-child(5) { animation-delay: 360ms; }
+.slide > :nth-child(6) { animation-delay: 440ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.eyebrow {
+  margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+}
+.eyebrow .brand-name { text-transform: none; letter-spacing: .08em; }
+.hero {
+  margin: 0; font-weight: 800; letter-spacing: -.045em; line-height: .92;
+  font-size: clamp(72px, 33cqw, 168px);
+  overflow-wrap: break-word; text-wrap: balance;
+}
+.hero .num, .hero .unit { white-space: nowrap; }
+.hero.len-5 { font-size: clamp(56px, 22.5cqw, 116px); }
+.hero.len-7 { font-size: clamp(48px, 18cqw, 94px); }
+.hero.len-9 { font-size: clamp(42px, 14.5cqw, 76px); }
+.hero.len-14 { font-size: clamp(36px, 11.5cqw, 60px); }
+.hero.len-99 { font-size: clamp(28px, 8.4cqw, 42px); letter-spacing: -.03em; line-height: 1.02; }
+.hero .unit { display: block; font-size: .3em; font-weight: 800; letter-spacing: -.02em; margin-top: .1em; line-height: 1; color: var(--muted); }
+.hero .unit.inline { display: inline; font-size: .5em; margin: 0 0 0 .04em; }
+.hero.accent { color: var(--accent-text); }
+.lede { margin: 0; font-size: clamp(17px, 4.6cqw, 21px); line-height: 1.32; font-weight: 600; max-width: 30ch; text-wrap: pretty; }
+.lede b { font-weight: 800; }
+.foot { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); font-weight: 600; max-width: 42ch; }
+.foot q, .quote { font-style: normal; font-weight: 700; color: var(--fg); }
+.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.viz { position: relative; margin-top: 4px; }
+.viz svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ui { position: relative; }
+
+/* ---- components ---- */
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn {
+  appearance: none; border: 0; cursor: pointer;
+  padding: 14px 20px; border-radius: 999px; font-weight: 800; font-size: 15px; letter-spacing: .01em;
+  background: var(--fg); color: var(--bg);
+  transition: transform 120ms var(--ease), opacity 120ms;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0) scale(.98); }
+.btn.ghost { background: color-mix(in srgb, var(--fg) 14%, transparent); color: var(--fg); }
+.btn.small { padding: 10px 14px; font-size: 13.5px; }
+.btn[disabled] { opacity: .5; cursor: default; }
+
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { padding: 14px 14px 12px; border-radius: 16px; background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.tile .v { font-size: clamp(26px, 8cqw, 36px); font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.tile .k { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+
+/* bars (svg) */
+.bars rect.bar { fill: var(--fg); opacity: .45; }
+.bars rect.bar.hi { fill: var(--accent); opacity: 1; }
+.bars rect.bar:hover { opacity: .7; }
+.bars text { font-family: var(--font); font-size: 11px; font-weight: 700; fill: var(--muted); }
+.bars text.val { fill: var(--fg); font-size: 12.5px; font-weight: 800; }
+.bars line.base { stroke: var(--hair); stroke-width: 1; }
+
+/* stacked share bar */
+.stack { display: flex; gap: 2px; height: 22px; border-radius: 8px; overflow: hidden; }
+.stack span { display: block; height: 100%; background: var(--fg); min-width: 2px; box-shadow: inset 0 0 0 1px var(--hair); }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-top: 10px; font-size: 13.5px; font-weight: 700; }
+.legend li { display: flex; align-items: center; gap: 8px; list-style: none; min-width: 0; }
+.legend li .sw { width: 10px; height: 10px; border-radius: 3px; background: var(--fg); flex: none; box-shadow: 0 0 0 1px var(--hair); }
+.legend li .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend li .p { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend { padding: 0; margin: 10px 0 0; }
+
+/* leaderboard */
+.board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.board li { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; column-gap: 10px; align-items: center; font-size: 15px; font-weight: 700; }
+.board li .rk { color: var(--muted); font-size: 12px; font-weight: 800; }
+.board li .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board li .ct { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.board li .bar { grid-column: 2 / 4; height: 6px; border-radius: 3px; background: var(--faint); overflow: hidden; }
+.board li .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; animation: grow 700ms var(--ease) both; }
+@keyframes grow { from { width: 0 !important; } }
+.board.compact { gap: 6px; }
+.board.compact li .bar { display: none; }
+.board-title { margin: 14px 0 8px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+
+/* word cloud */
+.cloud { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; line-height: 1; }
+.cloud span { font-weight: 800; letter-spacing: -.02em; color: var(--fg); }
+.cloud span.s1 { font-size: 14px; opacity: .6; }
+.cloud span.s2 { font-size: 18px; opacity: .72; }
+.cloud span.s3 { font-size: 24px; opacity: .84; }
+.cloud span.s4 { font-size: 32px; }
+.cloud span.s5 { font-size: 44px; color: var(--accent-text); }
+
+/* heatmap */
+.heat { display: grid; grid-template-columns: repeat(53, 1fr); gap: 2px; }
+.heat i { display: block; aspect-ratio: 1; border-radius: 2px; background: var(--fg); opacity: .09; }
+.heat i.l1 { opacity: .36; } .heat i.l2 { opacity: .6; } .heat i.l3 { opacity: .86; } .heat i.l4 { opacity: 1; background: var(--accent); }
+.heat i.peak { outline: 2px solid var(--fg); outline-offset: 1px; }
+.heat i.hidden { visibility: hidden; }
+.heat-months { display: grid; grid-template-columns: repeat(53, 1fr); font-size: 10px; font-weight: 800; color: var(--muted); margin-bottom: 4px; letter-spacing: .04em; }
+.heat-months span { grid-row: 1; white-space: nowrap; }
+
+/* chips of tags */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips span { padding: 7px 11px; border-radius: 999px; font-size: 13px; font-weight: 800; background: color-mix(in srgb, var(--fg) 12%, transparent); font-family: var(--mono); letter-spacing: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lede b, .foot b { overflow-wrap: anywhere; }
+
+/* commit refs */
+.ref { padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.ref .d { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ref .s { margin-top: 6px; font-size: 15.5px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.badge { display: inline-block; padding: 6px 10px; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+
+/* reveal */
+.reveal .hero, .reveal .lede { transition: opacity 500ms var(--ease), transform 600ms var(--ease); }
+.reveal.pending .hero, .reveal.pending .lede { opacity: 0; transform: translateY(14px); position: absolute; visibility: hidden; }
+.reveal .mask { font-size: clamp(60px, 27cqw, 140px); font-weight: 800; letter-spacing: -.04em; line-height: .9; color: var(--accent); }
+.reveal:not(.pending) .mask { display: none; }
+
+/* picker */
+.picker input {
+  width: 100%; padding: 16px 18px; border-radius: 18px; border: 0;
+  background: color-mix(in srgb, var(--fg) 12%, transparent); color: var(--fg);
+  font-size: 18px; font-weight: 700;
+}
+.picker input::placeholder { color: var(--muted); }
+.picker ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 44vh; overflow: auto; }
+.picker li button {
+  width: 100%; text-align: left; display: flex; align-items: center; gap: 10px;
+  padding: 11px 14px; border-radius: 14px; border: 0; cursor: pointer;
+  background: transparent; color: var(--fg); font-weight: 700; font-size: 15.5px;
+}
+.picker li button:hover, .picker li button.active { background: color-mix(in srgb, var(--fg) 12%, transparent); }
+.picker li button .c { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.picker .hint { font-size: 12.5px; color: var(--muted); font-weight: 700; margin: 8px 2px 0; }
+.link { background: none; border: 0; padding: 0; color: var(--fg); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 14px; }
+
+/* share card */
+.share {
+  --share-a: #5a2fd0; --share-b: #1f6bff; --share-gold: #ffd166;
+  border-radius: 22px; padding: 22px; color: #f6f3ff;
+  background: radial-gradient(120% 90% at 100% 100%, rgba(255,209,102,.28) 0%, transparent 55%), linear-gradient(160deg, var(--share-a), var(--share-b));
+  box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.12);
+}
+.share .eyebrow { color: rgba(246,243,255,.72); }
+.share .name { font-size: clamp(30px, 9cqw, 40px); font-weight: 800; letter-spacing: -.04em; line-height: 1; margin: 8px 0 2px; overflow-wrap: anywhere; }
+.share .arch { font-size: 18px; font-weight: 800; color: var(--share-gold); }
+.share .blurb { margin-top: 4px; font-size: 13.5px; font-weight: 600; color: rgba(246,243,255,.86); text-wrap: pretty; }
+.share .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin-top: 18px; }
+.share .grid div .v { font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.share .grid div .k { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: rgba(246,243,255,.85); margin-top: 4px; }
+.share .brand { margin-top: 18px; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(246,243,255,.7); }
+.toast {
+  position: absolute; z-index: 30; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(10px);
+  padding: 10px 16px; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 800; font-size: 14px;
+  opacity: 0; transition: opacity 200ms, transform 200ms; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%); }
+
+/* menu */
+.menu[hidden] { display: none; }
+.menu {
+  position: absolute; z-index: 25; top: 60px; right: 12px; min-width: 220px;
+  padding: 8px; border-radius: 18px; background: var(--fg); color: var(--bg);
+  box-shadow: 0 20px 50px rgba(0,0,0,.35);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.menu button { appearance: none; border: 0; background: transparent; color: inherit; text-align: left; padding: 11px 12px; border-radius: 12px; font-weight: 700; font-size: 14.5px; cursor: pointer; }
+.menu button:hover { background: rgba(0,0,0,.08); }
+.menu hr { border: 0; height: 1px; background: rgba(0,0,0,.1); margin: 4px 8px; }
+.menu .meta { padding: 8px 12px 6px; font-size: 11.5px; font-weight: 700; opacity: .6; letter-spacing: .06em; text-transform: uppercase; }
+
+/* desktop arrows */
+.arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+  width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.08); color: var(--stage-fg); font-size: 20px; font-weight: 800;
+  display: none; place-items: center;
+}
+.arrow:hover { background: rgba(255,255,255,.16); }
+.arrow.prev { left: calc(50% - 240px - 72px); }
+.arrow.next { right: calc(50% - 240px - 72px); }
+@media (min-width: 900px) and (min-height: 620px) { .arrow { display: grid; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide.enter, .slide.leave, .slide > *, .board li .bar i { animation: none !important; }
+  .backdrop, .card, .reveal .hero, .progress .seg i { transition: none !important; }
+}
+
+/* ======================================================================
+   Layout engines. Themes pick one; these are the structural rules.
+   ====================================================================== */
+
+/* ---- scroll: slides stacked in a scrolling column; reveal on view ---- */
+html[data-engine="scroll"] body { overflow: hidden; }
+html[data-engine="scroll"] .card { width: min(100vw, 760px); height: 100dvh; border-radius: 0; cursor: auto; user-select: auto; }
+html[data-engine="scroll"] .stage { overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; scroll-behavior: auto; }
+html[data-engine="scroll"] .slide { position: relative; inset: auto; min-height: 100%; scroll-snap-align: start; overflow: visible; color: var(--fg); }
+/* with several slides on screen, each paints its own palette */
+html[data-engine="scroll"] .slide::before, html[data-engine="terminal"] .block::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(165deg, var(--bg) 0%, var(--bg2) 100%); }
+html[data-engine="scroll"] .slide, html[data-engine="terminal"] .block { isolation: isolate; }
+html[data-engine="scroll"] .slide:not(.seen) > * { animation-play-state: paused; }
+html[data-engine="scroll"] .slide:not(.seen) .board li .bar i { animation-play-state: paused; }
+html[data-engine="scroll"] .progress { left: 0; right: 0; top: 0; }
+html[data-engine="scroll"] .progress .segs { height: 3px; gap: 0; }
+html[data-engine="scroll"] .arrow { display: none; }
+
+/* ---- terminal: slides append as prompt blocks ---- */
+html[data-engine="terminal"] .card { width: min(100vw, 820px); height: 100dvh; border-radius: 0; cursor: auto; user-select: auto; }
+html[data-engine="terminal"] .stage { overflow-y: auto; overscroll-behavior: contain; padding: calc(max(12px, env(safe-area-inset-top, 0px)) + 44px) 0 24px; scroll-behavior: smooth; }
+html[data-engine="terminal"] .block { position: relative; padding: 0 var(--pad); color: var(--fg); }
+html[data-engine="terminal"] .slide { position: relative; inset: auto; padding: 8px 0 22px; gap: 10px; overflow: visible; background: none; }
+html[data-engine="terminal"] .slide .spacer { display: none; }
+html[data-engine="terminal"] .slide.out.typing { display: none; }
+html[data-engine="terminal"] .prompt { font-family: var(--mono); font-size: 14px; font-weight: 700; padding-top: 10px; white-space: pre-wrap; }
+html[data-engine="terminal"] .prompt .cursor { display: inline-block; width: .6em; height: 1em; vertical-align: -.15em; background: var(--fg); opacity: 0; margin-left: 2px; }
+html[data-engine="terminal"] .prompt .cursor.on { opacity: 1; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+html[data-engine="terminal"] .arrow { display: none; }
+
+/* ---- windows: each slide is a window on a desktop, cascading ---- */
+html[data-engine="windows"] .card { width: 100vw; height: 100dvh; border-radius: 0; cursor: auto; user-select: auto; max-width: none; }
+html[data-engine="windows"] .topbar, html[data-engine="windows"] .arrow { display: none; }
+html[data-engine="windows"] .win {
+  position: absolute; left: clamp(8px, 2vw + var(--k) * 24px, 40vw); top: calc(16px + var(--k) * 24px);
+  width: min(520px, calc(100% - 16px - var(--k) * 24px)); max-height: calc(100% - 64px - var(--k) * 24px);
+  display: flex; flex-direction: column; isolation: isolate;
+}
+html[data-engine="windows"] .win .body { overflow: auto; min-height: 0; }
+html[data-engine="windows"] .win.behind { filter: saturate(.6) brightness(.9); }
+html[data-engine="windows"] .slide { position: relative; inset: auto; padding: 20px; gap: 12px; overflow: visible; }
+html[data-engine="windows"] .slide .spacer { display: none; }
+html[data-engine="windows"] .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: 6px; padding: 4px 6px; z-index: 30; }
+html[data-engine="windows"] .taskbar .tasks { display: flex; gap: 4px; flex: 1; min-width: 0; overflow: hidden; }
+html[data-engine="windows"] .taskbar .tasks button { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-engine="windows"] .taskbar .tray { margin-left: auto; font-size: 12px; padding: 0 8px; }
+html[data-engine="windows"] .menu { top: auto; bottom: 50px; right: auto; left: 6px; }
+
+</style>
+<style>
+/* Cinema — a feature film. Letterboxed black frames, Futura-style caps for title cards, gold on black,
+   one cream intermission card, and the shoutouts as end credits that roll (theme.js). */
+:root {
+  --font: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --display: Futura, "Futura PT", "Century Gothic", "Trebuchet MS", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, Menlo, monospace;
+  --radius: 0px; --pad: 30px;
+  --stage: #000000;
+  --share-bg1: #1a0f0a; --share-bg2: #000000; --share-fg: #f5f5f0; --share-accent: #e8c547; --share-font: var(--display);
+}
+[data-theme="screen"]       { --accent-text: #e8c547; --disc-alpha: 0%; --bg: #000000; --bg2: #0a0a0a; --fg: #f5f5f0; --accent: #e8c547; --muted: rgba(245,245,240,.66); --faint: rgba(245,245,240,.12); --hair: rgba(245,245,240,.3); --glow1: #000; --glow2: #e8c547; }
+[data-theme="poster"]       { --accent-text: #e8c547; --disc-alpha: 0%; --bg: #1a0f0a; --bg2: #2a1510; --fg: #f5f5f0; --accent: #c8102e; --muted: rgba(245,245,240,.68); --faint: rgba(245,245,240,.12); --hair: rgba(245,245,240,.3); --glow1: #2a1510; --glow2: #c8102e; }
+[data-theme="intermission"] { --accent-text: #8a1020; --disc-alpha: 0%; --bg: #f3e9d2; --bg2: #e9dcbd; --fg: #1a0f0a; --accent: #c8102e; --muted: rgba(26,15,10,.66); --faint: rgba(26,15,10,.1); --hair: rgba(26,15,10,.3); --glow1: #e9dcbd; --glow2: #c8102e; }
+
+.backdrop { display: none; }
+#player { background: #000; }
+.card { box-shadow: none; }
+html[data-engine="scroll"] .card { width: min(100vw, 900px); }
+/* letterbox bars framing every scene */
+html[data-engine="scroll"] .slide { padding: 11vh var(--pad) 12vh; justify-content: center; }
+html[data-engine="scroll"] .slide::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7vh; background: #000; pointer-events: none; }
+html[data-engine="scroll"] .slide .bar-b { position: absolute; left: 0; right: 0; bottom: 0; height: 7vh; background: #000; pointer-events: none; }
+html[data-engine="scroll"] .slide .spacer { flex: 0 0 8px; }
+.slide.deco-a, .slide.deco-b, .slide.deco-c { background: none; }
+.slide[data-theme="screen"]::before { background: radial-gradient(80% 60% at 50% 50%, #161616, #000 90%); }
+/* film grain */
+.card::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: .16;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.progress .segs { height: 2px; gap: 0; } .progress .segs .seg, .progress .segs .seg i { border-radius: 0; } .progress .segs .seg i { background: var(--accent); }
+.chip { border-radius: 0; font-family: var(--display); }
+
+.eyebrow { font-family: var(--display); font-weight: 500; letter-spacing: .34em; font-size: 11px; color: var(--muted); text-align: center; }
+.hero { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; line-height: 1; text-align: center; font-size: clamp(44px, 16cqw, 110px); text-wrap: balance; }
+.hero.len-5 { font-size: clamp(40px, 14cqw, 96px); } .hero.len-7 { font-size: clamp(36px, 12cqw, 80px); } .hero.len-9 { font-size: clamp(32px, 10cqw, 68px); }
+.hero.len-14 { font-size: clamp(26px, 8cqw, 54px); } .hero.len-99 { font-size: clamp(20px, 6cqw, 40px); letter-spacing: .06em; }
+.hero .unit { font-weight: 500; letter-spacing: .34em; font-size: .18em; margin-top: .6em; }
+.hero .unit.inline { font-size: .5em; letter-spacing: 0; }
+.hero.accent { color: var(--accent-text); }
+.hero.mono { font-family: var(--mono); text-transform: none; letter-spacing: 0; }
+.lede { font-style: italic; font-weight: 400; font-size: clamp(17px, 4.6cqw, 22px); text-align: center; align-self: center; max-width: 34ch; }
+.lede b { font-style: normal; font-weight: 700; }
+.foot { text-align: center; align-self: center; font-weight: 400; font-size: 13px; }
+.btn-row { justify-content: center; }
+.btn { border-radius: 0; font-family: var(--display); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; font-size: 11.5px; padding: 14px 20px; }
+.btn.ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--hair); }
+.link { font-family: var(--display); letter-spacing: .18em; text-transform: uppercase; font-size: 11px; }
+.tile, .ref, .picker input, .picker li button, .chips span, .menu, .toast, .badge, .legend li .sw, .heat i, .stack, .stack span, .board li .bar, .board li .bar i { border-radius: 0; }
+.tile { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); text-align: center; }
+.tile .k, .ref .d, .board-title, .heat-months, .legend, .picker .hint, .menu .meta { font-family: var(--display); letter-spacing: .2em; }
+.ref { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); text-align: center; } .ref .s { font-style: italic; font-weight: 400; }
+.board li .nm { font-family: var(--display); letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+.board li .bar { height: 1px; } .board li .bar i { background: var(--accent); }
+.board-title { text-align: center; }
+.bars rect.bar { rx: 0; } .bars text { font-family: var(--display); letter-spacing: .08em; }
+.cloud { justify-content: center; } .cloud span { font-family: var(--display); text-transform: uppercase; letter-spacing: .06em; } .cloud span.s5 { color: var(--accent-text); }
+.chips { justify-content: center; } .chips span { font-family: var(--display); background: transparent; box-shadow: inset 0 0 0 1px var(--hair); letter-spacing: .08em; }
+.badge { font-family: var(--display); letter-spacing: .2em; }
+.picker input { background: transparent; box-shadow: inset 0 0 0 1px var(--fg); text-align: center; font-family: var(--display); letter-spacing: .08em; }
+.picker li button { justify-content: center; font-family: var(--display); letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+.picker li button .c { margin-left: 10px; }
+.picker li button.active, .picker li button:hover { background: var(--fg); color: var(--bg); } .picker li button.active .c, .picker li button:hover .c { color: var(--bg); }
+.toast { font-family: var(--display); letter-spacing: .2em; text-transform: uppercase; font-size: 11px; }
+.reveal .mask { font-family: var(--display); color: var(--accent); text-align: center; }
+/* end credits */
+.credits { height: 46vh; overflow: hidden; position: relative; mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent); }
+.credits .roll { animation: roll 28s linear infinite; text-align: center; }
+.credits .board { gap: 14px; } .credits .board li { grid-template-columns: 1fr; justify-items: center; row-gap: 2px; }
+.credits .board li .rk { display: none; } .credits .board li .bar { display: none; }
+.credits .board li .ct { font-family: var(--display); letter-spacing: .2em; font-size: 11px; }
+.credits .board-title { margin-top: 28px; }
+@keyframes roll { from { transform: translateY(100%); } to { transform: translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { .credits { height: auto; mask-image: none; } .credits .roll { animation: none; } }
+/* share: a one-sheet poster */
+.share.onesheet { background: radial-gradient(80% 50% at 50% 30%, #2a1510, #000 90%); color: #f5f5f0; border-radius: 0; padding: 22px 18px 16px; text-align: center; box-shadow: inset 0 0 0 1px rgba(245,245,240,.25), 0 20px 60px rgba(0,0,0,.6); font-family: var(--display); }
+.share.onesheet .pres { letter-spacing: .34em; font-size: 10px; color: rgba(245,245,240,.7); text-transform: uppercase; }
+.share.onesheet .star { margin: 12px 0 2px; font-size: clamp(30px, 10cqw, 44px); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; line-height: 1; overflow-wrap: anywhere; }
+.share.onesheet .as { letter-spacing: .34em; font-size: 10px; text-transform: uppercase; color: rgba(245,245,240,.7); margin-top: 10px; }
+.share.onesheet .arch { color: #e8c547; font-size: clamp(18px, 6.5cqw, 26px); letter-spacing: .14em; text-transform: uppercase; font-weight: 700; margin-top: 4px; }
+.share.onesheet .blurb { font-family: var(--font); font-style: italic; font-size: 13px; color: rgba(245,245,240,.85); margin-top: 8px; }
+.share.onesheet .billing { margin-top: 16px; padding-top: 10px; border-top: 1px solid rgba(245,245,240,.25); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; line-height: 1.7; color: rgba(245,245,240,.75); }
+.share.onesheet .billing b { color: #f5f5f0; font-weight: 700; }
+.share.onesheet .brand { margin-top: 12px; letter-spacing: .3em; font-size: 9px; text-transform: uppercase; color: #e8c547; }
+
+</style>
+</head>
+<body>
+<main id="player" aria-label="Year in review">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="card">
+    <div class="progress" role="progressbar" aria-hidden="true"></div>
+    <section class="stage"></section>
+    <div class="topbar">
+      <button class="chip chip-menu" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menu">⋯</button>
+    </div>
+    <div class="menu" hidden></div>
+  </div>
+  <p class="sr-only" id="announcer" aria-live="polite"></p>
+</main>
+<script type="application/octet-stream" id="gitstalgia-data" data-encoding="gzip+base64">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</script><script type="application/json" id="gitstalgia-theme">{"name":"cinema","title":"Cinema","engine":"scroll","palettes":["screen","poster","screen","intermission","screen","poster"],"fixed":{"cover":"screen","picker":"intermission","outro":"screen","hello":"poster","archetype":"screen","share":"poster"},"progress":"segments","vocab":{"cover.eyebrow":"{name} presents · {period}","cover.lede":"A {yearword} in commits. Now showing.","cover.play":"Roll film ▾","cover.find":"Find my credit","cover.foot":"<b>{commits}<\/b> commits · a cast of <b>{authors}<\/b>","headline.eyebrow":"Opening weekend","headline.lede":"from a cast of <b>{authors}<\/b>{!tz}.","headline.tz":" shooting in <b>{zones}<\/b> time zones","rhythm.eyebrow":"Shooting schedule","rhythm.lede":"was the heaviest month of production: <b>{commits}<\/b> commits.{!quiet}","rhythm.quiet":" {month} was a wrap party.","bigday.eyebrow":"The long day","bigday.lede":"<b>{commits}<\/b> commits in a single day of shooting.","bigday.foot":"From the dailies: {!subject}","streak.eyebrow":"Principal photography","streak.lede":"of consecutive shooting days, <b>{start}<\/b> to <b>{end}<\/b>.","streak.lede_long":"Not one dark day. Cameras rolled every single day from <b>{start}<\/b> to <b>{end}<\/b>.","clocks.eyebrow":"Night shoots","clocks.none":"No night shoots","clocks.lede":"of commits were shot between 10pm and 5am, by each crew member's own clock. Peak hour: <b>{peak}<\/b>.","clocks.lede_none":"Everything shot in daylight. Peak hour: <b>{peak}<\/b>, local time.","clocks.weekends":"weekend shoots","clocks.spread":"time-zone spread","words.eyebrow":"The script","words.lede":"appears in <b>{n}<\/b> lines of dialogue.","words.foot":"Genres: {!mix}","languages.eyebrow":"Departments","hotspots.eyebrow":"On location","hotspots.lede":"hosted <b>{share}<\/b> of the shoot.","ai.eyebrow":"Second unit","ai.lede":"of commits were shot with an AI assistant on second unit. <b>{commits}<\/b> commits.","robots.eyebrow":"Special effects","robots.lede":"came from bots. <b>{share}<\/b> of everything. No union hours.","newcomers.eyebrow":"Introducing","newcomers.unit":"{n|debut|debuts}","newcomers.lede":"in a first appearance here {this}.","shoutouts.eyebrow":"End credits","shoutouts.hero":"The cast","shoutouts.commits":"Starring","shoutouts.reviews":"Script supervision","shoutouts.duo":"Double act","shoutouts.duo_lede":"<b>{a}<\/b> & <b>{b}<\/b> shared the screen on <b>{commits}<\/b> commits.","shipped.eyebrow":"Releases","shipped.lede":"premiered {this}. First <b>{first}<\/b> in {month}, latest <b>{last}<\/b>.","picker.eyebrow":"Casting","picker.hero":"Who's in the credits?","picker.placeholder":"Your name or email…","picker.hint":"Top billing {this}. Start typing to find yourself.","picker.browse":"Audience →","outro.eyebrow":"Fin","outro.lede":"<b>{commits}<\/b> commits, a cast of <b>{authors}<\/b>, {span}. Send the reel around: everyone is in the credits.","outro.find":"Find my credit","outro.replay":"Watch again","outro.foot":"A gitstalgia production · {date}","hello.eyebrow":"{!brand} · {period} · starring","hello.hero":"{first}","hello.lede":"Your {yearword} on {name}, one scene at a time.","hello.lede_cameo":"A brief appearance {this}. Let's roll the tape.","hello.switch_link":"Wrong credit?","number.eyebrow":"Scenes shot","number.unit":"{n|scene|scenes}","number.lede_rank":"That puts you in the <b>top {percentile}%<\/b> of a cast of {people}{!rank}.","number.rank":", <b>#{rank}<\/b> on the call sheet","footprint.eyebrow":"Footage","footprint.biggest":"The long take","footprint.foot":"{lines} lines in one take.","glance.eyebrow":"Shooting days","glance.lede":"on set. Your longest: <b>{date}<\/b>, {commits} {commits|commit|commits}.","myrhythm.eyebrow":"Call time","mystreak.eyebrow":"Longest shoot","mystreak.sleep":" Did craft services ever close?","mylanguages.eyebrow":"Your departments","mywords.eyebrow":"Your lines","people.eyebrow":"Co-stars","firsts.eyebrow":"First and latest scene","firsts.welcome":"Introducing","firsts.hero":"Opening and closing","firsts.badge":"Debut","firsts.first":"Opening scene","firsts.last":"Latest scene","archetype.eyebrow":"Your credit","archetype.mask":"▶","share.eyebrow":"Your poster","share.png":"Download poster","share.repo":"Full feature ▸","share.other":"Another credit?","share.brand":"a gitstalgia production","share.text":"{name} presents {period}: {commits} {commits|commit|commits}, {lines} lines, {days} shooting days. Starring me as {archetype} · {persona}. #gitstalgia","share.k_commits":"scenes","share.k_lines":"footage","share.k_days":"shooting days","share.k_rhythm":"call time","menu.repo":"Full feature","menu.find":"Find my credit","menu.switch":"Another credit","menu.replay":"Rewatch {first}","nav.slide":"Scene {i} of {n}","archetypes":{"engine":{"title":"The Director","blurb":"{commits} commits. {share}% of every frame went through you. It's your name above the title."},"firefighter":{"title":"The Stunt Double","blurb":"{fixes} {fixes|dangerous shot|dangerous shots} taken so nobody else had to."},"gardener":{"title":"The Continuity Supervisor","blurb":"{commits} commits over {active_days} {active_days|day|days}. On set every day, nothing out of place."},"architect":{"title":"The Production Designer","blurb":"Your typical commit moved {median} lines. You build whole sets."},"marathoner":{"title":"The Long Take","blurb":"{streak} days in one continuous shot. Nobody called cut."},"polyglot":{"title":"The Character Actor","blurb":"{langs} {langs|role|roles} in one year. Unrecognisable from part to part."},"librarian":{"title":"The Script Doctor","blurb":"{docs_tests} commits on docs and tests. Uncredited, essential."},"reviewer":{"title":"The Critic","blurb":"{reviews} reviews. Two thumbs, used carefully."},"steady":{"title":"The Supporting Lead","blurb":"{commits} commits across {months} {months|month|months}. Every scene better for you being in it."},"newcomer":{"title":"The Breakout Star","blurb":"First feature and already {commits} commits on screen."},"cameo":{"title":"The Cameo","blurb":"{commits} {commits|commit|commits}. Blink and you'd miss it. Nobody did."}},"personas":{"night_owl":{"title":"Midnight Screening","blurb":"{pct}% of your commits were shot between 10pm and 5am."},"early_bird":{"title":"The Matinee","blurb":"{pct}% of your commits were in before 9am."},"weekend_warrior":{"title":"Weekend Box Office","blurb":"{pct}% of your commits opened on a weekend."},"lunch_breaker":{"title":"Intermission","blurb":"{pct}% of your commits landed at lunchtime."},"nine_to_five":{"title":"Principal Photography","blurb":"{pct}% of your commits kept to the shooting schedule."},"all_hours":{"title":"Director's Cut","blurb":"No schedule. You shot whenever the light was right."}}}}</script>
+<script>
+/* Cinema theme hooks: letterbox bars, rolling end credits on the shoutouts scene, a one-sheet poster. */
+window.gitstalgiaTheme = (() => {
+  function decorate(node, slide, i, ctx) {
+    node.append(ctx.el("span", { class: "bar-b", "aria-hidden": "true" }));
+    if (slide.id === "shoutouts") {
+      const parts = [...node.querySelectorAll(".board-title, .board, .foot")];
+      if (!parts.length) return;
+      const roll = ctx.el("div", { class: "roll" }, parts), box = ctx.el("div", { class: "credits ui" }, roll);
+      parts[0] && node.insertBefore(box, node.querySelector(".spacer:not(.top)") || null);
+    }
+  }
+  function shareCard(p, ctx) {
+    const { el, esc, Vt, archetypeOf, personaOf, shareStats } = ctx, arch = archetypeOf(p), stats = shareStats(p);
+    const billing = stats.map(([v, k]) => `${esc(k)} <b>${esc(v)}</b>`).join(" · ");
+    return el("div", { class: "share onesheet", id: "sharecard" },
+      el("div", { class: "pres" }, `${ctx.NAME} presents · ${ctx.PERIOD}`),
+      el("div", { class: "star" }, p.name),
+      el("div", { class: "as" }, "as"),
+      el("div", { class: "arch" }, arch.title),
+      el("div", { class: "blurb", html: arch.blurb }),
+      el("div", { class: "billing", html: `${billing} · call time <b>${esc(personaOf(p).title)}</b>` }),
+      el("div", { class: "brand" }, Vt("share.brand")));
+  }
+  function shareCanvas(p, ctx) {
+    const { archetypeOf, personaOf, shareStats, wrapText, cssVar, strip } = ctx;
+    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d"), display = cssVar("--display", "Futura, sans-serif"), body = cssVar("--font", "Georgia, serif");
+    const g = x.createRadialGradient(W / 2, 400, 50, W / 2, 500, 900); g.addColorStop(0, "#2a1510"); g.addColorStop(1, "#000");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "rgba(245,245,240,.3)"; x.lineWidth = 2; x.strokeRect(40, 40, W - 80, H - 80);
+    x.textAlign = "center";
+    const t = (s, y, size, color, weight = 500, spacing = "0px", f = display) => { x.fillStyle = color; x.font = `${weight} ${size}px ${f}`; x.letterSpacing = spacing; x.fillText(s, W / 2, y); x.letterSpacing = "0px"; };
+    t(`${ctx.NAME} PRESENTS · ${ctx.PERIOD}`.toUpperCase(), 170, 24, "rgba(245,245,240,.7)", 500, "10px");
+    let y = 330; x.font = `700 92px ${display}`;
+    for (const ln of wrapText(x, p.name.toUpperCase(), W - 200, 92, 700, display).slice(0, 2)) { t(ln, y, 92, "#f5f5f0", 700, "6px"); y += 104; }
+    t("AS", y + 10, 24, "rgba(245,245,240,.7)", 500, "12px"); y += 80;
+    const arch = archetypeOf(p); x.font = `700 60px ${display}`;
+    for (const ln of wrapText(x, strip(arch.title).toUpperCase(), W - 200, 60, 700, display)) { t(ln, y, 60, "#e8c547", 700, "8px"); y += 70; }
+    y += 10; x.font = `italic 30px ${body}`;
+    for (const ln of wrapText(x, strip(arch.blurb), W - 220, 30, 400, body).slice(0, 3)) { t(ln, y, 30, "rgba(245,245,240,.85)", 400, "0px", body); y += 42; }
+    // billing block
+    const stats = shareStats(p).concat([[personaOf(p).title, "call time"]]);
+    const line = stats.map(([v, k]) => `${k.toUpperCase()}  ${String(v).toUpperCase()}`);
+    x.fillStyle = "rgba(245,245,240,.3)"; x.fillRect(120, H - 330, W - 240, 2);
+    let by = H - 280; x.font = `500 19px ${display}`;
+    for (let i = 0; i < line.length; i += 2) t(line.slice(i, i + 2).join("     ·     "), by, 19, "rgba(245,245,240,.8)", 500, "3px"), by += 38;
+    t(ctx.Vt("share.brand").toUpperCase(), H - 90, 20, "#e8c547", 700, "10px");
+    return c;
+  }
+  return { decorate, shareCard, shareCanvas };
+})();
+
+</script>
+<script>
+/* Gitstalgia story player — vanilla JS, no dependencies.
+   Reads the embedded JSON model and builds two decks:
+     repo  : cover → repo slides → picker → outro
+     me    : personal slides → share card
+   Themes (see gitstalgia/themes/) change three things here:
+     voice  : every string goes through V(key, vars); a theme overrides keys in #gitstalgia-theme
+     stage  : one of four layout engines (stories, scroll, terminal, windows) presents the same slides
+     hooks  : window.gitstalgiaTheme may replace the hero number, charts, share card and PNG painter
+   Navigation: tap zones (stories), ← → Space, swipe. Deep links: #repo&s=N, #me=<name>&s=N, #pick */
+(async () => {
+  "use strict";
+  async function loadModel() {
+    const node = document.getElementById("gitstalgia-data");
+    let text = node.textContent;
+    if (node.dataset.encoding === "gzip+base64") {
+      if (typeof DecompressionStream === "undefined") {
+        document.body.innerHTML = '<p style="font:600 18px/1.4 system-ui;color:#f6f3ff;padding:32px;max-width:40ch">This page needs a browser from 2023 or later (Chrome 80+, Safari 16.4+, Firefox 113+). Or regenerate it with <code>--no-compress</code>.</p>';
+        throw new Error("DecompressionStream unavailable");
+      }
+      const bytes = Uint8Array.from(atob(text.trim()), ch => ch.charCodeAt(0));
+      text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    }
+    return JSON.parse(text);
+  }
+  const DATA = await loadModel();
+  const THEME = (() => { try { return JSON.parse(document.getElementById("gitstalgia-theme").textContent); } catch { return {}; } })();
+  const HOOKS = window.gitstalgiaTheme || {};
+  const VOCAB = THEME.vocab || {};
+  const META = DATA.meta, REPO = DATA.repo, PEOPLE = DATA.people || [];
+  const YEAR = META.year, NAME = META.name;
+  const RANGE = META.range || { start: `${YEAR}-01-01`, end: `${YEAR}-12-31` };
+  const FULL = META.full_year !== false;                 // a whole calendar year
+  const PERIOD = META.period || String(YEAR);            // "2026" or "1 Apr – 30 Sep 2026"
+  const THIS = FULL ? "this year" : "in this period";
+  const YEARWORD = FULL ? "year" : "stretch";
+  const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PALETTES = THEME.palettes && THEME.palettes.length ? THEME.palettes : ["plum", "coral", "lime", "cobalt", "tangerine", "mint"];
+  const FIXED = Object.assign({ cover: "noir", picker: "ink", outro: "noir", hello: "plum", archetype: "noir", share: "ink" }, THEME.fixed || {});
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const MONTHS_S = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+
+  /* ---------- formatting ---------- */
+  const nf = new Intl.NumberFormat("en-US");
+  const fmt = n => nf.format(Math.round(n || 0));
+  const compact = n => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M"
+                      : Math.abs(n) >= 1e4 ? Math.round(n / 1e3) + "k" : fmt(n);
+  const pct = x => { const v = (x || 0) * 100; return (v > 0 && v < 10 ? v.toFixed(1).replace(/\.0$/, "") : Math.round(v)) + "%"; };
+  const parseDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const longDate = s => parseDate(s).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const shortDate = s => parseDate(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }).replace(/ /g, " ");
+  const hour12 = h => h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? h + "am" : (h - 12) + "pm";
+  const firstName = n => (n || "").trim().split(/\s+/)[0] || n;
+  const plural = (n, one, many) => n === 1 ? one : (many || one + "s");
+  const lenClass = s => { const L = String(s).length; return L <= 4 ? "" : L <= 5 ? "len-5" : L <= 7 ? "len-7" : L <= 9 ? "len-9" : L <= 14 ? "len-14" : "len-99"; };
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function fnv1a32(str) {
+    let h = 0x811c9dc5;
+    for (const b of new TextEncoder().encode(str)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, "0");
+  }
+
+  /* ---------- voice: vocabulary + templates ----------
+     {var} inserts a value (numbers formatted, strings escaped), {!var} inserts raw HTML,
+     {var|one|many} pluralises on a numeric var. Unknown vars become "". */
+  const BASE = {
+    "cover.eyebrow": "{period} · {yearword} in review",
+    "cover.lede": "Your {yearword} in commits.",
+    "cover.play": "Play the {yearword} ▸",
+    "cover.find": "Find my chapter",
+    "cover.foot": "<b>{commits}</b> commits · <b>{authors}</b> {authors|person|people}",
+    "headline.eyebrow": "Together",
+    "headline.unit": "commits",
+    "headline.lede": "from <b>{authors}</b> {authors|person|people}{!tz}.",
+    "headline.tz": " across <b>{zones}</b> time zones",
+    "headline.prs": "{n} pull requests",
+    "headline.merges": "{n} merges",
+    "headline.files": "{n} files touched",
+    "rhythm.eyebrow": "The rhythm",
+    "rhythm.lede": "was the busiest month, with <b>{commits}</b> commits.{!quiet}",
+    "rhythm.quiet": " {month} was the quiet one.",
+    "bigday.eyebrow": "The big day",
+    "bigday.lede": "<b>{commits}</b> commits landed in a single day.",
+    "bigday.foot": "Among them: {!subject}",
+    "streak.eyebrow": "The streak",
+    "streak.unit": "days",
+    "streak.lede": "in a row with at least one commit, from <b>{start}</b> to <b>{end}</b>.",
+    "streak.lede_long": "Not one day off. Someone committed every single day from <b>{start}</b> to <b>{end}</b>.",
+    "streak.newyear": "{n} {n|commit|commits} landed on New Year's Day.",
+    "streak.christmas": " {n} on Christmas Day.",
+    "clocks.eyebrow": "Around the clock",
+    "clocks.none": "No late nights",
+    "clocks.lede": "of commits landed between 10pm and 5am, by each author's own clock. Peak hour: <b>{peak}</b>.",
+    "clocks.lede_none": "Everything shipped at a civilised hour. Peak hour: <b>{peak}</b>, by each author's own clock.",
+    "clocks.weekends": "on weekends",
+    "clocks.spread": "time-zone spread",
+    "words.eyebrow": "The vocabulary",
+    "words.lede": "showed up in <b>{n}</b> commit messages.",
+    "words.foot": "By type: {!mix}",
+    "words.reverts": " · <b>{n}</b> reverts",
+    "languages.eyebrow": "The languages",
+    "languages.lede": "<b>{share}</b> of all changed lines.{!second}",
+    "languages.second": " Then {lang} at {share}.",
+    "languages.foot": "<b>+{added}</b> lines added, <b>−{removed}</b> removed. Net <b>{net}</b>.",
+    "hotspots.eyebrow": "The hotspots",
+    "hotspots.lede": "saw <b>{share}</b> of the action.",
+    "ai.eyebrow": "The co-pilots",
+    "ai.lede": "of commits listed an AI assistant as co‑author. That's <b>{commits}</b> commits.",
+    "ai.foot": "Some commits credit more than one assistant.",
+    "robots.eyebrow": "The robots",
+    "robots.unit": "commits",
+    "robots.lede": "came from bots. <b>{share}</b> of everything. They never took a weekend.",
+    "newcomers.eyebrow": "New faces",
+    "newcomers.unit": "{n|person|people}",
+    "newcomers.lede": "made their very first commit here {this}.",
+    "newcomers.foot": "Including {!names}.",
+    "shoutouts.eyebrow": "Shoutouts",
+    "shoutouts.hero": "Thank you",
+    "shoutouts.commits": "Most commits",
+    "shoutouts.reviews": "Most reviews",
+    "shoutouts.duo": "Duo of the year",
+    "shoutouts.duo_lede": "<b>{a}</b> & <b>{b}</b> co-authored <b>{commits}</b> commits.",
+    "shipped.eyebrow": "Shipped",
+    "shipped.unit": "{n|release|releases}",
+    "shipped.lede": "tagged {this}. First <b>{first}</b> in {month}, latest <b>{last}</b>.",
+    "shipped.more": "+{n} more",
+    "picker.eyebrow": "Now, your turn",
+    "picker.hero": "Who are you?",
+    "picker.placeholder": "Type your name or email…",
+    "picker.hint": "Most active {this}. Start typing to find yourself.",
+    "picker.count": "{!top}{n} contributors",
+    "picker.top": "Top {n} of ",
+    "picker.no_email": "No match for that email. Try your name as it appears in git.",
+    "picker.no_name": "Nobody by that name. Try a shorter part of it, or your email.",
+    "picker.browse": "Just browsing →",
+    "picker.commits": "{n} {n|commit|commits}",
+    "outro.eyebrow": "That's a wrap",
+    "outro.lede": "<b>{commits}</b> commits, <b>{authors}</b> {authors|person|people}, {span}. Send this file to the team: everyone can find their own chapter.",
+    "outro.find": "Find my chapter",
+    "outro.replay": "Replay",
+    "outro.foot": "Made with gitstalgia · generated {date}",
+    "hello.eyebrow": "{!brand} · {period}",
+    "hello.hero": "Hi, {first}.",
+    "hello.lede": "This is your {yearword} in {name}, one slide at a time.",
+    "hello.lede_cameo": "You dropped by {this}. Let's see what you left behind.",
+    "hello.switch": "Not you? {!link}",
+    "hello.switch_link": "Pick someone else",
+    "number.eyebrow": "Your commits",
+    "number.unit": "{n|commit|commits}",
+    "number.lede_cameo": "One of <b>{people}</b> people who shipped something here {this}.",
+    "number.lede_rank": "That puts you in the <b>top {percentile}%</b> of {people} contributors{!rank}.",
+    "number.rank": ", <b>#{rank}</b> overall",
+    "number.lede_share": "<b>{share}</b> of everything that landed {this}.",
+    "number.foot": "{share} of all commits · {prs} pull requests",
+    "footprint.eyebrow": "Your footprint",
+    "footprint.unit": "lines",
+    "footprint.lede": "<b>+{added}</b> added, <b>−{removed}</b> removed, across <b>{files}</b> {files|file|files}.",
+    "footprint.biggest": "Biggest commit",
+    "footprint.foot": "{lines} lines in one go.",
+    "glance.eyebrow": "Your {yearword} at a glance",
+    "glance.unit": "{n|day|days}",
+    "glance.lede": "with at least one commit. Your busiest: <b>{date}</b>, {commits} {commits|commit|commits}.",
+    "myrhythm.eyebrow": "Your rhythm",
+    "myrhythm.foot": "Favourite day: <b>{day}</b> · favourite hour: <b>{hour}</b>",
+    "mystreak.eyebrow": "Your longest streak",
+    "mystreak.unit": "days",
+    "mystreak.lede": "in a row, <b>{start}</b> to <b>{end}</b>.{!sleep}",
+    "mystreak.sleep": " Did you sleep?",
+    "mylanguages.eyebrow": "Your languages",
+    "mylanguages.lede": "<b>{share}</b> of your changes.{!others}",
+    "mylanguages.others": " {n} other {n|language|languages} too.",
+    "mylanguages.foot": "Mostly in <b>{!dirs}</b>.",
+    "mywords.eyebrow": "Your vocabulary",
+    "mywords.mix": "Your mix",
+    "mywords.lede": "is your word. It appeared in <b>{n}</b> of your commit messages.",
+    "mywords.lede_mix": "Here's how your commits break down.",
+    "mywords.foot": "By type: {!mix}",
+    "mywords.free": "no conventional prefixes. Free spirit.",
+    "people.eyebrow": "Your people",
+    "people.coauthor": "co-authored <b>{commits}</b> {commits|commit|commits} with you{!others}.",
+    "people.others": ". {!names} {were} in there too",
+    "people.reviews_unit": "reviews",
+    "people.reviews": "You signed off on other people's work <b>{n}</b> {n|time|times}. Someone has to read all this.",
+    "people.ai_unit": "{n|commit|commits}",
+    "people.ai": "of yours listed an AI assistant as co‑author. <b>{share}</b> of your {yearword}.",
+    "people.foot_reviews": "You reviewed <b>{n}</b> changes.",
+    "people.foot_ai": "<b>{n}</b> of your commits ({share}) had an AI co-pilot.",
+    "firsts.eyebrow": "Firsts and lasts",
+    "firsts.welcome": "Welcome aboard",
+    "firsts.hero": "Bookends",
+    "firsts.badge": "New here",
+    "firsts.lede": "Your {period} in two commits.",
+    "firsts.first": "First commit",
+    "firsts.last": "Latest commit",
+    "archetype.eyebrow": "Your archetype",
+    "archetype.mask": "?",
+    "share.eyebrow": "Your card",
+    "share.copy": "Copy text",
+    "share.link": "Copy link",
+    "share.png": "Download image",
+    "share.repo": "{name}'s {yearword} ▸",
+    "share.other": "Someone else?",
+    "share.brand": "made with gitstalgia",
+    "share.text": "My {period} in {name}: {commits} {commits|commit|commits}, {lines} lines, {days} active days. {archetype} · {persona}. #gitstalgia",
+    "share.k_commits": "{n|commit|commits}",
+    "share.k_lines": "lines changed",
+    "share.k_days": "active days",
+    "share.k_streak": "longest streak",
+    "share.k_lang": "top language",
+    "share.k_rhythm": "rhythm",
+    "menu.repo": "The repo's {yearword}",
+    "menu.find": "Find my chapter",
+    "menu.switch": "Switch person",
+    "menu.replay": "Replay {first}'s chapter",
+    "menu.copy": "Copy link to this slide",
+    "menu.restart": "Start over",
+    "toast.copied": "Copied your summary",
+    "toast.link": "Link copied",
+    "toast.png": "Image downloaded",
+    "toast.notfound": "Couldn't find that person. Pick again.",
+    "nav.prev": "Previous",
+    "nav.next": "Next",
+    "nav.menu": "Menu",
+    "nav.slide": "Slide {i} of {n}",
+  };
+  const COMMON = { name: NAME, period: PERIOD, year: String(YEAR), yearword: YEARWORD, this: THIS };
+  function tpl(str, vars) {
+    const all = Object.assign({}, COMMON, vars || {});
+    return String(str).replace(/\{(!?)([a-z_]+)(?:\|([^|}]*)\|([^}]*))?\}/g, (_, raw, key, one, many) => {
+      const v = all[key];
+      if (one !== undefined) return Number(v) === 1 ? one : many;
+      if (v == null) return "";
+      if (typeof v === "number") return fmt(v);
+      return raw ? String(v) : esc(v);
+    });
+  }
+  const V = (key, vars) => tpl(VOCAB[key] ?? BASE[key] ?? key, vars);
+  const strip = html => { const t = document.createElement("div"); t.innerHTML = html; return t.textContent; };
+  const Vt = (key, vars) => strip(V(key, vars));   // text-only (buttons, labels, placeholders)
+  /* a theme may rename an archetype or persona and re-template its blurb from the model's vars */
+  const voiced = (entry, group) => {
+    const o = VOCAB[group] && VOCAB[group][entry.id];
+    return o ? { id: entry.id, title: strip(tpl(o.title, entry.vars)), blurb: tpl(o.blurb, entry.vars) } : entry;
+  };
+  const archetypeOf = p => voiced(p.archetype, "archetypes");
+  const personaOf = p => voiced(p.time_persona, "personas");
+
+  /* ---------- DOM helpers ---------- */
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k === "html") n.innerHTML = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+    return n;
+  }
+  const svgNS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, ...kids) {
+    const n = document.createElementNS(svgNS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+    for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+    return n;
+  }
+  const eyebrow = (html) => el("p", { class: "eyebrow", html });
+  const brandHtml = () => `<span class="brand-name">${esc(NAME)}</span>`;
+  const lede = (html) => el("p", { class: "lede", html });
+  const foot = (html, cls) => el("p", { class: "foot " + (cls || ""), html });
+  const spacer = () => el("div", { class: "spacer" });
+  const q = s => `<q>${esc(s)}</q>`;
+
+  /* hero number with count-up (themes may replace it, e.g. pixel digits) */
+  function baseHeroNum(n, unit, opts = {}) {
+    const text = opts.compact ? compact(n) : fmt(n);
+    const h = el("h1", { class: "hero " + lenClass(text + (unit ? " " : "")) + (opts.accent ? " accent" : "") });
+    const num = el("span", { class: "num" }, REDUCED ? text : "0");
+    h.append(num);
+    if (unit) h.append(el("span", { class: "unit" + (unit.length <= 2 ? " inline" : "") }, unit));
+    h._count = () => {
+      if (REDUCED) return;
+      const t0 = performance.now(), D = 900;
+      const step = now => {
+        const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
+        num.textContent = opts.compact && p < 1 ? compact(n * e) : p < 1 ? fmt(n * e) : text;
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    return h;
+  }
+  const heroText = (t, cls) => el("h1", { class: "hero " + lenClass(t) + " " + (cls || "") }, t);
+
+  /* ---------- charts ---------- */
+  function baseBars(values, labels, hi, opts = {}) {
+    const W = 320, H = opts.h || 110, pad = 18, lblH = 16;
+    const n = values.length, max = Math.max(1, ...values), gap = n > 12 ? 2 : 5, bw = (W - gap * (n - 1)) / n;
+    const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "bars", role: "img", "aria-label": opts.label || "" });
+    values.forEach((v, i) => {
+      const h = Math.max(v ? 3 : 0, (v / max) * (H - pad - lblH));
+      const x = i * (bw + gap), y = H - lblH - h;
+      const r = svg("rect", { class: "bar" + (i === hi ? " hi" : ""), x, y, width: bw, height: h, rx: Math.min(3, bw / 2) });
+      r.append(svg("title", {}, `${labels[i] || i}: ${fmt(v)}`));
+      g.append(r);
+      if (i === hi && v) g.append(svg("text", { class: "val", x: x + bw / 2, y: y - 5, "text-anchor": "middle" }, compact(v)));
+      if (labels[i] != null && labels[i] !== "") g.append(svg("text", { x: i === 0 ? x : i === n - 1 ? x + bw : x + bw / 2, y: H - 3, "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle" }, labels[i]));
+    });
+    g.append(svg("line", { class: "base", x1: 0, x2: W, y1: H - lblH + .5, y2: H - lblH + .5 }));
+    return el("div", { class: "viz" }, g);
+  }
+  const MONTH_IDX = (() => { const a = parseDate(RANGE.start), b = parseDate(RANGE.end), out = [];
+    for (let y = a.getFullYear(), m = a.getMonth(); (y < b.getFullYear() || (y === b.getFullYear() && m <= b.getMonth())) && out.length < 12; m === 11 ? (y++, m = 0) : m++) out.push(m);
+    return out; })();
+
+  function stackedShares(parts) {
+    const wrap = el("div", { class: "viz" });
+    const bar = el("div", { class: "stack", role: "img", "aria-label": parts.map(p => `${p.name} ${pct(p.share)}`).join(", ") });
+    const steps = [1, .8, .64, .52, .42, .36, .32, .3, .28];
+    parts.forEach((p, i) => bar.append(el("span", { style: `flex:${Math.max(p.share, .004)};opacity:${steps[Math.min(i, steps.length - 1)]}`, title: `${p.name} ${pct(p.share)}` })));
+    const legend = el("ul", { class: "legend" });
+    parts.slice(0, 6).forEach((p, i) => legend.append(el("li", {}, el("span", { class: "sw", style: `opacity:${steps[Math.min(i, steps.length - 1)]}` }), el("span", { class: "n" }, p.name), el("span", { class: "p" }, pct(p.share)))));
+    wrap.append(bar, legend);
+    return wrap;
+  }
+
+  function board(items, key, opts = {}) {
+    const max = Math.max(1, ...items.map(i => i[key]));
+    const ul = el("ul", { class: "board" + (opts.compact ? " compact" : "") });
+    items.forEach((it, i) => ul.append(el("li", {},
+      el("span", { class: "rk" }, String(i + 1).padStart(2, "0")),
+      el("span", { class: "nm" }, it.name),
+      el("span", { class: "ct" }, opts.fmt ? opts.fmt(it) : fmt(it[key])),
+      el("span", { class: "bar" }, el("i", { style: `width:${(it[key] / max) * 100}%;animation-delay:${200 + i * 70}ms` })))));
+    return ul;
+  }
+
+  function cloud(words) {
+    const max = Math.max(1, ...words.map(w => w[1]));
+    const wrap = el("div", { class: "cloud" });
+    words.slice(0, 26).forEach(([w, c]) => {
+      const r = Math.sqrt(c / max), s = r > .85 ? 5 : r > .6 ? 4 : r > .4 ? 3 : r > .25 ? 2 : 1;
+      wrap.append(el("span", { class: "s" + s, title: `${w}: ${fmt(c)} commits` }, w));
+    });
+    return el("div", { class: "viz" }, wrap);
+  }
+
+  function baseHeatmap(byDay, peakDate) {
+    const start = parseDate(RANGE.start), end = parseDate(RANGE.end);
+    const startCol = (start.getDay() + 6) % 7; // Monday-first
+    const grid = el("div", { class: "heat", role: "img", "aria-label": "Commits per day" });
+    const months = el("div", { class: "heat-months" });
+    const vals = Object.values(byDay); const max = Math.max(1, ...vals);
+    const lvl = v => !v ? "" : v >= max * .75 ? "l4" : v >= max * .4 ? "l3" : v > 1 || max <= 2 ? "l2" : "l1";
+    for (let i = 0; i < startCol; i++) grid.append(el("i", { class: "hidden" }));
+    const cells = [];
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const v = byDay[key] || 0;
+      cells.push(el("i", { class: lvl(v) + (key === peakDate ? " peak" : ""), title: `${key}: ${v} ${plural(v, "commit")}` }));
+      if (d.getDate() === 1) months.append(el("span", { style: `grid-column:${Math.floor((cells.length - 1 + startCol) / 7) + 1}` }, MONTHS_S[d.getMonth()][0]));
+    }
+    grid.append(...cells);
+    const cols = Math.ceil((cells.length + startCol) / 7);
+    grid.style.gridAutoFlow = "column"; grid.style.gridTemplateRows = "repeat(7, 1fr)"; grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    months.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    return el("div", { class: "viz" }, months, grid);
+  }
+
+  const tiles = items => el("div", { class: "tiles" }, items.map(([v, k]) => el("div", { class: "tile" }, el("div", { class: "v" }, v), el("div", { class: "k" }, k))));
+  const ref = (label, r, showSubject) => el("div", { class: "ref" }, el("div", { class: "d" }, `${label} · ${shortDate(r.date)}`), showSubject && r.subject ? el("div", { class: "s clamp2" }, r.subject) : null);
+
+  /* ---------- theme hook context ---------- */
+  const CTX = { el, svg, fmt, compact, pct, esc, V, Vt, tpl, plural, firstName, parseDate, shortDate, longDate, hour12,
+    MONTHS, MONTHS_S, DAYS, MONTH_IDX, RANGE, FULL, PERIOD, YEAR, NAME, REDUCED, META, REPO, PEOPLE, THEME,
+    archetypeOf, personaOf, lenClass, heroText, stackedShares, board, cloud, tiles, ref };
+  const heroNum = (n, unit, opts) => HOOKS.heroNum ? HOOKS.heroNum(n, unit, opts || {}, CTX, baseHeroNum) : baseHeroNum(n, unit, opts);
+  const bars = (values, labels, hi, opts) => HOOKS.bars ? HOOKS.bars(values, labels, hi, opts || {}, CTX, baseBars) : baseBars(values, labels, hi, opts);
+  const heatmap = (byDay, peak) => HOOKS.heatmap ? HOOKS.heatmap(byDay, peak, CTX, baseHeatmap) : baseHeatmap(byDay, peak);
+  const monthBars = (vals, hi) => bars(MONTH_IDX.map(i => vals[i]), MONTH_IDX.map(i => MONTH_IDX.length <= 8 ? MONTHS_S[i] : MONTHS_S[i][0]), MONTH_IDX.indexOf(hi), { label: "Commits by month" });
+  const hourBars = (vals, hi) => bars(vals, Array.from({ length: 24 }, (_, i) => [0, 6, 12, 18].includes(i) ? hour12(i).replace("midnight", "12am") : ""), hi, { label: "Commits by hour of day" });
+  Object.assign(CTX, { heroNum, bars, heatmap, monthBars, hourBars });
+
+  /* ---------- copy helpers ---------- */
+  const typeMix = types => {
+    const total = Object.values(types).reduce((a, b) => a + b, 0) || 1;
+    const named = [["fix", "fixes"], ["feat", "features"], ["docs", "docs"], ["test", "tests"], ["perf", "perf"], ["ci", "CI"], ["refactor", "refactors"], ["revert", "reverts"]]
+      .map(([k, l]) => [l, types[k] || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    return named.map(([l, n]) => `<b>${Math.round(n / total * 100)}%</b> ${l}`).join(" · ");
+  };
+
+  /* ---------- repo deck ---------- */
+  function repoSlides() {
+    const S = [], R = REPO, msgs = META.show_messages;
+    const add = (fn) => { const s = fn(); if (s) S.push(s); };
+
+    add(() => ({ id: "cover", render: () => [
+      eyebrow(V("cover.eyebrow")),
+      heroText(NAME, "accent"),
+      lede(V("cover.lede")),
+      spacer(),
+      foot(V("cover.foot", { commits: R.commits, authors: R.authors })),
+      el("div", { class: "btn-row ui" },
+        el("button", { class: "btn", onclick: () => player.next() }, Vt("cover.play")),
+        el("button", { class: "btn ghost", onclick: () => player.goId("picker") }, Vt("cover.find"))),
+    ]}));
+
+    add(() => ({ id: "headline", render: () => [
+      eyebrow(V("headline.eyebrow")),
+      heroNum(R.commits, Vt("headline.unit", { commits: R.commits })),
+      lede(V("headline.lede", { authors: R.authors, tz: R.timezones.count > 1 ? V("headline.tz", { zones: R.timezones.count }) : "" })),
+      spacer(),
+      foot([R.prs && Math.abs(R.prs - R.commits) / R.commits > 0.01 ? V("headline.prs", { n: R.prs }) : null, R.merges ? V("headline.merges", { n: R.merges }) : null, V("headline.files", { n: R.files_touched })].filter(Boolean).join(" · ")),
+    ]}));
+
+    add(() => {
+      const bm = R.by_month, hi = bm.indexOf(Math.max(...bm)), quiet = R.quietest_month;
+      return { id: "rhythm", render: () => [
+        eyebrow(V("rhythm.eyebrow")),
+        heroText(MONTHS[hi]),
+        lede(V("rhythm.lede", { commits: bm[hi], quiet: quiet && quiet !== MONTHS[hi] ? V("rhythm.quiet", { month: quiet }) : "" })),
+        monthBars(bm, hi),
+        spacer(),
+      ]};
+    });
+
+    add(() => R.busiest_day && { id: "bigday", render: () => [
+      eyebrow(V("bigday.eyebrow")),
+      heroText(longDate(R.busiest_day.date).replace(/^(\w+) /, "$1\n")),
+      lede(V("bigday.lede", { commits: R.busiest_day.commits })),
+      spacer(),
+      msgs && R.busiest_day.subject ? foot(V("bigday.foot", { subject: q(R.busiest_day.subject) }), "clamp2") : null,
+    ]});
+
+    add(() => R.longest_streak.days > 1 && { id: "streak", render: () => [
+      eyebrow(V("streak.eyebrow")),
+      heroNum(R.longest_streak.days, Vt("streak.unit", { n: R.longest_streak.days })),
+      lede(V(R.longest_streak.days >= 300 ? "streak.lede_long" : "streak.lede", { start: shortDate(R.longest_streak.start), end: shortDate(R.longest_streak.end) })),
+      spacer(),
+      R.holiday_commits.new_year ? foot(V("streak.newyear", { n: R.holiday_commits.new_year }) + (R.holiday_commits.christmas ? V("streak.christmas", { n: R.holiday_commits.christmas }) : "")) : null,
+    ]});
+
+    add(() => {
+      const bh = R.by_hour, hi = bh.indexOf(Math.max(...bh));
+      const night = R.night_share;
+      return { id: "clocks", render: () => [
+        eyebrow(V("clocks.eyebrow")),
+        night > 0 ? heroNum(Math.round(night * 100), "%") : heroText(Vt("clocks.none")),
+        lede(V(night > 0 ? "clocks.lede" : "clocks.lede_none", { peak: hour12(hi) })),
+        hourBars(bh, hi),
+        tiles([[pct(R.weekend_share), Vt("clocks.weekends")], [`${fmt(R.timezones.span_hours)}h`, Vt("clocks.spread")]]),
+        spacer(),
+      ]};
+    });
+
+    add(() => R.words && R.words.length > 3 && { id: "words", render: () => [
+      eyebrow(V("words.eyebrow")),
+      heroText(`“${R.words[0][0]}”`),
+      lede(V("words.lede", { n: R.words[0][1] })),
+      cloud(R.words.slice(1)),
+      spacer(),
+      foot(V("words.foot", { mix: typeMix(R.types) }) + (R.reverts ? V("words.reverts", { n: R.reverts }) : "")),
+    ]});
+
+    add(() => R.languages.length > 0 && { id: "languages", render: () => [
+      eyebrow(V("languages.eyebrow")),
+      heroText(R.languages[0].name),
+      lede(V("languages.lede", { share: pct(R.languages[0].share), second: R.languages[1] ? V("languages.second", { lang: R.languages[1].name, share: pct(R.languages[1].share) }) : "" })),
+      stackedShares(R.languages),
+      spacer(),
+      foot(V("languages.foot", { added: compact(R.lines.added), removed: compact(R.lines.removed), net: (R.lines.net >= 0 ? "+" : "−") + compact(Math.abs(R.lines.net)) })),
+    ]});
+
+    add(() => R.directories && R.directories.length > 1 && { id: "hotspots", render: () => [
+      eyebrow(V("hotspots.eyebrow")),
+      heroText(R.directories[0].name + "/", "mono"),
+      lede(V("hotspots.lede", { share: pct(R.directories[0].share) })),
+      board(R.directories.slice(0, 6), "share", { fmt: d => pct(d.share) }),
+      spacer(),
+    ]});
+
+    add(() => R.ai_assist && R.ai_assist.commits > 0 && { id: "ai", render: () => [
+      eyebrow(V("ai.eyebrow")),
+      heroNum(Math.round(R.ai_assist.share * 100), "%"),
+      lede(V("ai.lede", { commits: R.ai_assist.commits })),
+      board(R.ai_assist.top, "commits"),
+      spacer(),
+      R.ai_assist.top.reduce((a, t) => a + t.commits, 0) > R.ai_assist.commits ? foot(V("ai.foot")) : null,
+    ]});
+
+    add(() => (R.bots.share >= 0.01 || R.bots.commits >= 50) && { id: "robots", render: () => [
+      eyebrow(V("robots.eyebrow")),
+      heroNum(R.bots.commits, Vt("robots.unit", { commits: R.bots.commits })),
+      lede(V("robots.lede", { share: pct(R.bots.share) })),
+      spacer(),
+    ]});
+
+    add(() => R.newcomers && R.newcomers.count > 0 && { id: "newcomers", render: () => [
+      eyebrow(V("newcomers.eyebrow")),
+      heroNum(R.newcomers.count, Vt("newcomers.unit", { n: R.newcomers.count })),
+      lede(V("newcomers.lede")),
+      spacer(),
+      foot(V("newcomers.foot", { names: R.newcomers.names.map(esc).join(", ") })),
+    ]});
+
+    add(() => ({ id: "shoutouts", render: () => {
+      const out = [eyebrow(V("shoutouts.eyebrow")), heroText(Vt("shoutouts.hero"), "accent")];
+      out.push(el("p", { class: "board-title" }, Vt("shoutouts.commits")), board(R.top_committers, "commits"));
+      if (R.top_reviewers.length) out.push(el("p", { class: "board-title" }, Vt("shoutouts.reviews")), board(R.top_reviewers.slice(0, 3), "reviews", { compact: true }));
+      if (R.top_coauthor_pairs.length) { const d = R.top_coauthor_pairs[0]; out.push(el("p", { class: "board-title" }, Vt("shoutouts.duo")), foot(V("shoutouts.duo_lede", { a: d.names[0], b: d.names[1], commits: d.commits }))); }
+      out.push(spacer());
+      return out;
+    }}));
+
+    add(() => R.tags.length > 0 && { id: "shipped", render: () => [
+      eyebrow(V("shipped.eyebrow")),
+      heroNum(R.tags.length, Vt("shipped.unit", { n: R.tags.length })),
+      lede((() => { const finals = R.tags.filter(t => !/rc|alpha|beta|dev|pre/i.test(t.name)); const T = finals.length ? finals : R.tags;
+        return V("shipped.lede", { first: T[0].name, month: MONTHS[parseDate(T[0].date).getMonth()], last: T[T.length - 1].name }); })()),
+      el("div", { class: "chips" }, R.tags.slice(-8).map(t => el("span", {}, t.name)), R.tags.length > 8 ? el("span", {}, Vt("shipped.more", { n: R.tags.length - 8 })) : null),
+      spacer(),
+    ]});
+
+    add(() => ({ id: "picker", render: () => pickerSlide() }));
+
+    add(() => ({ id: "outro", render: () => [
+      eyebrow(V("outro.eyebrow")),
+      heroText(`${NAME} ${FULL ? YEAR : ""}`.trim(), "accent"),
+      lede(V("outro.lede", { commits: R.commits, authors: R.authors, span: FULL ? "one year" : PERIOD })),
+      spacer(),
+      el("div", { class: "btn-row ui" },
+        el("button", { class: "btn", onclick: () => player.goId("picker") }, Vt("outro.find")),
+        el("button", { class: "btn ghost", onclick: () => player.go(0) }, Vt("outro.replay"))),
+      foot(V("outro.foot", { date: META.generated_at })),
+    ]}));
+    return S;
+  }
+
+  /* ---------- picker ---------- */
+  function pickerSlide() {
+    const input = el("input", { type: "search", id: "who", placeholder: Vt("picker.placeholder"), autocomplete: "off", spellcheck: "false", "aria-label": "Your name" });
+    const list = el("ul", { role: "listbox" });
+    const hint = el("p", { class: "hint" }, Vt("picker.hint"));
+    let active = 0, shown = [];
+    const render = () => {
+      const qv = input.value.trim().toLowerCase();
+      if (!qv) shown = PEOPLE.slice(0, 8);
+      else if (qv.includes("@")) { const h = fnv1a32(qv); shown = PEOPLE.filter(p => p.email_hashes.includes(h)); }
+      else {
+        const starts = PEOPLE.filter(p => p.name.toLowerCase().startsWith(qv));
+        const words = PEOPLE.filter(p => !starts.includes(p) && p.name.toLowerCase().split(/\s+/).some(w => w.startsWith(qv)));
+        const inc = PEOPLE.filter(p => !starts.includes(p) && !words.includes(p) && p.name.toLowerCase().includes(qv));
+        shown = [...starts, ...words, ...inc].slice(0, 8);
+      }
+      active = 0;
+      list.replaceChildren(...shown.map((p, i) => el("li", { role: "option" }, el("button", { class: i === active ? "active" : "", onclick: () => pick(p) }, p.name, el("span", { class: "c" }, Vt("picker.commits", { n: p.commits }))))));
+      hint.textContent = !qv ? Vt("picker.hint") : shown.length ? Vt("picker.count", { n: PEOPLE.length, top: shown.length === 8 ? V("picker.top", { n: 8 }) : "" }) : qv.includes("@") ? Vt("picker.no_email") : Vt("picker.no_name");
+    };
+    const pick = p => { location.hash = "#me=" + encodeURIComponent(p.name); };
+    input.addEventListener("input", render);
+    input.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown") { active = Math.min(shown.length - 1, active + 1); e.preventDefault(); }
+      else if (e.key === "ArrowUp") { active = Math.max(0, active - 1); e.preventDefault(); }
+      else if (e.key === "Enter") { if (shown[active]) pick(shown[active]); e.preventDefault(); return; }
+      else return;
+      [...list.querySelectorAll("button")].forEach((b, i) => b.classList.toggle("active", i === active));
+      e.stopPropagation();
+    });
+    input.addEventListener("keyup", e => e.stopPropagation());
+    render();
+    return [
+      eyebrow(V("picker.eyebrow")),
+      heroText(Vt("picker.hero")),
+      el("div", { class: "picker ui" }, input, hint, list),
+      spacer(),
+      el("div", { class: "btn-row ui" }, el("button", { class: "link", onclick: () => player.next() }, Vt("picker.browse"))),
+    ];
+  }
+
+  /* ---------- personal deck ---------- */
+  function personSlides(p) {
+    const S = [], msgs = META.show_messages, first = firstName(p.name), many = PEOPLE.length >= 10;
+    const add = fn => { const s = fn(); if (s) S.push(s); };
+    const cameo = p.commits <= 2;
+    const arch = archetypeOf(p), persona = personaOf(p);
+
+    add(() => ({ id: "hello", render: () => [
+      eyebrow(V("hello.eyebrow", { brand: brandHtml() })),
+      heroText(Vt("hello.hero", { first })),
+      lede(V(cameo ? "hello.lede_cameo" : "hello.lede", { first })),
+      spacer(),
+      foot(V("hello.switch", { link: `<button class="link" id="switch">${esc(Vt("hello.switch_link"))}</button>` })),
+    ]}));
+
+    add(() => ({ id: "number", render: () => [
+      eyebrow(V("number.eyebrow")),
+      heroNum(p.commits, Vt("number.unit", { n: p.commits })),
+      lede(cameo ? V("number.lede_cameo", { people: PEOPLE.length })
+         : many ? V("number.lede_rank", { percentile: p.percentile, people: PEOPLE.length, rank: p.rank <= 3 ? V("number.rank", { rank: p.rank }) : "" })
+         : V("number.lede_share", { share: pct(p.share) })),
+      p.commits >= 3 ? monthBars(p.by_month, p.by_month.indexOf(Math.max(...p.by_month))) : null,
+      spacer(),
+      many && p.commits >= 3 ? foot(V("number.foot", { share: pct(p.share), prs: p.prs })) : null,
+    ]}));
+
+    add(() => ({ id: "footprint", render: () => [
+      eyebrow(V("footprint.eyebrow")),
+      heroNum(p.lines.added + p.lines.removed, Vt("footprint.unit"), { compact: true }),
+      lede(V("footprint.lede", { added: p.lines.added, removed: p.lines.removed, files: p.files })),
+      p.biggest_commit ? ref(Vt("footprint.biggest"), p.biggest_commit, msgs) : null,
+      p.biggest_commit ? foot(V("footprint.foot", { lines: p.biggest_commit.lines })) : null,
+      spacer(),
+    ]}));
+
+    add(() => !cameo && { id: "glance", render: () => [
+      eyebrow(V("glance.eyebrow")),
+      heroNum(p.active_days, Vt("glance.unit", { n: p.active_days })),
+      lede(V("glance.lede", { date: shortDate(p.busiest_day.date), commits: p.busiest_day.commits })),
+      heatmap(p.by_day, p.busiest_day && p.busiest_day.date),
+      spacer(),
+    ]});
+
+    add(() => ({ id: "rhythm", render: () => [
+      eyebrow(V("myrhythm.eyebrow")),
+      heroText(persona.title),
+      lede(persona.blurb),
+      p.commits >= 3 ? hourBars(p.by_hour, p.favorite_hour) : null,
+      spacer(),
+      foot(V("myrhythm.foot", { day: DAYS[p.favorite_weekday], hour: hour12(p.favorite_hour) })),
+    ]}));
+
+    add(() => !cameo && p.longest_streak.days >= 2 && { id: "streak", render: () => [
+      eyebrow(V("mystreak.eyebrow")),
+      heroNum(p.longest_streak.days, Vt("mystreak.unit", { n: p.longest_streak.days })),
+      lede(V("mystreak.lede", { start: shortDate(p.longest_streak.start), end: shortDate(p.longest_streak.end), sleep: p.longest_streak.days >= 14 ? V("mystreak.sleep") : "" })),
+      spacer(),
+    ]});
+
+    add(() => p.languages.length > 0 && { id: "languages", render: () => [
+      eyebrow(V("mylanguages.eyebrow")),
+      heroText(p.languages[0].name),
+      lede(V("mylanguages.lede", { share: pct(p.languages[0].share), others: p.languages.length > 2 ? V("mylanguages.others", { n: p.languages.length - 1 }) : "" })),
+      stackedShares(p.languages),
+      p.directories && p.directories.length ? foot(V("mylanguages.foot", { dirs: p.directories.slice(0, 3).map(d => esc(d.name) + "/").join("</b>, <b>") })) : null,
+      spacer(),
+    ]});
+
+    add(() => {
+      const words = (p.top_words || []).slice();
+      const repoTop = REPO.words && REPO.words[0] ? REPO.words[0][0] : null;
+      if (words.length > 1 && words[0][0] === repoTop) words.push(words.shift()); // everyone says "fix"; lead with what is yours
+      if (!words.length && !Object.values(p.types).some(Boolean)) return null;
+      return { id: "words", render: () => [
+        eyebrow(V("mywords.eyebrow")),
+        words.length ? heroText(`“${words[0][0]}”`) : heroText(Vt("mywords.mix")),
+        lede(words.length ? V("mywords.lede", { n: words[0][1] }) : V("mywords.lede_mix")),
+        words.length > 1 ? cloud(words.slice(1)) : null,
+        spacer(),
+        foot(V("mywords.foot", { mix: typeMix(p.types) || V("mywords.free") })),
+      ]};
+    });
+
+    add(() => (p.coauthors.length || p.ai_assisted || p.reviews_given) && { id: "people", render: () => {
+      const out = [eyebrow(V("people.eyebrow"))];
+      if (p.coauthors.length) {
+        const rest = p.coauthors.slice(1);
+        out.push(heroText(firstName(p.coauthors[0].name)), lede(V("people.coauthor", { commits: p.coauthors[0].commits,
+          others: rest.length ? V("people.others", { names: rest.map(c => `<b>${esc(firstName(c.name))}</b>`).join(" and "), were: rest.length > 1 ? "were" : "was" }) : "" })));
+      } else if (p.reviews_given) {
+        out.push(heroNum(p.reviews_given, Vt("people.reviews_unit", { n: p.reviews_given })), lede(V("people.reviews", { n: p.reviews_given })));
+      } else {
+        out.push(heroNum(p.ai_assisted, Vt("people.ai_unit", { n: p.ai_assisted })), lede(V("people.ai", { share: pct(p.ai_assisted / p.commits) })));
+      }
+      out.push(spacer());
+      const bits = [];
+      if (p.coauthors.length && p.reviews_given) bits.push(V("people.foot_reviews", { n: p.reviews_given }));
+      if (p.coauthors.length && p.ai_assisted) bits.push(V("people.foot_ai", { n: p.ai_assisted, share: pct(p.ai_assisted / p.commits) }));
+      if (bits.length) out.push(foot(bits.join(" ")));
+      return out;
+    }});
+
+    add(() => p.first_commit && { id: "firsts", render: () => [
+      eyebrow(V("firsts.eyebrow")),
+      heroText(Vt(p.is_newcomer ? "firsts.welcome" : "firsts.hero")),
+      p.is_newcomer ? el("div", {}, el("span", { class: "badge" }, Vt("firsts.badge"))) : lede(V("firsts.lede")),
+      ref(Vt("firsts.first"), p.first_commit, msgs),
+      p.last_commit && p.last_commit.date !== p.first_commit.date ? ref(Vt("firsts.last"), p.last_commit, msgs) : null,
+      spacer(),
+    ]});
+
+    add(() => ({ id: "archetype", cls: "reveal pending",
+      onEnter: node => setTimeout(() => node.classList.remove("pending"), REDUCED ? 0 : 700),
+      render: () => [
+        eyebrow(V("archetype.eyebrow")),
+        el("div", { class: "mask", "aria-hidden": "true" }, Vt("archetype.mask")),
+        heroText(arch.title, "accent"),
+        lede(arch.blurb),
+        spacer(),
+      ]}));
+
+    add(() => ({ id: "share", render: () => shareSlide(p) }));
+    S.forEach(s => { s.person = p; });
+    return S;
+  }
+
+  /* ---------- share card ---------- */
+  function shareStats(p) {
+    return [
+      [fmt(p.commits), Vt("share.k_commits", { n: p.commits })],
+      [compact(p.lines.added + p.lines.removed), Vt("share.k_lines")],
+      [fmt(p.active_days), Vt("share.k_days")],
+      [p.longest_streak.days + "d", Vt("share.k_streak")],
+      [p.languages[0] ? p.languages[0].name : "—", Vt("share.k_lang")],
+      [personaOf(p).title, Vt("share.k_rhythm")],
+    ];
+  }
+  function shareText(p) {
+    return Vt("share.text", { commits: p.commits, lines: compact(p.lines.added + p.lines.removed), days: p.active_days, archetype: archetypeOf(p).title, persona: personaOf(p).title });
+  }
+  function baseShareCard(p) {
+    const arch = archetypeOf(p);
+    return el("div", { class: "share", id: "sharecard" },
+      el("p", { class: "eyebrow", html: `${brandHtml()} · ${esc(PERIOD)}` }),
+      el("div", { class: "name" }, p.name),
+      el("div", { class: "arch" }, arch.title),
+      el("div", { class: "blurb", html: arch.blurb }),
+      el("div", { class: "grid" }, shareStats(p).map(([v, k]) => el("div", {}, el("div", { class: "v" }, v), el("div", { class: "k" }, k)))),
+      el("div", { class: "brand" }, Vt("share.brand")));
+  }
+  Object.assign(CTX, { shareStats, shareText, baseShareCard });
+  function shareSlide(p) {
+    const card = HOOKS.shareCard ? HOOKS.shareCard(p, CTX) : baseShareCard(p);
+    const copyBtn = el("button", { class: "btn small", onclick: () => copy(shareText(p), Vt("toast.copied")) }, Vt("share.copy"));
+    const linkBtn = el("button", { class: "btn small ghost", onclick: () => copy(location.href.replace(/&s=\d+$/, ""), Vt("toast.link")) }, Vt("share.link"));
+    const pngBtn = el("button", { class: "btn small ghost", onclick: () => downloadPng(p) }, Vt("share.png"));
+    return [
+      eyebrow(V("share.eyebrow")),
+      card,
+      el("div", { class: "btn-row ui" }, copyBtn, pngBtn, linkBtn),
+      spacer(),
+      el("div", { class: "btn-row ui" },
+        el("button", { class: "btn ghost small", onclick: () => { location.hash = "#repo&s=1"; } }, Vt("share.repo")),
+        el("button", { class: "btn ghost small", onclick: () => { location.hash = "#pick"; } }, Vt("share.other"))),
+    ];
+  }
+  function copy(text, msg) {
+    const done = () => toast(msg);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    else fallbackCopy(text, done);
+  }
+  function fallbackCopy(text, done) {
+    const ta = el("textarea", { style: "position:fixed;opacity:0", readonly: true }, text);
+    document.body.append(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch { toast("Copy failed — select the text manually"); }
+    ta.remove();
+  }
+  let toastEl;
+  function toast(msg) {
+    if (!toastEl) { toastEl = el("div", { class: "toast", role: "status" }); document.querySelector(".card").append(toastEl); }
+    toastEl.textContent = msg; toastEl.classList.add("show");
+    clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+  }
+
+  /* PNG painter. Default reads the theme's --share-* tokens; themes may supply their own painter. */
+  const cssVar = (name, fallback) => (getComputedStyle(document.documentElement).getPropertyValue(name) || "").trim() || fallback;
+  function wrapText(ctx, text, maxW, size, weight, family) {
+    ctx.font = `${weight} ${size}px ${family}`;
+    const words = String(text).split(" "), lines = []; let cur = "";
+    for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+    if (cur) lines.push(cur); return lines;
+  }
+  function baseShareCanvas(p) {
+    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+    const bg1 = cssVar("--share-bg1", "#5a2fd0"), bg2 = cssVar("--share-bg2", "#1f6bff"), fg = cssVar("--share-fg", "#f6f3ff");
+    const accent = cssVar("--share-accent", "#ffd166"), family = cssVar("--share-font", cssVar("--font", "system-ui, sans-serif"));
+    const grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, bg1); grad.addColorStop(1, bg2);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    if (cssVar("--share-glow", "1") !== "0") {
+      ctx.globalAlpha = .3; const glow = ctx.createRadialGradient(W, H, 0, W, H, 900); glow.addColorStop(0, accent); glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+    }
+    const font = (w, s) => `${w} ${s}px ${family}`;
+    const dim = a => { ctx.globalAlpha = a; }, pad = 84; let y = 150;
+    const arch = archetypeOf(p);
+    ctx.fillStyle = fg; dim(.75); ctx.font = font(800, 30); ctx.letterSpacing = "5px";
+    ctx.fillText(`${NAME} · ${PERIOD}`.toUpperCase(), pad, y); ctx.letterSpacing = "0px"; dim(1);
+    y += 110;
+    const nameLines = wrapText(ctx, p.name, W - pad * 2, 104, 800, family); ctx.font = font(800, 104);
+    for (const ln of nameLines) { ctx.fillText(ln, pad, y); y += 108; }
+    y += 30; ctx.fillStyle = accent;
+    const archLines = wrapText(ctx, arch.title, W - pad * 2, 84, 800, family); ctx.font = font(800, 84);
+    for (const ln of archLines) { ctx.fillText(ln, pad, y); y += 90; }
+    y += 6; ctx.fillStyle = fg; dim(.86); ctx.font = font(600, 32);
+    for (const ln of wrapText(ctx, strip(arch.blurb), W - pad * 2, 32, 600, family)) { ctx.fillText(ln, pad, y); y += 42; }
+    dim(1);
+    const stats = shareStats(p), colW = (W - pad * 2) / 2;
+    const rows = Math.ceil(stats.length / 2), top = Math.max(y + 90, 640), bottom = H - 190;
+    const rowGap = (bottom - top) / Math.max(rows - 1, 1);
+    stats.forEach(([v, k], i) => {
+      const x = pad + (i % 2) * colW, yy = top + Math.floor(i / 2) * rowGap;
+      ctx.fillStyle = fg; ctx.font = font(800, 72); ctx.fillText(String(v), x, yy);
+      dim(.85); ctx.font = font(800, 24); ctx.letterSpacing = "3px"; ctx.fillText(k.toUpperCase(), x, yy + 42); ctx.letterSpacing = "0px"; dim(1);
+    });
+    dim(.7); ctx.font = font(800, 24); ctx.letterSpacing = "4px";
+    ctx.fillText(Vt("share.brand").toUpperCase(), pad, H - 90); ctx.letterSpacing = "0px"; dim(1);
+    return c;
+  }
+  Object.assign(CTX, { wrapText, cssVar, baseShareCanvas, strip });
+  const renderShareCanvas = p => HOOKS.shareCanvas ? HOOKS.shareCanvas(p, CTX) : baseShareCanvas(p);
+  function downloadPng(p) {
+    renderShareCanvas(p).toBlob(blob => {
+      if (!blob) { toast("Couldn't render the image"); return; }
+      const a = el("a", { href: URL.createObjectURL(blob), download: `${NAME}-${FULL ? YEAR : RANGE.start + "-" + RANGE.end}-${p.name}.png`.replace(/[^\w.\-]+/g, "-") });
+      document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      toast(Vt("toast.png"));
+    }, "image/png");
+  }
+
+  /* ---------- progress indicators ---------- */
+  function routeProgress(n) {
+    // a dotted sea route with one island per slide and a marker that sails along it
+    const W = 400, H = 28, box = el("div", { class: "route", "aria-hidden": "true" });
+    const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none" });
+    const xs = Array.from({ length: n }, (_, i) => 12 + (W - 24) * (n > 1 ? i / (n - 1) : 0));
+    const ys = xs.map((_, i) => 14 + (i % 2 ? 5 : -5));
+    const d = xs.map((x, i) => `${i ? "L" : "M"}${x.toFixed(1)} ${ys[i]}`).join(" ");
+    g.append(svg("path", { d, class: "sea" }));
+    xs.forEach((x, i) => g.append(svg("circle", { cx: x, cy: ys[i], r: 3.2, class: "isle", "data-i": i })));
+    const ship = svg("path", { class: "ship", d: "M-7 2 L7 2 L4 6 L-4 6 Z M0 2 L0 -8 L5 -3 L0 -3" });
+    g.append(ship); box.append(g);
+    box._update = i => {
+      g.querySelectorAll(".isle").forEach((c, k) => { c.classList.toggle("done", k < i); c.classList.toggle("now", k === i); });
+      ship.setAttribute("transform", `translate(${xs[i] || 12} ${(ys[i] || 14) - 1})`);
+    };
+    return box;
+  }
+  function dotsProgress(n) {
+    const box = el("nav", { class: "dots", "aria-label": "Slides" });
+    for (let i = 0; i < n; i++) box.append(el("button", { type: "button", "aria-label": Vt("nav.slide", { i: i + 1, n }), onclick: () => player.go(i) }));
+    box._update = i => [...box.children].forEach((b, k) => { b.classList.toggle("done", k < i); b.classList.toggle("now", k === i); });
+    return box;
+  }
+  function segmentsProgress(n) {
+    const box = el("div", { class: "segs", "aria-hidden": "true" });
+    for (let i = 0; i < n; i++) box.append(el("span", { class: "seg" }, el("i")));
+    box._update = i => [...box.children].forEach((seg, k) => { seg.classList.toggle("done", k < i); seg.classList.toggle("now", k === i); });
+    return box;
+  }
+
+  /* ---------- layout engines ----------
+     Each engine places the slide nodes the player builds; the player owns decks, routing and chrome. */
+  const stories = {
+    tapNav: true,
+    mount() {},
+    reset(pl) { pl.stage.replaceChildren(); },
+    show(pl, i, node) {
+      pl.card.dataset.theme = node.dataset.theme; document.documentElement.dataset.theme = node.dataset.theme;
+      for (const old of [...pl.stage.children]) {
+        if (REDUCED || old.classList.contains("leave")) { old.remove(); continue; }
+        old.classList.add("leave");
+        setTimeout(() => old.remove(), 300);
+      }
+      node.classList.add("enter");
+      pl.stage.append(node);
+      pl.reveal(node);
+    },
+  };
+
+  const scroll = {
+    tapNav: false,
+    mount(pl) {
+      pl.observer = new IntersectionObserver(entries => {
+        for (const e of entries) if (e.isIntersecting && e.intersectionRatio >= .5) {
+          const i = Number(e.target.dataset.i);
+          pl.reveal(e.target);
+          if (i !== pl.i && !pl.scrolling) pl.setCurrent(i);
+        }
+      }, { root: pl.stage, threshold: [.5] });
+    },
+    reset(pl) {
+      pl.observer.disconnect();
+      pl.stage.replaceChildren(...pl.deck.map((_, i) => pl.build(i)));
+      pl.nodes = [...pl.stage.children];
+      pl.nodes.forEach(n => pl.observer.observe(n));
+      pl.stage.scrollTop = 0;
+      document.documentElement.dataset.theme = pl.nodes[0] ? pl.nodes[0].dataset.theme : "";
+    },
+    show(pl, i, node, dir, silent) {
+      const target = pl.nodes[i];
+      pl.scrolling = true; clearTimeout(pl._scrollT);
+      target.scrollIntoView({ behavior: REDUCED || silent ? "auto" : "smooth", block: "start" });
+      pl._scrollT = setTimeout(() => { pl.scrolling = false; }, REDUCED || silent ? 50 : 650);
+      pl.reveal(target);
+    },
+    build: true, // the player must not build a second node; use pl.nodes[i]
+  };
+
+  const terminal = {
+    tapNav: false,
+    mount(pl) { pl.blocks = []; pl.user = (PEOPLE[0] ? "you" : "guest"); },
+    reset(pl) { pl.stage.replaceChildren(); pl.blocks = []; },
+    show(pl, i, node, dir, silent) {
+      // the screen always shows blocks 0..i: append missing ones (only the last types), drop the ones past i
+      while (pl.blocks.length > i + 1) pl.blocks.pop().remove();
+      for (let k = pl.blocks.length; k <= i; k++) {
+        const n = k === i ? node : pl.build(k);
+        const slide = pl.deck[k];
+        const block = el("section", { class: "block", "data-theme": n.dataset.theme },
+          el("div", { class: "prompt", "aria-hidden": "true" }, el("span", { class: "ps1" }, `${pl.user}@${NAME.toLowerCase().replace(/\s+/g, "-")}`), el("span", { class: "sep" }, ":~$ "), el("span", { class: "cmd" }, `gitstalgia ${slide.id}`), el("span", { class: "cursor" })),
+          n);
+        n.classList.add("out");
+        pl.stage.append(block); pl.blocks.push(block);
+        const animate = k === i && !REDUCED && !silent;
+        if (animate) {
+          const cmd = block.querySelector(".cmd"), full = cmd.textContent; cmd.textContent = "";
+          n.classList.add("typing");
+          let j = 0; const t = setInterval(() => { cmd.textContent = full.slice(0, ++j); if (j >= full.length) { clearInterval(t); n.classList.remove("typing"); pl.reveal(n); pl.stage.scrollTop = pl.stage.scrollHeight; } }, 22);
+        } else pl.reveal(n);
+      }
+      pl.stage.querySelectorAll(".block .cursor").forEach((c, k, all) => c.classList.toggle("on", k === all.length - 1));
+      document.documentElement.dataset.theme = node.dataset.theme;
+      requestAnimationFrame(() => { pl.stage.scrollTop = pl.stage.scrollHeight; });
+    },
+  };
+
+  const windows = {
+    tapNav: false,
+    mount(pl) {
+      pl.wins = [];
+      pl.taskbar = el("div", { class: "taskbar ui" },
+        el("button", { class: "start", type: "button", "aria-haspopup": "true", onclick: e => { e.stopPropagation(); pl.toggleMenu(); } }, Vt("nav.menu")),
+        el("div", { class: "tasks" }),
+        el("div", { class: "tray" }, META.generated_at));
+      pl.card.append(pl.taskbar);
+    },
+    reset(pl) { pl.stage.replaceChildren(); pl.wins = []; this.tasks(pl); },
+    tasks(pl) {
+      pl.taskbar.querySelector(".tasks").replaceChildren(...pl.wins.map(w => el("button", { type: "button", class: w.i === pl.i ? "on" : "", onclick: () => pl.go(w.i) }, strip(V(`${pl.deck[w.i].id}.eyebrow`) === `${pl.deck[w.i].id}.eyebrow` ? pl.deck[w.i].id : V(`${pl.deck[w.i].id}.eyebrow`)))));
+    },
+    show(pl, i, node) {
+      for (const w of pl.wins.filter(w => w.i > i)) { w.node.remove(); }
+      pl.wins = pl.wins.filter(w => w.i <= i);
+      let win = pl.wins.find(w => w.i === i);
+      if (!win) {
+        const n = pl.deck.length, eb = node.querySelector(".eyebrow");
+        const title = eb ? eb.textContent : pl.deck[i].id;
+        const frame = el("section", { class: "win", "data-theme": node.dataset.theme, style: `--k:${pl.wins.length % 5}` },
+          el("div", { class: "titlebar ui" }, el("span", { class: "t" }, `${title} — ${Vt("nav.slide", { i: i + 1, n })}`),
+            el("button", { class: "x", type: "button", "aria-label": "Close", onclick: () => pl.prev() }, "×")),
+          el("div", { class: "body" }, node));
+        pl.stage.append(frame); win = { i, node: frame }; pl.wins.push(win);
+        while (pl.wins.length > 4) pl.wins.shift().node.remove();
+      }
+      pl.wins.forEach(w => { w.node.classList.toggle("behind", w !== win); w.node.style.zIndex = w === win ? 10 : 1 + w.i % 8; });
+      document.documentElement.dataset.theme = node.dataset.theme;
+      pl.reveal(node);
+      this.tasks(pl);
+    },
+  };
+  const ENGINES = { stories, scroll, terminal, windows };
+
+  /* ---------- player ---------- */
+  class Player {
+    constructor() {
+      this.stage = document.querySelector(".stage");
+      this.progressBox = document.querySelector(".progress");
+      this.card = document.querySelector(".card");
+      this.announcer = document.getElementById("announcer");
+      this.menu = document.querySelector(".menu");
+      this.deck = []; this.i = -1; this.mode = "repo"; this.person = null;
+      this.engine = ENGINES[THEME.engine] || stories;
+      this.progressStyle = THEME.progress || "segments";
+      this.engine.mount(this);
+      const INTERACTIVE = "button, a, input, textarea, select, label, .ui, .menu, .topbar, .picker, .taskbar, .titlebar";
+      document.addEventListener("keydown", e => {
+        if (e.target.matches("input, textarea")) return;
+        const onControl = e.target.matches("button, a");
+        if (e.key === "ArrowRight" || (e.key === " " || e.key === "Enter") && !onControl) { this.next(); e.preventDefault(); }
+        else if (e.key === "ArrowLeft") { this.prev(); e.preventDefault(); }
+        else if (e.key === "Escape") this.toggleMenu(false);
+      });
+      // Tap/click anywhere on the card: right two thirds forward, left third back. Controls are exempt. Stories only.
+      let sx = 0, sy = 0, st = 0, swiped = false, onCtl = false;
+      this.card.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; st = Date.now(); swiped = false; onCtl = !!e.target.closest(INTERACTIVE); }, { passive: true });
+      this.card.addEventListener("pointerup", e => {
+        if (onCtl || !this.engine.tapNav) return;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - st < 700) { swiped = true; dx < 0 ? this.next() : this.prev(); }
+      }, { passive: true });
+      this.card.addEventListener("click", e => {
+        if (swiped) { swiped = false; return; }
+        if (!this.engine.tapNav || e.target.closest(INTERACTIVE)) return;
+        const r = this.card.getBoundingClientRect();
+        (e.clientX - r.left) / r.width < 0.34 ? this.prev() : this.next();
+      });
+      const chip = document.querySelector(".chip-menu");
+      chip.setAttribute("aria-label", Vt("nav.menu"));
+      chip.addEventListener("click", e => { e.stopPropagation(); this.toggleMenu(); });
+      document.addEventListener("click", e => { if (!this.menu.contains(e.target)) this.toggleMenu(false); });
+      const prevA = el("button", { class: "arrow prev", "aria-label": Vt("nav.prev"), onclick: () => this.prev() }, "←");
+      const nextA = el("button", { class: "arrow next", "aria-label": Vt("nav.next"), onclick: () => this.next() }, "→");
+      document.getElementById("player").append(prevA, nextA);
+      addEventListener("hashchange", () => this.route());
+      this.route();
+    }
+    route() {
+      const dec = v => { try { return decodeURIComponent(v); } catch { return v; } };
+      const params = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(kv => { const i = kv.indexOf("="); return i < 0 ? [dec(kv), true] : [dec(kv.slice(0, i)), dec(kv.slice(i + 1))]; }));
+      const s = params.s != null ? parseInt(params.s, 10) || 0 : null;
+      if (params.me != null) {
+        const name = String(params.me).toLowerCase();
+        const person = PEOPLE.find(p => p.name.toLowerCase() === name) || PEOPLE.find(p => p.email_hashes.includes(name));
+        if (person) { if (this.mode !== "me" || this.person !== person) this.load("me", person); this.go(s ?? 0, true); return; }
+        toast(Vt("toast.notfound"));
+        this.load("repo", null); this.goId("picker", true); return;
+      }
+      if (params.pick != null) { if (this.mode !== "repo") this.load("repo", null); this.goId("picker", true); return; }
+      if (this.mode !== "repo" || !this.deck.length) this.load("repo", null);
+      this.go(s ?? (params.repo != null ? 1 : 0), true);
+    }
+    load(mode, person) {
+      this.mode = mode; this.person = person; this.i = -1;
+      this.deck = mode === "me" ? personSlides(person) : repoSlides();
+      const offset = mode === "me" ? 3 : 0;
+      this.deck.forEach((s, i) => { s.theme = FIXED[s.id] && (mode === "me" ? ["hello", "archetype", "share"] : ["cover", "picker", "outro"]).includes(s.id) ? FIXED[s.id] : PALETTES[(i + offset) % PALETTES.length]; });
+      const n = this.deck.length;
+      this.progress = this.progressStyle === "route" ? routeProgress(n) : this.progressStyle === "dots" ? dotsProgress(n) : this.progressStyle === "none" ? null : segmentsProgress(n);
+      this.progressBox.replaceChildren(...(this.progress ? [this.progress] : []));
+      this.progressBox.hidden = !this.progress;
+      this.engine.reset(this);
+    }
+    /* build one slide's DOM; engines call this for the slides they need */
+    build(i) {
+      const slide = this.deck[i];
+      const node = el("section", { class: "slide " + ["deco-a", "deco-b", "deco-c"][i % 3] + (slide.cls ? " " + slide.cls : ""), "data-theme": slide.theme, "data-id": slide.id, "data-i": i, role: "group", "aria-roledescription": "slide", "aria-label": Vt("nav.slide", { i: i + 1, n: this.deck.length }) });
+      const kids = slide.render().filter(Boolean);
+      if (!kids.some(k => k.classList && k.classList.contains("spacer"))) kids.push(spacer());
+      node.append(el("div", { class: "spacer top" }), ...kids);
+      const sw = node.querySelector("#switch"); if (sw) sw.addEventListener("click", () => { location.hash = "#pick"; });
+      if (HOOKS.decorate) HOOKS.decorate(node, slide, i, CTX);
+      return node;
+    }
+    /* count-ups and reveal effects, once per node */
+    reveal(node) {
+      if (node._revealed) return; node._revealed = true;
+      node.classList.add("seen");
+      node.querySelectorAll("[class~=hero]").forEach(h => h._count && h._count());
+      const slide = this.deck[Number(node.dataset.i)];
+      if (slide && slide.onEnter) slide.onEnter(node);
+    }
+    goId(id, silent) { const i = this.deck.findIndex(s => s.id === id); if (i >= 0) this.go(i, silent); }
+    next() { if (this.i < this.deck.length - 1) this.go(this.i + 1); }
+    prev() { if (this.i > 0) this.go(this.i - 1); }
+    go(i, silent) {
+      i = Math.max(0, Math.min(this.deck.length - 1, i));
+      if (i === this.i) return;
+      const dir = i > this.i ? 1 : -1; this.i = i;
+      const node = this.engine.build ? this.nodes[i] : this.build(i);
+      this.engine.show(this, i, node, dir, silent);
+      this.afterShow(node, silent);
+    }
+    /* the engine moved the viewport (scroll): adopt the slide without moving again */
+    setCurrent(i) { this.i = i; this.afterShow(this.nodes[i], false); }
+    afterShow(node, silent) {
+      const i = this.i, slide = this.deck[i];
+      if (this.progress) this.progress._update(i);
+      const eb = node.querySelector(".eyebrow"), hero = node.querySelector(".hero");
+      this.announcer.textContent = `${eb ? eb.textContent + ". " : ""}${hero ? hero.textContent : ""}`;
+      if (!silent || location.hash === "") this.syncHash();
+      if (this.mode === "repo" && slide.id === "picker" && matchMedia("(pointer:fine)").matches) setTimeout(() => node.querySelector("input")?.focus({ preventScroll: this.engine === scroll }), 350);
+      this.toggleMenu(false);
+    }
+    syncHash() {
+      const h = this.mode === "me" ? `#me=${encodeURIComponent(this.person.name)}&s=${this.i}` : `#repo&s=${this.i}`;
+      if (location.hash !== h) history.replaceState(null, "", h);
+    }
+    toggleMenu(force) {
+      const open = force != null ? force : this.menu.hidden;
+      document.querySelector(".chip-menu").setAttribute("aria-expanded", String(open));
+      if (!open) { this.menu.hidden = true; return; }
+      this.menu.replaceChildren(
+        el("div", { class: "meta" }, `${NAME} · ${PERIOD}`),
+        el("button", { onclick: () => { location.hash = "#repo&s=1"; } }, Vt("menu.repo")),
+        el("button", { onclick: () => { location.hash = "#pick"; } }, this.person ? Vt("menu.switch") : Vt("menu.find")),
+        this.person ? el("button", { onclick: () => { location.hash = `#me=${encodeURIComponent(this.person.name)}&s=0`; } }, Vt("menu.replay", { first: firstName(this.person.name) })) : null,
+        el("hr"),
+        el("button", { onclick: () => copy(location.href, Vt("toast.link")) }, Vt("menu.copy")),
+        el("button", { onclick: () => this.go(0) }, Vt("menu.restart")),
+        el("div", { class: "meta" }, `${fmt(REPO.commits)} commits · ${fmt(PEOPLE.length)} people · gitstalgia ${META.tool_version}${THEME.name ? " · " + THEME.name : ""}`));
+      this.menu.hidden = false;
+    }
+  }
+  const player = new Player();
+  window.gitstalgia = { player, data: DATA, theme: THEME, fnv1a32, renderShareCanvas, V, ctx: CTX };
+})();
+
+</script>
+</body>
+</html>

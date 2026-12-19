@@ -101,3 +101,16 @@ def test_time_persona_needs_three_commits_for_a_pattern():
     assert p["id"] == "all_hours" and "pattern" in p["blurb"].lower() and "Yet" in p["blurb"]
     p2 = time_persona(hours(h23=2), wd(2, 0, 0, 0, 0, 0, 0), 2)
     assert p2["id"] == "all_hours"
+
+
+def test_archetype_and_persona_expose_template_vars():
+    from gitstalgia.themes import ARCHETYPE_VARS, PERSONA_VARS
+
+    a = archetype(base_person(commits=800, active_days=200, median_lines=10), base_repo())
+    assert set(a["vars"]) == ARCHETYPE_VARS
+    assert a["vars"]["commits"] == 800 and a["vars"]["share"] == 80 and a["vars"]["active_days"] == 200
+    c = archetype(base_person(commits=1, types={"fix": 1}), base_repo())
+    assert c["vars"]["commits"] == 1 and set(c["vars"]) == ARCHETYPE_VARS
+    p = time_persona(hours(h23=3, h10=7), wd(10, 0, 0, 0, 0, 0, 0), 10)
+    assert set(p["vars"]) == PERSONA_VARS and p["vars"]["pct"] == 30
+    assert time_persona([0] * 24, [0] * 7, 0)["vars"]["pct"] == 0

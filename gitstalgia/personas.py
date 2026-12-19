@@ -6,6 +6,10 @@ EARLY = {5, 6, 7, 8}
 OFFICE = set(range(9, 18))
 LUNCH = {12, 13}
 
+PERSONA_IDS = ("night_owl", "early_bird", "weekend_warrior", "lunch_breaker", "nine_to_five", "all_hours")
+ARCHETYPE_IDS = ("cameo", "newcomer", "engine", "firefighter", "gardener", "architect", "marathoner",
+                 "polyglot", "librarian", "reviewer", "steady")
+
 
 def _pct(x: float) -> int:
     return int(round(x * 100))
@@ -17,7 +21,8 @@ def _n(count: int, one: str, many: str | None = None) -> str:
 
 def time_persona(by_hour: list[int], by_weekday: list[int], total: int) -> dict:
     if total < 3:
-        return {"id": "all_hours", "title": "All Hours", "blurb": "Too few commits to call a pattern. Yet."}
+        return {"id": "all_hours", "title": "All Hours", "blurb": "Too few commits to call a pattern. Yet.",
+                "vars": {"pct": 0}}
     night = sum(by_hour[h] for h in NIGHT) / total
     early = sum(by_hour[h] for h in EARLY) / total
     weekend = sum(by_weekday[5:]) / total
@@ -25,23 +30,23 @@ def time_persona(by_hour: list[int], by_weekday: list[int], total: int) -> dict:
     lunch = sum(by_hour[h] for h in LUNCH) / total
     office = sum(by_hour[h] for h in OFFICE) / total * (sum(by_weekday[:5]) / total)
 
+    def out(pid: str, title: str, share: float, blurb: str) -> dict:
+        return {"id": pid, "title": title, "blurb": blurb, "vars": {"pct": _pct(share)}}
+
     if night >= 0.30:
-        return {"id": "night_owl", "title": "Night Owl",
-                "blurb": f"{_pct(night)}% of your commits landed between 10pm and 5am."}
+        return out("night_owl", "Night Owl", night, f"{_pct(night)}% of your commits landed between 10pm and 5am.")
     if early >= 0.30:
-        return {"id": "early_bird", "title": "Early Bird",
-                "blurb": f"{_pct(early)}% of your commits were in before 9am."}
+        return out("early_bird", "Early Bird", early, f"{_pct(early)}% of your commits were in before 9am.")
     if weekend >= 0.35:
-        return {"id": "weekend_warrior", "title": "Weekend Warrior",
-                "blurb": f"{_pct(weekend)}% of your commits happened on a weekend."}
+        return out("weekend_warrior", "Weekend Warrior", weekend,
+                   f"{_pct(weekend)}% of your commits happened on a weekend.")
     if peak_hour in LUNCH and lunch >= 0.25:
-        return {"id": "lunch_breaker", "title": "Lunch Breaker",
-                "blurb": f"{_pct(lunch)}% of your commits landed at lunchtime. Bon appétit."}
+        return out("lunch_breaker", "Lunch Breaker", lunch,
+                   f"{_pct(lunch)}% of your commits landed at lunchtime. Bon appétit.")
     if office >= 0.70:
-        return {"id": "nine_to_five", "title": "Nine-to-Fiver",
-                "blurb": f"{_pct(office)}% of your commits kept office hours. Boundaries!"}
-    return {"id": "all_hours", "title": "All Hours",
-            "blurb": "No pattern. Commits whenever inspiration struck."}
+        return out("nine_to_five", "Nine-to-Fiver", office,
+                   f"{_pct(office)}% of your commits kept office hours. Boundaries!")
+    return out("all_hours", "All Hours", 0.0, "No pattern. Commits whenever inspiration struck.")
 
 
 def _clamp(x: float) -> float:
@@ -61,13 +66,18 @@ def archetype(p: dict, repo: dict) -> dict:
     streak = p.get("longest_streak", {}).get("days", 0)
     langs = [lang for lang in p.get("languages", []) if lang["share"] >= 0.10 and lang["name"] != "Other"]
     months_active = sum(1 for m in p.get("by_month", []) if m) or 1
+    share = p.get("commits", 0) / max(repo.get("commits", 1), 1)
+    # everything a themed blurb may want to mention (see themes.ARCHETYPE_VARS)
+    vars_ = {"commits": p.get("commits", 0), "share": _pct(share), "fixes": fixes, "active_days": active_days,
+             "median": median, "streak": streak, "langs": len(langs), "docs_tests": docs_tests,
+             "reviews": reviews, "months": months_active}
 
     if p.get("commits", 0) <= 2:
         n = p.get("commits", 0)
-        return {"id": "cameo", "title": "The Cameo",
+        return {"id": "cameo", "title": "The Cameo", "vars": vars_,
                 "blurb": "One commit. Made it count." if n == 1 else "Two commits. Short, sweet, shipped."}
     if p.get("is_newcomer") and p.get("commits", 0) >= 10:
-        return {"id": "newcomer", "title": "The Newcomer",
+        return {"id": "newcomer", "title": "The Newcomer", "vars": vars_,
                 "blurb": f"New here, and already {p['commits']} commits in."}
 
     mean_commits = max(repo.get("commits", 0) / max(repo.get("authors", 1), 1), 1)
@@ -85,7 +95,6 @@ def archetype(p: dict, repo: dict) -> dict:
     if best < 0.3:
         best_id = "steady"
 
-    share = commits / max(repo.get("commits", 1), 1)
     blurbs = {
         "engine": ("The Engine",
                    f"{_n(commits, 'commit')}. {share:.1%} of everything that happened here, from one person."),
@@ -102,4 +111,4 @@ def archetype(p: dict, repo: dict) -> dict:
                    f"{_n(p.get('commits', 0), 'commit')} across {_n(months_active, 'month')}. No drama, all progress."),
     }
     title, blurb = blurbs[best_id]
-    return {"id": best_id, "title": title, "blurb": blurb}
+    return {"id": best_id, "title": title, "blurb": blurb, "vars": vars_}

@@ -38,6 +38,7 @@ class Config:
     branch: str = "HEAD"
     out: str | None = None
     tag_pattern: str = r"^v?\d+(\.\d+)+"
+    theme: str = "wrapped"
     show_emails: bool = False
     show_messages: bool = True
     paths: str = "dirs"
@@ -84,7 +85,7 @@ def _from_toml(path: Path) -> dict:
     privacy = data.get("privacy", {})
     authors = data.get("authors", {})
     out: dict = {}
-    for key in ("year", "name", "branch", "out", "tag_pattern"):
+    for key in ("year", "name", "branch", "out", "tag_pattern", "theme"):
         if key in g:
             out[key] = g[key]
     if "since" in g:

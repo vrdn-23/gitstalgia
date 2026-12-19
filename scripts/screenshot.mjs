@@ -34,13 +34,13 @@ async function shootDeck(prefix, hashFor) {
     await page.waitForTimeout(i === 0 ? 500 : 900);
     const name = `${prefix}-${String(i).padStart(2, "0")}-${ids[i]}${desktop ? "-desktop" : ""}.png`;
     await page.screenshot({ path: resolve(outDir, name) });
-    const overflow = await page.evaluate(() => {
-      const slide = document.querySelector(".slide:not(.leave)");
+    const overflow = await page.evaluate(i => {
+      const slide = document.querySelector(`.slide[data-i="${i}"]`);
       if (!slide) return null;
       const over = slide.scrollHeight - slide.clientHeight;
       const wide = [...slide.querySelectorAll("*")].filter(e => e.getBoundingClientRect().right > slide.getBoundingClientRect().right + 1).length;
       return { over, wide };
-    });
+    }, i);
     if (overflow && (overflow.over > 2 || overflow.wide)) console.error(`${name}: overflow ${JSON.stringify(overflow)}`);
   }
   console.log(`${prefix}: ${n} slides`);

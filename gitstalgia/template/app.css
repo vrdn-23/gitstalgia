@@ -23,6 +23,8 @@
   --glow2: #ffd166;
   --accent-text: #ffd166;   /* accent that is safe for text; equals --fg on light grounds */
   --disc-alpha: 8%;
+  /* share PNG painter tokens (themes override) */
+  --share-bg1: #5a2fd0; --share-bg2: #1f6bff; --share-fg: #f6f3ff; --share-accent: #ffd166;
   color-scheme: dark;
 }
 
@@ -51,6 +53,7 @@ button, input { font: inherit; }
 
 /* ---- stage + backdrop ---- */
 #player {
+  overflow: hidden;
   position: relative;
   height: 100%;
   display: grid;
@@ -87,12 +90,24 @@ button, input { font: inherit; }
 .progress {
   position: absolute; z-index: 20;
   top: max(12px, env(safe-area-inset-top, 0px)); left: 14px; right: 14px;
-  display: flex; gap: 4px; height: 3px;
 }
-.progress .seg { flex: 1; height: 100%; border-radius: 2px; background: var(--faint); overflow: hidden; }
-.progress .seg i { display: block; height: 100%; width: 0; background: var(--fg); border-radius: 2px; transition: width 240ms var(--ease); }
-.progress .seg.done i, .progress .seg.now i { width: 100%; }
-.progress .seg.gap { flex: 0 0 8px; background: transparent; }
+.progress[hidden] { display: none; }
+.segs { display: flex; gap: 4px; height: 3px; }
+.segs .seg { flex: 1; height: 100%; border-radius: 2px; background: var(--faint); overflow: hidden; }
+.segs .seg i { display: block; height: 100%; width: 0; background: var(--fg); border-radius: 2px; transition: width 240ms var(--ease); }
+.segs .seg.done i, .segs .seg.now i { width: 100%; }
+/* route: a dotted course with one island per slide and a marker sailing along it */
+.route svg { display: block; width: 100%; height: 28px; overflow: visible; }
+.route .sea { fill: none; stroke: var(--hair); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.route .isle { fill: var(--faint); stroke: var(--hair); stroke-width: 1; }
+.route .isle.done { fill: var(--fg); stroke: var(--fg); }
+.route .isle.now { fill: var(--accent); stroke: var(--fg); r: 4.5; }
+.route .ship { fill: var(--fg); transition: transform 600ms var(--ease); }
+/* dots: a vertical rail of slide buttons (scroll engine) */
+.dots { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 20; }
+.dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: var(--faint); cursor: pointer; transition: transform 200ms var(--ease), background 200ms; }
+.dots button.done { background: var(--hair); }
+.dots button.now { background: var(--accent); transform: scale(1.5); }
 
 .topbar {
   position: absolute; z-index: 21;
@@ -115,7 +130,7 @@ button, input { font: inherit; }
 .card button { cursor: pointer; }
 
 /* ---- slides ---- */
-.stage { position: absolute; inset: 0; z-index: 1; }
+.stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
 .slide {
   position: absolute; inset: 0;
   isolation: isolate;
@@ -326,3 +341,52 @@ button, input { font: inherit; }
   .slide.enter, .slide.leave, .slide > *, .board li .bar i { animation: none !important; }
   .backdrop, .card, .reveal .hero, .progress .seg i { transition: none !important; }
 }
+
+/* ======================================================================
+   Layout engines. Themes pick one; these are the structural rules.
+   ====================================================================== */
+
+/* ---- scroll: slides stacked in a scrolling column; reveal on view ---- */
+html[data-engine="scroll"] body { overflow: hidden; }
+html[data-engine="scroll"] .card { width: min(100vw, 760px); height: 100dvh; border-radius: 0; cursor: auto; user-select: auto; }
+html[data-engine="scroll"] .stage { overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; scroll-behavior: auto; }
+html[data-engine="scroll"] .slide { position: relative; inset: auto; min-height: 100%; scroll-snap-align: start; overflow: visible; color: var(--fg); }
+/* with several slides on screen, each paints its own palette */
+html[data-engine="scroll"] .slide::before, html[data-engine="terminal"] .block::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(165deg, var(--bg) 0%, var(--bg2) 100%); }
+html[data-engine="scroll"] .slide, html[data-engine="terminal"] .block { isolation: isolate; }
+html[data-engine="scroll"] .slide:not(.seen) > * { animation-play-state: paused; }
+html[data-engine="scroll"] .slide:not(.seen) .board li .bar i { animation-play-state: paused; }
+html[data-engine="scroll"] .progress { left: 0; right: 0; top: 0; }
+html[data-engine="scroll"] .progress .segs { height: 3px; gap: 0; }
+html[data-engine="scroll"] .arrow { display: none; }
+
+/* ---- terminal: slides append as prompt blocks ---- */
+html[data-engine="terminal"] .card { width: min(100vw, 820px); height: 100dvh; border-radius: 0; cursor: auto; user-select: auto; }
+html[data-engine="terminal"] .stage { overflow-y: auto; overscroll-behavior: contain; padding: calc(max(12px, env(safe-area-inset-top, 0px)) + 44px) 0 24px; scroll-behavior: smooth; }
+html[data-engine="terminal"] .block { position: relative; padding: 0 var(--pad); color: var(--fg); }
+html[data-engine="terminal"] .slide { position: relative; inset: auto; padding: 8px 0 22px; gap: 10px; overflow: visible; background: none; }
+html[data-engine="terminal"] .slide .spacer { display: none; }
+html[data-engine="terminal"] .slide.out.typing { display: none; }
+html[data-engine="terminal"] .prompt { font-family: var(--mono); font-size: 14px; font-weight: 700; padding-top: 10px; white-space: pre-wrap; }
+html[data-engine="terminal"] .prompt .cursor { display: inline-block; width: .6em; height: 1em; vertical-align: -.15em; background: var(--fg); opacity: 0; margin-left: 2px; }
+html[data-engine="terminal"] .prompt .cursor.on { opacity: 1; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+html[data-engine="terminal"] .arrow { display: none; }
+
+/* ---- windows: each slide is a window on a desktop, cascading ---- */
+html[data-engine="windows"] .card { width: 100vw; height: 100dvh; border-radius: 0; cursor: auto; user-select: auto; max-width: none; }
+html[data-engine="windows"] .topbar, html[data-engine="windows"] .arrow { display: none; }
+html[data-engine="windows"] .win {
+  position: absolute; left: clamp(8px, 2vw + var(--k) * 24px, 40vw); top: calc(16px + var(--k) * 24px);
+  width: min(520px, calc(100% - 16px - var(--k) * 24px)); max-height: calc(100% - 64px - var(--k) * 24px);
+  display: flex; flex-direction: column; isolation: isolate;
+}
+html[data-engine="windows"] .win .body { overflow: auto; min-height: 0; }
+html[data-engine="windows"] .win.behind { filter: saturate(.6) brightness(.9); }
+html[data-engine="windows"] .slide { position: relative; inset: auto; padding: 20px; gap: 12px; overflow: visible; }
+html[data-engine="windows"] .slide .spacer { display: none; }
+html[data-engine="windows"] .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: 6px; padding: 4px 6px; z-index: 30; }
+html[data-engine="windows"] .taskbar .tasks { display: flex; gap: 4px; flex: 1; min-width: 0; overflow: hidden; }
+html[data-engine="windows"] .taskbar .tasks button { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-engine="windows"] .taskbar .tray { margin-left: auto; font-size: 12px; padding: 0 8px; }
+html[data-engine="windows"] .menu { top: auto; bottom: 50px; right: auto; left: 6px; }

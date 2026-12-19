@@ -7,7 +7,7 @@ from gitstalgia.cli import main
 
 def test_version_flag(capsys):
     assert main(["--version"]) == 0
-    assert capsys.readouterr().out.strip() == "gitstalgia 0.1.0"
+    assert capsys.readouterr().out.strip() == "gitstalgia 0.2.0"
 
 
 def test_make_repo_fixture_dates(tmp_path):
@@ -136,3 +136,37 @@ def test_cli_since_until_range(tmp_path):
     assert data["repo"]["commits"] == 3  # Feb, Mar, Apr commits
     assert data["meta"]["period"] == "1 Feb – 30 Apr 2026"
     assert data["meta"]["range"] == {"start": "2026-02-01", "end": "2026-04-30"}
+
+
+def test_cli_list_themes(capsys):
+    assert main(["--list-themes"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("wrapped") and "one-piece" in out and "Set sail" in out
+
+
+def test_cli_unknown_theme_fails_with_list(tmp_path, capsys):
+    repo = _six_commit_repo(tmp_path)
+    assert main([str(repo), "--year", "2026", "--theme", "bogus", "--out", str(tmp_path / "x.html")]) == 1
+    err = capsys.readouterr().err
+    assert "bogus" in err and "terminal" in err
+
+
+def test_cli_theme_flag_and_config(tmp_path, monkeypatch):
+    repo = _six_commit_repo(tmp_path)
+    out = tmp_path / "t.html"
+    assert main([str(repo), "--year", "2026", "--theme", "terminal", "--out", str(out)]) == 0
+    assert 'data-skin="terminal" data-engine="terminal"' in out.read_text()
+    (repo / "gitstalgia.toml").write_text('[gitstalgia]\ntheme = "tarot"\n')
+    assert main([str(repo), "--year", "2026", "--out", str(out)]) == 0
+    assert 'data-skin="tarot"' in out.read_text()
+    assert main([str(repo), "--year", "2026", "--theme", "arcade", "--out", str(out)]) == 0
+    assert 'data-skin="arcade"' in out.read_text(), "flag beats config"
+
+
+def test_cli_from_json_with_theme(tmp_path):
+    repo = _six_commit_repo(tmp_path)
+    j = tmp_path / "m.json"
+    assert main([str(repo), "--year", "2026", "--out", str(tmp_path / "a.html"), "--json", str(j)]) == 0
+    out = tmp_path / "b.html"
+    assert main(["--from-json", str(j), "--theme", "cinema", "--out", str(out)]) == 0
+    assert 'data-skin="cinema" data-engine="scroll"' in out.read_text()

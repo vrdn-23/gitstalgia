@@ -30,13 +30,13 @@ dev = ["pytest", "ruff"]
 gitstalgia = "gitstalgia.cli:main"
 
 [tool.setuptools]
-packages = ["gitstalgia"]
+packages = ["gitstalgia", "gitstalgia.themes"]
 
 [tool.setuptools.dynamic]
 version = { attr = "gitstalgia.__version__" }
 
 [tool.setuptools.package-data]
-gitstalgia = ["template/*"]
+gitstalgia = ["template/*", "themes/*/theme.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

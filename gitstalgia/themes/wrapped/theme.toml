@@ -1,0 +1,14 @@
+[theme]
+title = "Wrapped"
+tagline = "Full-screen story cards, one big number per slide. The default."
+engine = "stories"
+progress = "segments"
+palettes = ["plum", "coral", "lime", "cobalt", "tangerine", "mint"]
+
+[theme.fixed]
+cover = "noir"
+picker = "ink"
+outro = "noir"
+hello = "plum"
+archetype = "noir"
+share = "ink"

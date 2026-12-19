@@ -29,6 +29,10 @@ jobs:
         with:
           node-version: "22"
       - run: uv sync --locked
-      - run: uv run gitstalgia . --since 2026-12-01 --until 2027-11-30 --out /tmp/self.html --quiet
+      # one page per theme, all driven by the same interaction contract
+      - run: |
+          for t in $(uv run gitstalgia --list-themes | awk '{print $1}'); do
+            uv run gitstalgia . --since 2026-12-01 --until 2027-11-30 --theme "$t" --out "/tmp/pages/$t.html" --quiet
+          done
       - run: npm i playwright@1.52.0 && npx playwright install --with-deps chromium
-      - run: cp scripts/smoke.mjs . && node smoke.mjs /tmp/self.html
+      - run: cp scripts/smoke.mjs . && node smoke.mjs /tmp/pages/*.html

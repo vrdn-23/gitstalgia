@@ -1,0 +1,95 @@
+/* Retro OS — a 90s desktop. Teal desktop, grey bevelled dialogs with navy title bars, Tahoma, one blue screen. */
+:root {
+  --font: Tahoma, "Segoe UI", Verdana, "DejaVu Sans", Geneva, sans-serif;
+  --mono: "Lucida Console", "Courier New", monospace;
+  --radius: 0px; --pad: 16px;
+  --stage: #008080; --desk: #008080; --grey: #c0c0c0; --navy: #000080; --sky: #1084d0;
+  --share-bg1: #c0c0c0; --share-bg2: #c0c0c0; --share-fg: #000000; --share-accent: #000080; --share-font: var(--font); --share-glow: 0;
+}
+[data-theme="dialog"] { --accent-text: #000080; --disc-alpha: 0%; --bg: #c0c0c0; --bg2: #c0c0c0; --fg: #000000; --accent: #000080; --muted: rgba(0,0,0,.62); --faint: rgba(0,0,0,.14); --hair: rgba(0,0,0,.4); --glow1: #008080; --glow2: #008080; }
+[data-theme="bsod"]   { --accent-text: #ffffff; --disc-alpha: 0%; --bg: #0000aa; --bg2: #0000aa; --fg: #ffffff; --accent: #ffffff; --muted: rgba(255,255,255,.8); --faint: rgba(255,255,255,.2); --hair: rgba(255,255,255,.5); --glow1: #0000aa; --glow2: #0000aa; }
+
+.backdrop { display: none; }
+#player { background: var(--desk); }
+.card { background: var(--desk); box-shadow: none; color-scheme: light; }
+.card::before { /* desktop icons */
+  content: "My Commits\A\A Recycle Bin"; white-space: pre; position: absolute; left: 14px; top: 14px; color: #fff; font: 11px/1.3 var(--font); text-align: center; width: 64px; text-shadow: 1px 1px 0 #000;
+  padding-top: 34px; pointer-events: none;
+  background: linear-gradient(#dfdfdf, #808080) 16px 0 / 32px 26px no-repeat, linear-gradient(#e8e8e8, #a0a0a0) 20px 56px / 24px 28px no-repeat;
+}
+.slide.deco-a, .slide.deco-b, .slide.deco-c { background: none; }
+
+/* windows */
+.win { background: var(--grey); border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: 1px 1px 0 #000, inset 1px 1px 0 #dfdfdf; padding: 2px; }
+.win[data-theme="bsod"] .body { background: #0000aa; }
+.win .titlebar { background: linear-gradient(90deg, var(--navy), var(--sky)); color: #fff; font-weight: 700; font-size: 12px; padding: 3px 3px 3px 6px; display: flex; align-items: center; gap: 6px; cursor: default; }
+.win.behind .titlebar { background: linear-gradient(90deg, #808080, #b5b5b5); }
+.win .titlebar .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win .titlebar .x { width: 16px; height: 14px; padding: 0; border: 1px solid; border-color: #fff #404040 #404040 #fff; background: var(--grey); color: #000; font: 700 11px/1 var(--font); cursor: pointer; box-shadow: 1px 1px 0 #000; }
+.win .titlebar .x:active { border-color: #404040 #fff #fff #404040; }
+.win .body { background: var(--grey); }
+.win .slide { gap: 10px; padding: 14px 16px 16px; }
+.win .slide[data-id="cover"], .win .slide[data-id="hello"] { background: linear-gradient(90deg, var(--navy) 0 120px, var(--grey) 120px); padding-left: 136px; min-height: 300px; }
+.win .slide[data-id="cover"]::before, .win .slide[data-id="hello"]::before { content: "gitstalgia"; position: absolute; left: 12px; top: 20px; color: #fff; font: 700 15px var(--font); writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .08em; opacity: .9; }
+@media (max-width: 480px) { .win .slide[data-id="cover"], .win .slide[data-id="hello"] { background: var(--grey); padding-left: 16px; } .win .slide[data-id="cover"]::before, .win .slide[data-id="hello"]::before { display: none; } }
+
+/* taskbar */
+.taskbar { background: var(--grey); border-top: 2px solid; border-color: #fff transparent transparent; box-shadow: 0 -1px 0 #dfdfdf; }
+.taskbar .start { font: 700 12px var(--font); padding: 0 8px 0 24px; height: 28px; border: 2px solid; border-color: #fff #404040 #404040 #fff; background: var(--grey); color: #000; cursor: pointer; position: relative; }
+.taskbar .start::before { content: ""; position: absolute; left: 5px; top: 5px; width: 14px; height: 14px; background: conic-gradient(#f00 0 25%, #0a0 0 50%, #00f 0 75%, #ff0 0); border: 1px solid #000; }
+.taskbar .start[aria-expanded="true"], .taskbar .start:active { border-color: #404040 #fff #fff #404040; }
+.taskbar .tasks button { font: 12px var(--font); height: 28px; padding: 0 8px; border: 2px solid; border-color: #fff #404040 #404040 #fff; background: var(--grey); color: #000; cursor: pointer; min-width: 0; }
+.taskbar .tasks button.on { border-color: #404040 #fff #fff #404040; font-weight: 700; background: repeating-conic-gradient(#fff 0 25%, var(--grey) 0 50%) 0 0 / 2px 2px; }
+.taskbar .tray { height: 28px; display: flex; align-items: center; border: 1px solid; border-color: #808080 #fff #fff #808080; font: 12px var(--font); color: #000; }
+
+/* type and components */
+.eyebrow { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 400; color: var(--muted); }
+.hero { font-weight: 700; letter-spacing: -.02em; line-height: 1; font-size: clamp(44px, 14cqw, 72px); }
+.hero.len-5 { font-size: clamp(40px, 12cqw, 64px); } .hero.len-7 { font-size: clamp(34px, 10cqw, 54px); } .hero.len-9 { font-size: clamp(30px, 8.5cqw, 46px); }
+.hero.len-14 { font-size: clamp(24px, 7cqw, 38px); } .hero.len-99 { font-size: clamp(20px, 5.5cqw, 30px); }
+.hero .unit { font-size: .3em; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--fg); }
+.hero.accent { color: var(--accent-text); }
+.lede { font-size: 14px; font-weight: 400; line-height: 1.45; max-width: 46ch; }
+.foot { font-size: 11.5px; font-weight: 400; }
+.btn { border-radius: 0; background: var(--grey); color: #000; font: 12px var(--font); padding: 6px 14px; min-width: 76px; border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: 1px 1px 0 #000; }
+.btn:hover { transform: none; } .btn:active { border-color: #404040 #fff #fff #404040; transform: none; }
+.btn:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
+.btn.ghost { background: var(--grey); color: #000; }
+.link { color: var(--accent-text); font-weight: 400; font-size: 12px; }
+.tile, .ref, .picker input, .picker li button, .chips span, .menu, .toast, .badge { border-radius: 0; }
+.tile, .ref { background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080; box-shadow: inset 1px 1px 0 #000; padding: 8px 10px; }
+.tile .v { font-size: 22px; } .tile .k { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.ref .d { text-transform: none; letter-spacing: 0; font-weight: 400; } .ref .s { font-size: 13px; }
+.board li { font-size: 13px; font-weight: 400; }
+.board li .bar { height: 12px; border-radius: 0; background: #fff; border: 1px solid; border-color: #808080 #fff #fff #808080; }
+.board li .bar i { border-radius: 0; background: repeating-linear-gradient(90deg, var(--navy) 0 8px, transparent 8px 10px); }
+.board-title { text-transform: none; letter-spacing: 0; font-weight: 700; color: var(--fg); }
+.bars rect.bar { rx: 0; fill: var(--navy); opacity: .45; } .bars rect.bar.hi { fill: var(--navy); } .bars text { font-family: var(--font); }
+.stack, .stack span { border-radius: 0; } .stack { border: 1px solid #808080; }
+.legend { font-size: 12px; font-weight: 400; } .legend li .sw { border-radius: 0; }
+.heat i { border-radius: 0; } .heat i.l4 { background: var(--navy); }
+.cloud span { font-weight: 700; } .cloud span.s5 { color: var(--navy); }
+.chips span { background: #fff; border: 1px solid #808080; font-family: var(--font); font-size: 11px; font-weight: 400; }
+.badge { background: var(--navy); color: #fff; }
+.picker input { background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080; box-shadow: inset 1px 1px 0 #000; font-size: 13px; font-weight: 400; padding: 6px 8px; }
+.picker ul { background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080; margin-top: 6px; padding: 2px; gap: 0; }
+.picker li button { font-size: 13px; font-weight: 400; padding: 4px 6px; }
+.picker li button.active, .picker li button:hover { background: var(--navy); color: #fff; } .picker li button.active .c, .picker li button:hover .c { color: #fff; }
+.picker .hint { font-weight: 400; font-size: 11.5px; }
+.menu { background: var(--grey); color: #000; border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: 1px 1px 0 #000; padding: 2px; gap: 0; }
+.menu button { font-size: 12px; font-weight: 400; padding: 6px 10px; border-radius: 0; } .menu button:hover { background: var(--navy); color: #fff; }
+.menu hr { background: #808080; box-shadow: 0 1px 0 #fff; }
+.menu .meta { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.toast { background: #ffffe1; color: #000; border: 1px solid #000; font-weight: 400; font-size: 12px; bottom: 54px; }
+.reveal .mask { font-family: var(--mono); font-size: 48px; }
+.win[data-theme="bsod"] .slide { font-family: var(--mono); }
+.win[data-theme="bsod"] .eyebrow { background: #aaaaaa; color: #0000aa; display: inline-block; padding: 0 6px; font-family: var(--mono); font-weight: 400; }
+.win[data-theme="bsod"] .hero { font-family: var(--mono); letter-spacing: 0; }
+
+/* share: an About box */
+.share { background: var(--grey); color: #000; border-radius: 0; border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: 1px 1px 0 #000; padding: 12px; }
+.share .eyebrow { color: #000; } .share .name { font-size: 24px; letter-spacing: 0; }
+.share .arch { color: var(--navy); } .share .blurb { color: #000; }
+.share .grid { background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080; padding: 10px; margin-top: 12px; }
+.share .grid div .v { font-size: 18px; letter-spacing: 0; } .share .grid div .k { color: #000; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.share .brand { color: #000; text-transform: none; letter-spacing: 0; font-weight: 400; }

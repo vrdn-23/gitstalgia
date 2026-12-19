@@ -21,6 +21,7 @@ from gitstalgia.gitlog import (
 from gitstalgia.identity import resolve_people
 from gitstalgia.model import build_model
 from gitstalgia.render import render_html
+from gitstalgia.themes import ThemeNotFound, list_themes, load_theme
 
 EXIT_OK, EXIT_NOT_A_REPO, EXIT_NO_COMMITS = 0, 1, 2
 
@@ -41,6 +42,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--from-json", dest="from_json",
                    help="skip git: render the HTML from a model written earlier with --json")
     p.add_argument("--branch", help="ref to walk (default: HEAD)")
+    p.add_argument("--theme", help="look and voice of the page (default: wrapped; see --list-themes)")
+    p.add_argument("--list-themes", dest="list_themes", action="store_true", help="list the themes and exit")
     p.add_argument("--no-compress", dest="no_compress", action="store_true",
                    help="embed the model as plain JSON instead of gzip+base64 (bigger, but greppable)")
     p.add_argument("--quiet", action="store_true", help="suppress progress output")
@@ -62,6 +65,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.version:
         print(f"gitstalgia {__version__}")
         return EXIT_OK
+    if args.list_themes:
+        for t in list_themes():
+            print(f"{t.name:<16} {t.title:<16} {t.tagline}")
+        return EXIT_OK
 
     def say(msg: str) -> None:
         if not args.quiet:
@@ -75,7 +82,12 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_NOT_A_REPO
         meta = model["meta"]
         out_path = Path(args.out) if args.out else Path(f"{slugify(meta['name'])}-{meta['year']}.html")
-        html = render_html(model, compress=not args.no_compress)
+        try:
+            theme = load_theme(args.theme or "wrapped")
+        except ThemeNotFound as e:
+            print(f"gitstalgia: {e}", file=sys.stderr)
+            return EXIT_NOT_A_REPO
+        html = render_html(model, theme, compress=not args.no_compress)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(html, encoding="utf-8")
         say(f"Wrote {out_path} ({_human_size(len(html.encode('utf-8')))})")
@@ -88,8 +100,12 @@ def main(argv: list[str] | None = None) -> int:
         cfg: Config = load_config(
             config_path,
             {"year": args.year, "since": args.since, "until": args.until,
-             "name": args.name, "out": args.out, "branch": args.branch},
+             "name": args.name, "out": args.out, "branch": args.branch, "theme": args.theme},
         )
+        theme = load_theme(cfg.theme)
+    except ThemeNotFound as e:
+        print(f"gitstalgia: {e}", file=sys.stderr)
+        return EXIT_NOT_A_REPO
     except (ValueError, OSError) as e:
         print(f"gitstalgia: bad config: {e}", file=sys.stderr)
         return EXIT_NOT_A_REPO
@@ -128,9 +144,9 @@ def main(argv: list[str] | None = None) -> int:
     suffix = str(cfg.year) if cfg.full_year else f"{cfg.start.isoformat()}-{cfg.end.isoformat()}"
     out_path = Path(cfg.out) if cfg.out else Path(f"{slugify(model['meta']['name'])}-{suffix}.html")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    html = render_html(model, compress=not args.no_compress)
+    html = render_html(model, theme, compress=not args.no_compress)
     out_path.write_text(html, encoding="utf-8")
-    say(f"Wrote {out_path} ({_human_size(len(html.encode('utf-8')))})")
+    say(f"Wrote {out_path} ({_human_size(len(html.encode('utf-8')))}, theme {theme.name})")
 
     if args.json_out:
         Path(args.json_out).write_text(json.dumps(model, ensure_ascii=False, indent=1), encoding="utf-8")

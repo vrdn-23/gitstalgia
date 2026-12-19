@@ -7,6 +7,8 @@ import html
 import json
 from pathlib import Path
 
+from gitstalgia.themes import Theme, load_theme
+
 TEMPLATE_DIR = Path(__file__).parent / "template"
 
 
@@ -35,7 +37,13 @@ def data_block(model: dict, compress: bool = True) -> str:
     return f'<script type="application/json" id="gitstalgia-data">{embed_json(model)}</script>'
 
 
-def render_html(model: dict, compress: bool = True) -> str:
+def theme_block(theme: Theme) -> str:
+    """The <script> element carrying the theme's client configuration (engine, palettes, vocabulary)."""
+    return f'<script type="application/json" id="gitstalgia-theme">{embed_json(theme.client_config())}</script>'
+
+
+def render_html(model: dict, theme: Theme | None = None, compress: bool = True) -> str:
+    theme = theme or load_theme()
     page = (TEMPLATE_DIR / "index.html").read_text(encoding="utf-8")
     css = (TEMPLATE_DIR / "app.css").read_text(encoding="utf-8")
     js = (TEMPLATE_DIR / "app.js").read_text(encoding="utf-8")
@@ -44,7 +52,13 @@ def render_html(model: dict, compress: bool = True) -> str:
     parts = page.split("__DATA_BLOCK__")
     assert len(parts) == 2, "template must contain exactly one __DATA_BLOCK__ marker"
     head, tail = parts
-    def fill(t: str) -> str:  # assets first, title last: user text can never expand a marker
-        return t.replace("/*__CSS__*/", css).replace("/*__JS__*/", js).replace("__TITLE__", title)
 
-    return fill(head) + data_block(model, compress) + fill(tail)
+    def fill(t: str) -> str:  # assets first, title last: user text can never expand a marker
+        return (
+            t.replace("/*__CSS__*/", css).replace("/*__THEME_CSS__*/", theme.css)
+            .replace("/*__JS__*/", js).replace("/*__THEME_JS__*/", theme.js)
+            .replace("__SKIN__", html.escape(theme.name)).replace("__ENGINE__", html.escape(theme.engine))
+            .replace("__TITLE__", title)
+        )
+
+    return fill(head) + data_block(model, compress) + theme_block(theme) + fill(tail)

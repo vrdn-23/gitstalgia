@@ -1,0 +1,59 @@
+/* Mission Control — telemetry panels. Navy, amber and signal green; sans text with mono readouts,
+   corner ticks on every frame, a status line at the top of each panel. */
+:root {
+  --font: "Helvetica Neue", Helvetica, Inter, Arial, "Liberation Sans", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --radius: 6px; --pad: 26px;
+  --stage: #05080f;
+  --share-bg1: #0b1526; --share-bg2: #10213a; --share-fg: #e8f1ff; --share-accent: #ffb347; --share-font: var(--font);
+}
+[data-theme="console"]    { --accent-text: #ffb347; --disc-alpha: 0%; --bg: #0b1526; --bg2: #10213a; --fg: #e8f1ff; --accent: #ffb347; --muted: rgba(232,241,255,.66); --faint: rgba(232,241,255,.12); --hair: rgba(232,241,255,.3); --glow1: #10213a; --glow2: #ffb347; }
+[data-theme="telemetry"]  { --accent-text: #5ef2a0; --disc-alpha: 0%; --bg: #062a2e; --bg2: #0a3b40; --fg: #e9fff4; --accent: #5ef2a0; --muted: rgba(233,255,244,.68); --faint: rgba(233,255,244,.12); --hair: rgba(233,255,244,.3); --glow1: #0a3b40; --glow2: #5ef2a0; }
+[data-theme="amber"]      { --accent-text: #ffb347; --disc-alpha: 0%; --bg: #1a1206; --bg2: #2a1d0a; --fg: #ffd9a0; --accent: #ffb347; --muted: rgba(255,217,160,.66); --faint: rgba(255,217,160,.12); --hair: rgba(255,217,160,.3); --glow1: #2a1d0a; --glow2: #ffb347; }
+[data-theme="white-room"] { --accent-text: #0b1526; --disc-alpha: 0%; --bg: #e9eef5; --bg2: #d9e1ec; --fg: #0b1526; --accent: #0b1526; --muted: rgba(11,21,38,.66); --faint: rgba(11,21,38,.1); --hair: rgba(11,21,38,.3); --glow1: #d9e1ec; --glow2: #ffb347; }
+[data-theme="alert"]      { --accent-text: #ff5c5c; --disc-alpha: 0%; --bg: #1c0708; --bg2: #2b0a0a; --fg: #ffe9e9; --accent: #ff5c5c; --muted: rgba(255,233,233,.66); --faint: rgba(255,233,233,.12); --hair: rgba(255,233,233,.3); --glow1: #2b0a0a; --glow2: #ff5c5c; }
+
+.backdrop { opacity: .35; }
+.card { box-shadow: 0 0 0 1px rgba(232,241,255,.12), 0 30px 80px rgba(0,0,0,.6); }
+/* grid paper + corner ticks on every frame */
+.slide.deco-a, .slide.deco-b, .slide.deco-c { background: linear-gradient(var(--faint) 1px, transparent 1px) 0 0 / 100% 48px, linear-gradient(90deg, var(--faint) 1px, transparent 1px) 0 0 / 48px 100%; background-color: transparent; }
+.slide::before { content: "SYS " attr(data-i) " · " attr(data-id) " · NOMINAL"; position: absolute; top: calc(max(12px, env(safe-area-inset-top, 0px)) + 18px); left: var(--pad); font: 700 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.slide::after { content: ""; position: absolute; inset: 12px; pointer-events: none;
+  background: linear-gradient(var(--hair), var(--hair)) 0 0 / 14px 2px no-repeat, linear-gradient(var(--hair), var(--hair)) 0 0 / 2px 14px no-repeat,
+    linear-gradient(var(--hair), var(--hair)) 100% 0 / 14px 2px no-repeat, linear-gradient(var(--hair), var(--hair)) 100% 0 / 2px 14px no-repeat,
+    linear-gradient(var(--hair), var(--hair)) 0 100% / 14px 2px no-repeat, linear-gradient(var(--hair), var(--hair)) 0 100% / 2px 14px no-repeat,
+    linear-gradient(var(--hair), var(--hair)) 100% 100% / 14px 2px no-repeat, linear-gradient(var(--hair), var(--hair)) 100% 100% / 2px 14px no-repeat; }
+.segs { gap: 3px; height: 4px; } .segs .seg, .segs .seg i { border-radius: 0; } .segs .seg i { background: var(--accent); }
+.chip { border-radius: 4px; font-family: var(--mono); }
+
+.eyebrow { font-family: var(--mono); letter-spacing: .18em; font-size: 11px; color: var(--accent-text); }
+.hero { font-family: var(--mono); font-weight: 700; letter-spacing: -.05em; line-height: .95; }
+.hero .unit { font-family: var(--font); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: .2em; margin-top: .3em; }
+.hero .unit.inline { font-family: var(--mono); font-size: .5em; letter-spacing: 0; text-transform: none; }
+.lede { font-weight: 500; font-size: clamp(16px, 4.3cqw, 19px); }
+.foot { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.btn { border-radius: 4px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .1em; font-size: 12px; }
+.btn.ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--hair); }
+.link { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.tile, .ref, .picker input, .picker li button, .chips span, .menu, .toast, .badge { border-radius: 4px; }
+.tile { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); border-top: 3px solid var(--accent); }
+.tile .v { font-family: var(--mono); } .tile .k { font-family: var(--mono); }
+.ref { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); } .ref .d { font-family: var(--mono); }
+.board li .nm { font-weight: 600; } .board li .ct, .board li .rk { font-family: var(--mono); }
+.board li .bar { height: 5px; border-radius: 0; } .board li .bar i { border-radius: 0; }
+.board-title { font-family: var(--mono); }
+.bars rect.bar { rx: 0; } .bars text { font-family: var(--mono); }
+.stack, .stack span { border-radius: 0; } .legend { font-family: var(--mono); font-size: 12px; } .legend li .sw { border-radius: 0; }
+.heat i { border-radius: 0; }
+.heat-months { font-family: var(--mono); }
+.cloud span { font-family: var(--mono); letter-spacing: 0; }
+.chips span { box-shadow: inset 0 0 0 1px var(--hair); background: transparent; }
+.picker input { font-family: var(--mono); background: transparent; box-shadow: inset 0 0 0 1px var(--fg); }
+.picker li button .c { font-family: var(--mono); }
+.picker .hint { font-family: var(--mono); font-weight: 600; }
+.menu .meta, .toast { font-family: var(--mono); }
+.reveal .mask { font-family: var(--mono); color: var(--accent); }
+.share { border-radius: 6px; background: linear-gradient(160deg, #0b1526, #10213a); box-shadow: inset 0 0 0 1px rgba(232,241,255,.2), 0 20px 60px rgba(0,0,0,.45); }
+.share .eyebrow { font-family: var(--mono); color: #ffb347; }
+.share .arch { color: #ffb347; font-family: var(--mono); } .share .grid div .v { font-family: var(--mono); } .share .grid div .k { font-family: var(--mono); }
+.share .brand { font-family: var(--mono); }

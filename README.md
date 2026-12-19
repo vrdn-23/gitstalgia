@@ -16,7 +16,7 @@ Point Gitstalgia at any local git repository and get back **one self-contained H
 
 Everything comes from `git log`. No GitHub API, no network, no accounts, no AI. The output never contains source code: only counts, dates, author names, commit subjects (optional) and directory names (optional).
 
-Live examples, generated from public repos: [vLLM](examples/vllm-2026.html) · [PyTorch](examples/pytorch-2026.html) · [text-embeddings-inference](examples/text-embeddings-inference-2026.html) (download and open locally; GitHub does not render HTML).
+Live examples, generated from public repos: [vLLM](examples/vllm-2026.html) · [PyTorch](examples/pytorch-2026.html) · [text-embeddings-inference](examples/text-embeddings-inference-2026.html), plus text-embeddings-inference in every theme: [One Piece](examples/text-embeddings-inference-2026-one-piece.html) · [Terminal](examples/text-embeddings-inference-2026-terminal.html) · [Broadsheet](examples/text-embeddings-inference-2026-broadsheet.html) · [Arcade](examples/text-embeddings-inference-2026-arcade.html) · [Mission Control](examples/text-embeddings-inference-2026-mission-control.html) · [Case File](examples/text-embeddings-inference-2026-casefile.html) · [Tarot](examples/text-embeddings-inference-2026-tarot.html) · [Stadium](examples/text-embeddings-inference-2026-stadium.html) · [Retro OS](examples/text-embeddings-inference-2026-retro-os.html) · [Cinema](examples/text-embeddings-inference-2026-cinema.html) (download and open locally; GitHub does not render HTML).
 
 ## Run it
 
@@ -49,15 +49,18 @@ uv run gitstalgia ~/src/my-repo --name "My Repo"
 
 Straight from GitHub without cloning: `uvx --from git+https://github.com/vrdn-23/gitstalgia gitstalgia ~/src/my-repo`.
 
+Pick a look with `--theme` (or `theme = "…"` in `gitstalgia.toml`). Eleven themes ship; see [Themes](#themes).
+
 In the page: tap or click to advance (left third goes back), swipe on a phone, `←` `→` or space on a keyboard. "Find my chapter" opens a name picker: type a name or email, pick yourself, and your chapter plays, ending in a share card you can copy as text or download as a 1080×1350 PNG. Deep links work: `my-repo-2026.html#me=Jane%20Doe` opens straight into Jane's chapter; `#repo` skips the cover.
 
 Useful flags:
 
 ```
-gitstalgia PATH [--year 2025 | --since 2026-04-01 --until 2026-09-30]
+gitstalgia PATH [--year 2025 | --since 2026-04-01 --until 2026-09-30] [--theme one-piece]
                 [--name "Display name"] [--out file.html] [--branch main]
                 [--config gitstalgia.toml] [--json model.json] [--no-compress] [--quiet]
-gitstalgia --from-json model.json --out file.html     # re-render a saved model without touching git
+gitstalgia --list-themes                                              # the eleven looks
+gitstalgia --from-json model.json --theme tarot --out file.html       # re-skin a saved model without touching git
 ```
 
 `--year` reviews a calendar year (default: the current one). `--since`/`--until` review any range of up to 366 days, inclusive, in each author's local time: a fiscal year, a quarter, "the last 12 months". `--since` alone runs to today; `--until` alone means the year ending on that day. The story adapts: month charts show only the months in range, the heatmap spans the range, and copy says "1 Apr – 30 Sep 2026" instead of "2026".
@@ -91,6 +94,41 @@ The name picker can still match a typed email: the page stores a 32-bit FNV-1a h
 
 One caveat: this is the same information as your `git log`. For a private repository, share the HTML the way you would share that log.
 
+## Themes
+
+A theme changes three things at once: the **skin** (palette, type, textures), the **voice** (every line of copy, including the names and blurbs of all eleven archetypes and six time personas) and the **stage** (how the slides are presented). The statistics never change, and every theme passes the same browser test: buttons, name picker, both decks, share card, keyboard, deep links.
+
+<p align="center">
+  <img src="docs/screenshots/themes/one-piece.png" width="140" alt="One Piece">
+  <img src="docs/screenshots/themes/terminal.png" width="140" alt="Terminal">
+  <img src="docs/screenshots/themes/broadsheet.png" width="140" alt="Broadsheet">
+  <img src="docs/screenshots/themes/arcade.png" width="140" alt="Arcade">
+  <img src="docs/screenshots/themes/mission-control.png" width="140" alt="Mission Control">
+  <img src="docs/screenshots/themes/casefile.png" width="140" alt="Case File">
+  <img src="docs/screenshots/themes/tarot.png" width="140" alt="Tarot">
+  <img src="docs/screenshots/themes/stadium.png" width="140" alt="Stadium">
+  <img src="docs/screenshots/themes/retro-os.png" width="140" alt="Retro OS">
+  <img src="docs/screenshots/themes/cinema.png" width="140" alt="Cinema">
+</p>
+
+| `--theme` | Stage | The year as… | Archetypes become… |
+|---|---|---|---|
+| `wrapped` (default) | story cards | a year-end wrapped | The Engine, The Firefighter, The Gardener… |
+| `one-piece` | story cards, route-map progress | a ship's log on parchment, with a WANTED poster and a bounty in ฿ | crew roles: The Captain, The Shipwright, The Navigator, The Sniper… |
+| `terminal` | typed prompts | a phosphor-green shell session with ASCII charts | Unix programs: `init (PID 1)`, `cron`, `make`, `diff`… and cron-expression personas |
+| `broadsheet` | scrolling pages | a newspaper: masthead, columns, drop caps | the newsroom: Editor-in-Chief, Corrections Desk, Fact-Checker… |
+| `arcade` | story cards | a CRT cabinet with pixel-drawn numbers and a hi-score table | character classes: Final Boss, Healer, Combo King, Multiclass… |
+| `mission-control` | story cards | telemetry panels in navy and amber | flight roles: Flight Director, EECOM, CAPCOM, Payload Specialist… |
+| `casefile` | scrolling pages | a detective's dossier: typewriter, red stamps, polaroids, a redacted reveal | The Mastermind, The Cleaner, The Archivist, The Detective… |
+| `tarot` | story cards, 3D flip | a reading: indigo and gold, framed cards | the Major Arcana: The Sun, Strength, The Fool, Justice… |
+| `stadium` | story cards | match night: scoreboard numerals, kits, a trading card | positions: Franchise Player, Goalkeeper, Iron Man, Rookie… |
+| `retro-os` | cascading windows | a 90s desktop: dialog windows, a taskbar, a Log On screen, one blue screen | The Kernel, Patch Tuesday, The Help File, The Checksum… |
+| `cinema` | scrolling scenes | a feature film: letterboxed title cards, rolling end credits, a one-sheet poster | the crew: The Director, The Stunt Double, The Script Doctor, The Cameo |
+
+The share image follows the theme too: a wanted poster, a terminal screen, a tarot card, a trading card, a dialog box, a film poster.
+
+Themes are directories under `gitstalgia/themes/`: a `theme.toml` (metadata and vocabulary), a `theme.css` (skin) and an optional `theme.js` (hooks for charts, decorations and the share painter). The vocabulary is templated (`{commits}`, `{fixes|fire|fires}`) from numbers the model already carries, so adding a theme is writing copy and CSS, not statistics code; a test checks every theme's placeholders against the contract in `gitstalgia/themes/__init__.py`.
+
 ## What's in the story
 
 **The repo's year** (slides whose stat is empty are skipped)
@@ -122,6 +160,7 @@ Put a `gitstalgia.toml` in the repo (picked up automatically) or pass `--config`
 ```toml
 [gitstalgia]
 year = 2026                      # or a range: since = 2026-04-01, until = 2026-09-30
+theme = "wrapped"                # see --list-themes
 name = "vLLM"                    # default: directory name
 branch = "HEAD"
 out = "vllm-2026.html"
@@ -157,15 +196,15 @@ Most of the time is `git log --numstat` itself. The model is gzip-compressed ins
 
 ```bash
 uv sync --extra dev          # creates .venv from uv.lock
-uv run pytest                # 75+ tests; each builds a real git repo in a temp dir
+uv run pytest                # 100+ tests; each builds a real git repo in a temp dir
 uv run ruff check gitstalgia tests
 ```
 
-CI runs the same two commands on Ubuntu with Python 3.13, plus the browser smoke test below. Releasing: bump `__version__` in `gitstalgia/__init__.py`, commit, then `git tag vX.Y.Z && git push origin vX.Y.Z`; the release workflow tests, builds, publishes to PyPI via trusted publishing and creates the GitHub release.
+CI runs the same two commands on Ubuntu with Python 3.13, then renders this repository in every theme and runs the browser smoke test on each page. Releasing: bump `__version__` in `gitstalgia/__init__.py`, commit, then `git tag vX.Y.Z && git push origin vX.Y.Z`; the release workflow tests, builds, publishes to PyPI via trusted publishing and creates the GitHub release.
 
-Two Playwright scripts (`npm i playwright && npx playwright install chromium`, run from a folder where `playwright` resolves) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives a generated page with real clicks and typing (buttons, picker, taps, rapid taps, share card, keyboard, malformed hashes).
+Two Playwright scripts (`npm i playwright && npx playwright install chromium`, run from a folder where `playwright` resolves) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives generated pages with real clicks and typing (buttons, picker, engine-specific navigation, both decks, share card and PNG, keyboard, malformed hashes), reading button labels from each page's own vocabulary so every theme is held to the same contract.
 
-Contributions welcome. Good first ideas: more archetypes, multi-repo roll-ups, fetching commit history without blobs so "New faces" works on shallow clones.
+Contributions welcome. Good first ideas: a new theme (copy a directory under `gitstalgia/themes/`), more archetypes, multi-repo roll-ups, fetching commit history without blobs so "New faces" works on shallow clones.
 
 ## License
 

@@ -1,0 +1,71 @@
+/* Tarot — a deck of cards. Indigo and gold, Didot-style type, an ornamental double frame on every card,
+   a 3D flip between cards, star dots for progress, and a card back that turns over for the reveal. */
+:root {
+  --font: Didot, "Bodoni 72", "Hoefler Text", "Cormorant Garamond", Garamond, Georgia, serif;
+  --mono: ui-monospace, Menlo, monospace;
+  --radius: 18px; --pad: 30px;
+  --stage: #0a0718;
+  --share-bg1: #f1e7d0; --share-bg2: #e9dcbf; --share-fg: #1b1038; --share-accent: #b08d2e; --share-font: var(--font); --share-glow: 0;
+}
+[data-theme="midnight"]  { --accent-text: #e3c16f; --disc-alpha: 0%; --bg: #1b1038; --bg2: #2a1a5e; --fg: #f3ead8; --accent: #e3c16f; --muted: rgba(243,234,216,.7); --faint: rgba(243,234,216,.14); --hair: rgba(227,193,111,.5); --glow1: #2a1a5e; --glow2: #e3c16f; }
+[data-theme="celestial"] { --accent-text: #e3c16f; --disc-alpha: 0%; --bg: #0c1a3a; --bg2: #16305f; --fg: #f3ead8; --accent: #e3c16f; --muted: rgba(243,234,216,.7); --faint: rgba(243,234,216,.14); --hair: rgba(227,193,111,.5); --glow1: #16305f; --glow2: #e3c16f; }
+[data-theme="crimson"]   { --accent-text: #e3c16f; --disc-alpha: 0%; --bg: #4a0d1f; --bg2: #6b1530; --fg: #f3ead8; --accent: #e3c16f; --muted: rgba(243,234,216,.72); --faint: rgba(243,234,216,.14); --hair: rgba(227,193,111,.5); --glow1: #6b1530; --glow2: #e3c16f; }
+[data-theme="gold"]      { --accent-text: #1b1038; --disc-alpha: 0%; --bg: #d4af37; --bg2: #e3c16f; --fg: #1b1038; --accent: #1b1038; --muted: rgba(27,16,56,.72); --faint: rgba(27,16,56,.14); --hair: rgba(27,16,56,.45); --glow1: #d4af37; --glow2: #1b1038; }
+[data-theme="ivory"]     { --accent-text: #8a6a14; --disc-alpha: 0%; --bg: #f1e7d0; --bg2: #e9dcbf; --fg: #1b1038; --accent: #b08d2e; --muted: rgba(27,16,56,.7); --faint: rgba(27,16,56,.1); --hair: rgba(176,141,46,.6); --glow1: #e9dcbf; --glow2: #b08d2e; }
+
+.backdrop { opacity: .5; filter: blur(60px); }
+#player { perspective: 1600px; }
+.card { box-shadow: 0 0 0 1px rgba(227,193,111,.35), 0 40px 100px rgba(0,0,0,.7); }
+/* ornamental frame: a double rule with corner stars */
+.slide::after { content: ""; position: absolute; inset: 14px; border: 1px solid var(--hair); outline: 1px solid var(--hair); outline-offset: 4px; border-radius: 10px; pointer-events: none; }
+.slide .corner { position: absolute; width: 18px; height: 18px; color: var(--accent); pointer-events: none; font-size: 16px; line-height: 1; text-align: center; }
+.slide .corner.tl { left: 8px; top: 8px; } .slide .corner.tr { right: 8px; top: 8px; } .slide .corner.bl { left: 8px; bottom: 8px; } .slide .corner.br { right: 8px; bottom: 8px; }
+.slide.deco-a, .slide.deco-b, .slide.deco-c { background: radial-gradient(60% 40% at 50% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%); }
+.slide.enter { animation: flip-in 620ms var(--ease) both; transform-origin: 50% 50%; backface-visibility: hidden; }
+.slide.leave { animation: flip-out 320ms var(--ease) both; }
+@keyframes flip-in { from { opacity: 0; transform: rotateY(-70deg) translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes flip-out { from { opacity: 1; } to { opacity: 0; transform: rotateY(50deg) translateX(-30px); } }
+.dots { right: auto; left: 50%; top: max(14px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); flex-direction: row; gap: 6px; }
+.dots button { width: 7px; height: 7px; transform: rotate(45deg); border-radius: 1px; background: var(--faint); }
+.dots button.done { background: var(--hair); } .dots button.now { background: var(--accent); transform: rotate(45deg) scale(1.5); }
+.progress { display: none; }
+.chip { border-radius: 50%; }
+
+.eyebrow { letter-spacing: .3em; font-size: 10.5px; font-weight: 600; color: var(--accent-text); text-align: center; }
+.hero { font-weight: 700; letter-spacing: 0; line-height: .98; text-align: center; font-variant-numeric: lining-nums; }
+.hero .unit { font-size: .2em; letter-spacing: .3em; text-transform: uppercase; font-weight: 600; margin-top: .4em; }
+.hero .unit.inline { font-size: .5em; letter-spacing: 0; text-transform: none; }
+.hero.accent { color: var(--accent-text); }
+.lede { font-size: clamp(17px, 4.6cqw, 21px); font-weight: 400; font-style: italic; text-align: center; max-width: 34ch; align-self: center; }
+.lede b { font-style: normal; font-weight: 700; }
+.foot { text-align: center; align-self: center; font-weight: 400; }
+.btn-row { justify-content: center; }
+.btn { border-radius: 999px; letter-spacing: .14em; text-transform: uppercase; font-size: 11.5px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
+.btn.ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--hair); }
+.link { letter-spacing: .1em; text-transform: uppercase; font-size: 11.5px; }
+.tile, .ref { border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 1px var(--hair); text-align: center; }
+.tile .k, .ref .d, .board-title, .heat-months, .legend, .chips span, .picker .hint, .menu .meta { letter-spacing: .18em; }
+.board li .bar { height: 2px; } .board li .bar i { background: var(--accent); }
+.bars rect.bar { rx: 0; } .bars rect.bar.hi { fill: var(--accent); }
+.stack { border-radius: 2px; } .stack span { border-radius: 0; }
+.heat i { border-radius: 50%; } .heat i.l4 { background: var(--accent); }
+.cloud { justify-content: center; } .cloud span.s5 { color: var(--accent-text); }
+.chips { justify-content: center; } .chips span { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); border-radius: 4px; font-family: var(--font); }
+.badge { border-radius: 4px; letter-spacing: .2em; }
+.picker input { background: transparent; box-shadow: inset 0 0 0 1px var(--accent); border-radius: 999px; text-align: center; font-weight: 400; font-style: italic; }
+.picker li button { border-radius: 999px; font-weight: 400; justify-content: center; }
+.picker li button .c { margin-left: 8px; }
+.menu { border-radius: 12px; }
+.reveal .mask { width: 62cqw; aspect-ratio: 2 / 3.3; align-self: center; border-radius: 12px; display: grid; place-items: center; font-size: 48px; color: var(--accent); background: repeating-linear-gradient(45deg, var(--bg) 0 8px, var(--bg2) 8px 16px); box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 8px var(--bg), inset 0 0 0 9px var(--accent); animation: shimmer 2.4s ease-in-out infinite; }
+@keyframes shimmer { 50% { transform: translateY(-6px) rotate(-1deg); } }
+.reveal .hero { font-size: clamp(44px, 14cqw, 72px); }
+/* share: a card face */
+.share.arcana { aspect-ratio: 2 / 3.1; background: linear-gradient(170deg, #f1e7d0, #e9dcbf); color: #1b1038; border-radius: 14px; padding: 18px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-shadow: inset 0 0 0 2px #b08d2e, inset 0 0 0 7px #f1e7d0, inset 0 0 0 8px #b08d2e, 0 20px 50px rgba(0,0,0,.5); position: relative; }
+.share.arcana .num { font-size: 15px; letter-spacing: .3em; color: #8a6a14; font-weight: 700; margin-top: 10px; }
+.share.arcana .sigil { width: 46%; aspect-ratio: 1; margin: 6px 0; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 1px #b08d2e; font-size: clamp(40px, 13cqw, 60px); font-weight: 700; color: #1b1038; background: radial-gradient(circle at 50% 40%, #fff6dc, transparent 70%); }
+.share.arcana .arch { color: #1b1038; font-size: clamp(22px, 7.5cqw, 32px); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1; }
+.share.arcana .name { font-size: 15px; font-style: italic; margin-top: 6px; color: #3b2a66; overflow-wrap: anywhere; }
+.share.arcana .blurb { font-size: 12.5px; margin-top: 6px; color: #3b2a66; font-style: italic; }
+.share.arcana .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 4px; width: 100%; margin-top: 10px; padding-top: 10px; border-top: 1px solid #b08d2e; }
+.share.arcana .grid .v { font-weight: 700; font-size: 16px; } .share.arcana .grid .k { font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; color: #8a6a14; margin-top: 2px; }
+.share.arcana .brand { font-size: 9px; letter-spacing: .3em; text-transform: uppercase; color: #8a6a14; margin: 10px 0 6px; }
