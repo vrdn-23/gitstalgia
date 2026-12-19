@@ -129,13 +129,13 @@ def main(argv: list[str] | None = None) -> int:
     t0 = time.perf_counter()
     try:
         say(f"Reading commits for {cfg.period_label} from {repo} ({cfg.branch})…")
-        commits = read_commits_between(repo, cfg.start, cfg.end, cfg.branch)
+        commits = read_commits_between(repo, cfg.since, cfg.until, cfg.branch)
         if not commits:
             print(f"gitstalgia: No commits found in {cfg.period_label} on {cfg.branch}", file=sys.stderr)
             return EXIT_NO_COMMITS
         say(f"  {len(commits):,} commits in {time.perf_counter() - t0:.1f}s")
-        merges = merge_count_between(repo, cfg.start, cfg.end, cfg.branch)
-        tags = tags_between(repo, cfg.start, cfg.end, cfg.tag_pattern)
+        merges = merge_count_between(repo, cfg.since, cfg.until, cfg.branch)
+        tags = tags_between(repo, cfg.since, cfg.until, cfg.tag_pattern)
         seen = first_seen(repo, cfg.branch)
         history_complete = not is_shallow(repo)
     except NotARepo as e:
@@ -157,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     say(f"  stats computed in {time.perf_counter() - t0:.1f}s")
 
-    suffix = str(cfg.year) if cfg.full_year else f"{cfg.start.isoformat()}-{cfg.end.isoformat()}"
+    suffix = str(cfg.year) if cfg.full_year else f"{cfg.since.isoformat()}-{cfg.until.isoformat()}"
     out_path = Path(cfg.out) if cfg.out else Path(f"{slugify(model['meta']['name'])}-{suffix}.html")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     html = render_html(model, theme, compress=not args.no_compress)

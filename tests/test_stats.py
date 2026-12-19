@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from gitstalgia.gitlog import Commit, FileChange
 from gitstalgia.identity import DEFAULT_BOT_PATTERNS, resolve_people
@@ -58,7 +58,7 @@ def _repo():
              "bo@x.com": datetime.fromisoformat("2026-01-07T02:00:00-08:00"),
              "cy@x.com": datetime.fromisoformat("2026-01-01T00:30:00+09:00"),
              "dep@github.com": datetime.fromisoformat("2026-07-01T04:00:00+00:00")}
-    return repo_stats(2026, commits, people, lookup, merges=2,
+    return repo_stats(commits, people, lookup, start=date(2026, 1, 1), end=date(2026, 12, 31), merges=2,
                       tags=[("v1.0", datetime.fromisoformat("2026-03-01T00:00:00+00:00"))],
                       first_seen=first, history_complete=True, paths_mode="dirs", bot_patterns=DEFAULT_BOT_PATTERNS)
 
@@ -103,7 +103,7 @@ def test_directories_depth_escalation():
                for d, sub in zip(range(1, 11), ["core", "core", "core", "model", "model", "attn", "attn", "ops", "ops", "ops"], strict=True)]
     commits.append(mk("A", "a@x.com", "2026-02-01T10:00:00+00:00", "w", [FileChange(5, 0, "tests/t.py")]))
     people, lookup = resolve_people(commits, {}, [], [])
-    r = repo_stats(2026, commits, people, lookup, merges=0, tags=[], first_seen={}, history_complete=False, paths_mode="dirs")
+    r = repo_stats(commits, people, lookup, start=date(2026, 1, 1), end=date(2026, 12, 31), merges=0, tags=[], first_seen={}, history_complete=False, paths_mode="dirs")
     names = [d["name"] for d in r["directories"]]
     assert "vllm/core" in names and "tests" in names and "vllm" not in names
 
@@ -111,6 +111,6 @@ def test_directories_depth_escalation():
 def test_paths_none_omits_directories():
     commits = sample_commits()
     people, lookup = resolve_people(commits, {}, DEFAULT_BOT_PATTERNS, [])
-    r = repo_stats(2026, commits, people, lookup, merges=0, tags=[], first_seen={}, history_complete=False, paths_mode="none")
+    r = repo_stats(commits, people, lookup, start=date(2026, 1, 1), end=date(2026, 12, 31), merges=0, tags=[], first_seen={}, history_complete=False, paths_mode="none")
     assert "directories" not in r and "hot_files" not in r
     assert "newcomers" not in r  # history incomplete

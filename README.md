@@ -186,7 +186,7 @@ Most of the time is `git log --numstat` itself. The model is gzip-compressed ins
 ## Development
 
 ```bash
-uv sync --extra dev                  # creates .venv from uv.lock
+uv sync                  # creates .venv from uv.lock
 uv run pytest                        # 130+ tests; each builds a real git repo in a temp dir
 uv run ruff check gitstalgia tests
 git config core.hooksPath .githooks  # once per clone: run lint + tests before every commit

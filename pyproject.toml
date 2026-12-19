@@ -23,8 +23,8 @@ Homepage = "https://github.com/vrdn-23/gitstalgia"
 Repository = "https://github.com/vrdn-23/gitstalgia"
 Issues = "https://github.com/vrdn-23/gitstalgia/issues"
 
-[project.optional-dependencies]
-dev = ["pytest", "ruff"]
+[dependency-groups]
+dev = ["pytest", "ruff", "mypy"]
 
 [project.scripts]
 gitstalgia = "gitstalgia.cli:main"
@@ -48,3 +48,7 @@ select = ["E", "F", "W", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_ignores = true

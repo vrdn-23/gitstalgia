@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from test_stats import sample_commits
 
@@ -13,7 +13,7 @@ def _setup():
     first = {"ana@x.com": datetime.fromisoformat("2024-01-01T00:00:00+00:00"),
              "bo@x.com": datetime.fromisoformat("2026-01-07T02:00:00-08:00"),
              "cy@x.com": datetime.fromisoformat("2026-01-01T00:30:00+09:00")}
-    repo = repo_stats(2026, commits, people, lookup, merges=0, tags=[], first_seen=first,
+    repo = repo_stats(commits, people, lookup, start=date(2026, 1, 1), end=date(2026, 12, 31), merges=0, tags=[], first_seen=first,
                       history_complete=True, paths_mode="dirs")
     return commits, people, lookup, repo, first
 

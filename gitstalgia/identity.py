@@ -55,9 +55,9 @@ def ai_label(name: str, patterns: list[str], email: str | None = None) -> str | 
                 return label
     if not _matches_any(_compile(patterns), n):
         return None
-    for rx, label in _AI_LABELS:
+    for rx, grouped in _AI_LABELS:
         if re.search(rx, n, re.IGNORECASE):
-            return label or n
+            return grouped or n
     return n
 
 
@@ -186,7 +186,7 @@ def resolve_people(
     for p in persons:
         if excl and _matches_any(excl, *p.names, *p.emails):
             continue
-        is_ai = any(ai_label(n, ai, e) for n in p.names for e in (p.emails or {None}))
+        is_ai = any(ai_label(n, ai, e) for n in p.names for e in (p.emails or {""}))
         p.is_bot = is_ai or _matches_any(bots, *p.names, *p.emails)
         people[p.name] = p
         for k in p.keys():

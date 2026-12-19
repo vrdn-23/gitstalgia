@@ -6,6 +6,7 @@ import statistics
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
+from typing import Any
 
 from gitstalgia.gitlog import Commit
 from gitstalgia.identity import DEFAULT_AI_PATTERNS, DEFAULT_BOT_PATTERNS, Person, ai_label, is_bot
@@ -173,7 +174,7 @@ def size_stats(commits: list[Commit]) -> dict:
     sizes = [c.lines for c in commits]
     median = int(statistics.median(sizes)) if sizes else 0
     big = biggest_commit(commits)
-    out = {"median_lines": median, "one_liners": sum(1 for s in sizes if s == 1), "biggest": None}
+    out: dict[str, Any] = {"median_lines": median, "one_liners": sum(1 for s in sizes if s == 1), "biggest": None}
     if big is not None:
         out["biggest"] = {"lines": big.lines, "subject": big.subject, "author": big.name, "date": day_key(big)}
     return out
@@ -202,7 +203,8 @@ def coauthor_pairs(
                 continue
             if other == author.name or is_bot_name(other, lookup, bot_patterns):
                 continue
-            pairs[tuple(sorted((author.name, other)))] += 1
+            a, b = sorted((author.name, other))
+            pairs[a, b] += 1
         if had_ai:
             ai_commits += 1
     ai = {
@@ -232,11 +234,12 @@ def first_seen_for(person: Person, first_seen: dict[str, datetime]) -> datetime 
 
 
 def repo_stats(
-    year: int,
     commits: list[Commit],
     people: dict[str, Person],
     lookup: dict[str, Person],
     *,
+    start: date,
+    end: date,
     merges: int,
     tags: list[tuple[str, datetime]],
     first_seen: dict[str, datetime],
@@ -244,11 +247,7 @@ def repo_stats(
     paths_mode: str,
     ai_patterns: list[str] | None = None,
     bot_patterns: list[str] | None = None,
-    start: date | None = None,
-    end: date | None = None,
 ) -> dict:
-    start = start or date(year, 1, 1)
-    end = end or date(year, 12, 31)
     ai_patterns = DEFAULT_AI_PATTERNS if ai_patterns is None else ai_patterns
     bot_patterns = DEFAULT_BOT_PATTERNS if bot_patterns is None else bot_patterns
     humans: list[Commit] = []

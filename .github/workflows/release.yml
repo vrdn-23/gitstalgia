@@ -40,7 +40,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.13"
-      - run: uv sync --extra dev --locked && uv run pytest -q
+      - run: uv sync --locked && uv run pytest -q
       - run: uv build
       - run: test "v$(uv run python -c 'import gitstalgia; print(gitstalgia.__version__)')" = "${TAG}" || (echo "tag ${TAG} does not match gitstalgia.__version__" && exit 1)
         env:
