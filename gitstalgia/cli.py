@@ -36,6 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", help="output HTML path (default: <name>-<year>.html)")
     p.add_argument("--config", help="path to a gitstalgia.toml (default: <repo>/gitstalgia.toml if present)")
     p.add_argument("--json", dest="json_out", help="also write the computed model as JSON to this path")
+    p.add_argument("--from-json", dest="from_json", help="skip git: render the HTML from a model written earlier with --json")
     p.add_argument("--branch", help="ref to walk (default: HEAD)")
     p.add_argument("--quiet", action="store_true", help="suppress progress output")
     p.add_argument("--version", action="store_true", help="print version and exit")
@@ -60,6 +61,15 @@ def main(argv: list[str] | None = None) -> int:
     def say(msg: str) -> None:
         if not args.quiet:
             print(msg, file=sys.stderr)
+
+    if args.from_json:
+        model = json.loads(Path(args.from_json).read_text(encoding="utf-8"))
+        out_path = Path(args.out) if args.out else Path(f"{slugify(model['meta']['name'])}-{model['meta']['year']}.html")
+        html = render_html(model)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(html, encoding="utf-8")
+        say(f"Wrote {out_path} ({_human_size(len(html.encode('utf-8')))})")
+        return EXIT_OK
 
     repo = Path(args.repo).expanduser().resolve()
     config_path = Path(args.config) if args.config else (repo / "gitstalgia.toml" if (repo / "gitstalgia.toml").is_file() else None)

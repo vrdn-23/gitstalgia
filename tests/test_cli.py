@@ -90,3 +90,15 @@ def test_cli_reads_repo_local_toml(tmp_path, monkeypatch):
     _, data = _embedded(tmp_path / "configured-2026.html")
     assert data["meta"]["name"] == "Configured"
     assert "subject" not in data["repo"]["busiest_day"]
+
+
+def test_cli_render_from_json(tmp_path):
+    import json
+    model = {"meta": {"name": "FromJson", "year": 2026, "generated_at": "2026-12-18", "history_complete": True,
+                      "show_messages": True, "paths": "dirs", "tool_version": "0.1.0"},
+             "repo": {"commits": 1}, "people": []}
+    src = tmp_path / "m.json"
+    src.write_text(json.dumps(model))
+    out = tmp_path / "o.html"
+    assert main(["--from-json", str(src), "--out", str(out), "--quiet"]) == 0
+    assert "<title>FromJson 2026</title>" in out.read_text()
