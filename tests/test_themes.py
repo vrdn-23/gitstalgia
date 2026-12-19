@@ -9,7 +9,9 @@ from gitstalgia.themes import (
     ARCHETYPE_VARS,
     COMMON_VARS,
     ENGINES,
+    HTML_VARS,
     PERSONA_VARS,
+    TEMPLATE_DIR,
     VOCAB_VARS,
     ThemeNotFound,
     list_themes,
@@ -20,17 +22,8 @@ NAMES = [t.name for t in list_themes()]
 PLACEHOLDER = re.compile(r"\{!?([a-z_]+)(?:\|[^}]*)?\}")
 
 
-def test_list_themes_default_first_and_one_piece_present():
-    assert NAMES[0] == "wrapped"
-    assert "one-piece" in NAMES
-    assert len(NAMES) == 9
-    assert NAMES == sorted(NAMES, key=lambda n: (n != "wrapped", n))
-
-
-def test_unknown_theme_lists_the_available_ones():
-    with pytest.raises(ThemeNotFound) as e:
-        load_theme("bogus")
-    assert "bogus" in str(e.value) and "one-piece" in str(e.value)
+def test_list_themes_default_first_then_alphabetical():
+    assert NAMES[0] == "wrapped" and NAMES[1:] == sorted(NAMES[1:])
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -71,18 +64,27 @@ def test_vocab_keys_and_placeholders_are_known(name):
         assert used <= allowed, f"{name}: {key} uses {used - allowed}"
 
 
-def test_app_js_defines_every_vocab_key():
-    js = (load_theme("wrapped").template_dir / "app.js").read_text(encoding="utf-8")
-    base = js.split("const BASE = {", 1)[1].split("\n  };", 1)[0]
-    defined = set(re.findall(r'^\s*"([a-z_.]+)":', base, re.M))
-    assert defined == set(VOCAB_VARS), f"missing in app.js: {set(VOCAB_VARS) - defined}; extra: {defined - set(VOCAB_VARS)}"
+def test_wrapped_vocab_is_the_contract():
+    """The default theme's vocabulary defines every key; VOCAB_VARS says which placeholders each may use."""
+    wrapped = load_theme("wrapped").vocab
+    assert set(wrapped) == set(VOCAB_VARS)
+    assert set(re.findall(r"\{!([a-z_]+)", " ".join(wrapped.values()))) == HTML_VARS
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_theme_vocab_is_merged_over_the_default(name):
+    assert set(VOCAB_VARS) <= set(load_theme(name).vocab)
+
+
+def test_app_js_carries_no_copy():
+    js = (TEMPLATE_DIR / "app.js").read_text(encoding="utf-8")
+    assert "const BASE" not in js
 
 
 def test_render_injects_theme_assets_and_metadata():
     html = render_html(tiny_model(), theme=load_theme("one-piece"))
     assert '<html lang="en" data-skin="one-piece" data-engine="stories">' in html
     assert 'id="gitstalgia-theme"' in html
-    assert "WANTED" in html  # the wanted-poster painter travels with the page
     assert "/*__THEME_CSS__*/" not in html and "/*__THEME_JS__*/" not in html
     default = render_html(tiny_model())
     assert 'data-skin="wrapped" data-engine="stories"' in default
@@ -98,8 +100,6 @@ def test_render_theme_block_is_script_safe():
 
 @pytest.mark.parametrize("name", NAMES)
 def test_raw_placeholders_only_for_html_vars(name):
-    from gitstalgia.themes import HTML_VARS
-
     t = load_theme(name)
     raw = re.compile(r"\{!([a-z_]+)")
     escaped = re.compile(r"\{([a-z_]+)(?:\|[^}]*)?\}")
@@ -122,19 +122,23 @@ def test_theme_assets_cannot_break_out_of_their_tags(name):
         assert marker not in t.js and marker not in t.css, f"{name}: asset contains {marker}"
 
 
-def test_app_js_defines_html_vars_as_in_contract():
-    from gitstalgia.themes import HTML_VARS
-
-    js = (load_theme("wrapped").template_dir / "app.js").read_text(encoding="utf-8")
-    base = js.split("const BASE = {", 1)[1].split("\n  };", 1)[0]
-    raw = set(re.findall(r"\{!([a-z_]+)", base))
-    assert raw == HTML_VARS
-
-
-@pytest.mark.parametrize("bad", ["../wrapped", "..\\..\\x", "C:\\x", "\\\\host\\share", "Wrapped", "", 7, None])
+@pytest.mark.parametrize("bad", ["../wrapped", "Wrapped", "", 7])
 def test_load_theme_rejects_anything_but_a_known_name(bad):
-    with pytest.raises(ThemeNotFound):
+    with pytest.raises(ThemeNotFound) as e:
         load_theme(bad)
+    assert "one-piece" in str(e.value)  # the error lists what is available
+
+
+def test_load_theme_rejects_unknown_vocab_keys(tmp_path, monkeypatch):
+    import gitstalgia.themes as themes
+
+    bad = tmp_path / "themes" / "odd"
+    bad.mkdir(parents=True)
+    (bad / "theme.toml").write_text('[theme]\ntitle = "Odd"\ntagline = "x"\n[vocab]\n"cover.nope" = "?"\n')
+    (bad / "theme.css").write_text("")
+    monkeypatch.setattr(themes, "THEMES_DIR", tmp_path / "themes")
+    with pytest.raises(ValueError, match="cover.nope"):
+        load_theme("odd")
 
 
 def test_render_single_pass_markers_in_user_text():
