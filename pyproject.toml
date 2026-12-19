@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gitstalgia"
-version = "0.2.1"
+version = "0.3.0"
 description = "Your repo's year, relived. A wrapped-style HTML review of any local git repository."
 readme = "README.md"
 requires-python = ">=3.11"
