@@ -1,40 +1,53 @@
 name: Release to PyPI
-# Publishes when a tag like v0.1.0 is pushed. Uses PyPI "trusted publishing"
-# (OIDC), so no API token lives in the repo. One-time setup on pypi.org:
-# Your projects → Publishing → add a pending publisher for
-#   project gitstalgia · owner vrdn-23 · repo gitstalgia · workflow release.yml · environment pypi
+# release-please keeps a "chore(main): release X.Y.Z" pull request open on main, built from
+# conventional commits (feat → minor, fix → patch, feat! → major; see release-please-config.json).
+# Merging that PR tags vX.Y.Z and creates the GitHub release; this workflow then builds, tests and
+# publishes that tag to PyPI with trusted publishing (OIDC, no token in the repo). One-time setup on
+# pypi.org: project gitstalgia · owner vrdn-23 · repo gitstalgia · workflow release.yml · environment pypi.
+# Optional: a RELEASE_PLEASE_TOKEN secret (a fine-grained PAT with contents + pull-requests write)
+# lets CI run on the release PR itself; with the default token GitHub does not trigger workflows there.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+permissions:
+  contents: write
+  pull-requests: write
 jobs:
-  build:
+  release-please:
     runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.rp.outputs.release_created }}
+      tag: ${{ steps.rp.outputs.tag_name }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: googleapis/release-please-action@v4
+        id: rp
         with:
-          python-version: "3.13"
-      - run: uv sync --extra dev --locked && uv run pytest -q
-      - run: uv build
-      - run: test "v$(uv run python -c 'import gitstalgia; print(gitstalgia.__version__)')" = "${GITHUB_REF_NAME}" || (echo "tag ${GITHUB_REF_NAME} does not match gitstalgia.__version__" && exit 1)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
   publish:
-    needs: build
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: dist
-          path: dist/
+          ref: ${{ needs.release-please.outputs.tag }}
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - run: git config --global user.email ci@example.com && git config --global user.name CI
+      - run: uv sync --extra dev --locked && uv run pytest -q
+      - run: uv build
+      - run: test "v$(uv run python -c 'import gitstalgia; print(gitstalgia.__version__)')" = "${TAG}" || (echo "tag ${TAG} does not match gitstalgia.__version__" && exit 1)
+        env:
+          TAG: ${{ needs.release-please.outputs.tag }}
       - uses: pypa/gh-action-pypi-publish@release/v1
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*
-          generate_release_notes: true
+      - run: gh release upload "${TAG}" dist/* --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}
