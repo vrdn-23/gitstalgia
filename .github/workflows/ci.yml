@@ -11,10 +11,10 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.13"
-      - run: git config --global user.email ci@example.com && git config --global user.name CI
-      - run: uv sync --extra dev --locked
-      - run: uv run pytest -q
+      - run: uv sync --locked
       - run: uv run ruff check gitstalgia tests
+      - run: uv run mypy gitstalgia
+      - run: uv run pytest -q
   smoke:
     # Playwright ships Chromium builds for LTS Ubuntu only; keep this pinned.
     runs-on: ubuntu-24.04
@@ -34,5 +34,5 @@ jobs:
           for t in $(uv run gitstalgia --list-themes | awk '{print $1}'); do
             uv run gitstalgia . --since 2026-12-01 --until 2027-11-30 --theme "$t" --out "/tmp/pages/$t.html" --quiet
           done
-      - run: npm i playwright@1.52.0 && npx playwright install --with-deps chromium
-      - run: cp scripts/smoke.mjs . && node smoke.mjs /tmp/pages/*.html
+      - run: npm install --prefix scripts && npx --prefix scripts playwright install --with-deps chromium
+      - run: node scripts/smoke.mjs /tmp/pages/*.html

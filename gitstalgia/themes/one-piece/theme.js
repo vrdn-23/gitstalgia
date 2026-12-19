@@ -3,7 +3,6 @@
    Everything is drawn from primitives here; no artwork is embedded. */
 window.gitstalgiaTheme = (() => {
   const bounty = p => p.commits * 1_000_000 + (p.lines.added + p.lines.removed) * 1_000;
-  const initials = name => name.trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
   const ns = "http://www.w3.org/2000/svg";
   const S = (tag, attrs, ...kids) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };
   const art = (cls, w, h, ...kids) => S("svg", { viewBox: `0 0 ${w} ${h}`, class: "art " + cls, "aria-hidden": "true" }, ...kids);
@@ -76,7 +75,7 @@ window.gitstalgiaTheme = (() => {
   }
 
   function shareCard(p, ctx) {
-    const { el, fmt, Vt, archetypeOf, shareStats } = ctx;
+    const { el, fmt, Vt, archetypeOf, shareStats, initials } = ctx;
     const arch = archetypeOf(p), b = fmt(bounty(p));
     return el("div", { class: "share poster", id: "sharecard" },
       el("div", { class: "wanted" }, "WANTED"),
@@ -90,14 +89,12 @@ window.gitstalgiaTheme = (() => {
   }
 
   function shareCanvas(p, ctx) {
-    const { fmt, archetypeOf, shareStats, cssVar, strip } = ctx;
-    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const x = c.getContext("2d"), paper = "#efdfb8", ink = "#3a2410", seal = "#b3261e";
+    const { fmt, archetypeOf, shareStats, cssVar, strip, initials, newCanvas, noise } = ctx;
+    const { c, x, W, H } = newCanvas(), paper = "#efdfb8", ink = "#3a2410", seal = "#b3261e";
     const display = cssVar("--display", "Copperplate, Georgia, serif"), body = cssVar("--font", "Georgia, serif");
     const g = x.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, 900); g.addColorStop(0, "#f3e6c4"); g.addColorStop(.6, paper); g.addColorStop(1, "#d2b47c");
     x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = "rgba(58,36,16,.08)"; let seed = 7;
-    for (let i = 0; i < 1400; i++) { seed = (seed * 16807) % 2147483647; const px = seed % W; seed = (seed * 16807) % 2147483647; const py = seed % H; x.fillRect(px, py, 2, 2); }
+    noise(x, W, H, 1400, 7, "rgba(58,36,16,.08)");
     x.strokeStyle = ink; x.lineWidth = 8; x.strokeRect(34, 34, W - 68, H - 68); x.lineWidth = 3; x.strokeRect(54, 54, W - 108, H - 108);
     x.fillStyle = ink; x.textAlign = "center";
     x.font = `700 150px ${display}`; x.letterSpacing = "10px"; x.fillText("WANTED", W / 2, 230);

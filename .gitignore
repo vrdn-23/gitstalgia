@@ -5,10 +5,12 @@ __pycache__/
 dist/
 build/
 .venv/
+scripts/node_modules/
+scripts/package-lock.json
 .superpowers/
 .samples/
 /*.html
-!examples/*.html
+examples/
 *.json.tmp
 .DS_Store
 docs/superpowers/

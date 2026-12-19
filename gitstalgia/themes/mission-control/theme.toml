@@ -110,55 +110,55 @@ share = "console"
 "menu.replay" = "Replay {first}'s log"
 "nav.slide" = "Frame {i} of {n}"
 
-[vocab.archetypes.engine]
+[archetypes.engine]
 title = "Flight Director"
 blurb = "{commits} commits. {share}% of the mission went through your console. Everyone else waits for your go."
-[vocab.archetypes.firefighter]
+[archetypes.firefighter]
 title = "EECOM"
 blurb = "You resolved {fixes} {fixes|anomaly|anomalies}. When the master alarm sounds, they call you."
-[vocab.archetypes.gardener]
+[archetypes.gardener]
 title = "Systems Engineer"
 blurb = "{commits} commits over {active_days} {active_days|day|days}. Daily checks, small corrections, no drama."
-[vocab.archetypes.architect]
+[archetypes.architect]
 title = "Payload Specialist"
 blurb = "Your typical commit moved {median} lines. You deliver whole modules to orbit."
-[vocab.archetypes.marathoner]
+[archetypes.marathoner]
 title = "Long-Duration Crew"
 blurb = "{streak} days of continuous operations. Nobody told you about crew rotation."
-[vocab.archetypes.polyglot]
+[archetypes.polyglot]
 title = "Mission Specialist"
 blurb = "{langs} {langs|subsystem|subsystems} in one year. Cross-trained on everything."
-[vocab.archetypes.librarian]
+[archetypes.librarian]
 title = "Flight Plan Author"
 blurb = "{docs_tests} commits on docs and tests. The checklist exists because you wrote it."
-[vocab.archetypes.reviewer]
+[archetypes.reviewer]
 title = "CAPCOM"
 blurb = "{reviews} reviews. You are the voice everyone's change has to clear."
-[vocab.archetypes.steady]
+[archetypes.steady]
 title = "Flight Controller"
 blurb = "{commits} commits across {months} {months|month|months}. Steady hands on console, every shift."
-[vocab.archetypes.newcomer]
+[archetypes.newcomer]
 title = "Rookie Astronaut"
 blurb = "First mission and already {commits} commits logged. Welcome to the crew."
-[vocab.archetypes.cameo]
+[archetypes.cameo]
 title = "The Flyby"
 blurb = "{commits} {commits|commit|commits}. A quick pass, a clean signal, gone."
 
-[vocab.personas.night_owl]
+[personas.night_owl]
 title = "Night Shift"
 blurb = "{pct}% of your commits were logged between 22:00 and 05:00."
-[vocab.personas.early_bird]
+[personas.early_bird]
 title = "Dawn Launch Window"
 blurb = "{pct}% of your commits were in before 09:00."
-[vocab.personas.weekend_warrior]
+[personas.weekend_warrior]
 title = "Weekend Ops"
 blurb = "{pct}% of your commits happened on a weekend."
-[vocab.personas.lunch_breaker]
+[personas.lunch_breaker]
 title = "Midday Burn"
 blurb = "{pct}% of your commits were logged at lunchtime."
-[vocab.personas.nine_to_five]
+[personas.nine_to_five]
 title = "Day Shift"
 blurb = "{pct}% of your commits kept to the day shift. Nominal."
-[vocab.personas.all_hours]
+[personas.all_hours]
 title = "24/7 Ops"
 blurb = "No fixed shift. You were on console whenever the mission needed you."

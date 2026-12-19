@@ -3,8 +3,8 @@
      repo  : cover → repo slides → picker → outro
      me    : personal slides → share card
    Themes (see gitstalgia/themes/) change three things here:
-     voice  : every string goes through V(key, vars); a theme overrides keys in #gitstalgia-theme
-     stage  : one of four layout engines (stories, scroll, terminal, windows) presents the same slides
+     voice  : every string goes through V(key, vars); the vocabulary arrives in #gitstalgia-theme
+     stage  : one of four layout engines (template/engines/*.js) presents the same slides
      hooks  : window.gitstalgiaTheme may replace the hero number, charts, share card and PNG painter
    Navigation: tap zones (stories), ← → Space, swipe. Deep links: #repo&s=N, #me=<name>&s=N, #pick */
 (async () => {
@@ -51,6 +51,7 @@
   const shortDate = s => parseDate(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }).replace(/ /g, " ");
   const hour12 = h => h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? h + "am" : (h - 12) + "pm";
   const firstName = n => (n || "").trim().split(/\s+/)[0] || n;
+  const initials = n => (n || "").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
   const plural = (n, one, many) => n === 1 ? one : (many || one + "s");
   const lenClass = s => { const L = String(s).length; return L <= 4 ? "" : L <= 5 ? "len-5" : L <= 7 ? "len-7" : L <= 9 ? "len-9" : L <= 14 ? "len-14" : "len-99"; };
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -62,168 +63,9 @@
   }
 
   /* ---------- voice: vocabulary + templates ----------
-     {var} inserts a value (numbers formatted, strings escaped), {!var} inserts raw HTML,
-     {var|one|many} pluralises on a numeric var. Unknown vars become "". */
-  const BASE = {
-    "cover.eyebrow": "{period} · {yearword} in review",
-    "cover.lede": "Your {yearword} in commits.",
-    "cover.play": "Play the {yearword} ▸",
-    "cover.find": "Find my chapter",
-    "cover.foot": "<b>{commits}</b> commits · <b>{authors}</b> {authors|person|people}",
-    "headline.eyebrow": "Together",
-    "headline.unit": "commits",
-    "headline.lede": "from <b>{authors}</b> {authors|person|people}{!tz}.",
-    "headline.tz": " across <b>{zones}</b> time zones",
-    "headline.prs": "{n} pull requests",
-    "headline.merges": "{n} merges",
-    "headline.files": "{n} files touched",
-    "rhythm.eyebrow": "The rhythm",
-    "rhythm.lede": "was the busiest month, with <b>{commits}</b> commits.{!quiet}",
-    "rhythm.quiet": " {month} was the quiet one.",
-    "bigday.eyebrow": "The big day",
-    "bigday.lede": "<b>{commits}</b> commits landed in a single day.",
-    "bigday.foot": "Among them: {!subject}",
-    "streak.eyebrow": "The streak",
-    "streak.unit": "days",
-    "streak.lede": "in a row with at least one commit, from <b>{start}</b> to <b>{end}</b>.",
-    "streak.lede_long": "Not one day off. Someone committed every single day from <b>{start}</b> to <b>{end}</b>.",
-    "streak.newyear": "{n} {n|commit|commits} landed on New Year's Day.",
-    "streak.christmas": " {n} on Christmas Day.",
-    "clocks.eyebrow": "Around the clock",
-    "clocks.none": "No late nights",
-    "clocks.lede": "of commits landed between 10pm and 5am, by each author's own clock. Peak hour: <b>{peak}</b>.",
-    "clocks.lede_none": "Everything shipped at a civilised hour. Peak hour: <b>{peak}</b>, by each author's own clock.",
-    "clocks.weekends": "on weekends",
-    "clocks.spread": "time-zone spread",
-    "words.eyebrow": "The vocabulary",
-    "words.lede": "showed up in <b>{n}</b> commit messages.",
-    "words.foot": "By type: {!mix}",
-    "words.reverts": " · <b>{n}</b> reverts",
-    "languages.eyebrow": "The languages",
-    "languages.lede": "<b>{share}</b> of all changed lines.{!second}",
-    "languages.second": " Then {lang} at {share}.",
-    "languages.foot": "<b>+{added}</b> lines added, <b>−{removed}</b> removed. Net <b>{net}</b>.",
-    "hotspots.eyebrow": "The hotspots",
-    "hotspots.lede": "saw <b>{share}</b> of the action.",
-    "ai.eyebrow": "The co-pilots",
-    "ai.lede": "of commits listed an AI assistant as co‑author. That's <b>{commits}</b> commits.",
-    "ai.foot": "Some commits credit more than one assistant.",
-    "robots.eyebrow": "The robots",
-    "robots.unit": "commits",
-    "robots.lede": "came from bots. <b>{share}</b> of everything. They never took a weekend.",
-    "newcomers.eyebrow": "New faces",
-    "newcomers.unit": "{n|person|people}",
-    "newcomers.lede": "made their very first commit here {this}.",
-    "newcomers.foot": "Including {!names}.",
-    "shoutouts.eyebrow": "Shoutouts",
-    "shoutouts.hero": "Thank you",
-    "shoutouts.commits": "Most commits",
-    "shoutouts.reviews": "Most reviews",
-    "shoutouts.duo": "Duo of the year",
-    "shoutouts.duo_lede": "<b>{a}</b> & <b>{b}</b> co-authored <b>{commits}</b> commits.",
-    "shipped.eyebrow": "Shipped",
-    "shipped.unit": "{n|release|releases}",
-    "shipped.lede": "tagged {this}. First <b>{first}</b> in {month}, latest <b>{last}</b>.",
-    "shipped.more": "+{n} more",
-    "picker.eyebrow": "Now, your turn",
-    "picker.hero": "Who are you?",
-    "picker.placeholder": "Type your name or email…",
-    "picker.hint": "Most active {this}. Start typing to find yourself.",
-    "picker.count": "{!top}{n} contributors",
-    "picker.top": "Top {n} of ",
-    "picker.no_email": "No match for that email. Try your name as it appears in git.",
-    "picker.no_name": "Nobody by that name. Try a shorter part of it, or your email.",
-    "picker.browse": "Just browsing →",
-    "picker.commits": "{n} {n|commit|commits}",
-    "outro.eyebrow": "That's a wrap",
-    "outro.lede": "<b>{commits}</b> commits, <b>{authors}</b> {authors|person|people}, {span}. Send this file to the team: everyone can find their own chapter.",
-    "outro.find": "Find my chapter",
-    "outro.replay": "Replay",
-    "outro.foot": "Made with gitstalgia · generated {date}",
-    "hello.eyebrow": "{!brand} · {period}",
-    "hello.hero": "Hi, {first}.",
-    "hello.lede": "This is your {yearword} in {name}, one slide at a time.",
-    "hello.lede_cameo": "You dropped by {this}. Let's see what you left behind.",
-    "hello.switch": "Not you? {!link}",
-    "hello.switch_link": "Pick someone else",
-    "number.eyebrow": "Your commits",
-    "number.unit": "{n|commit|commits}",
-    "number.lede_cameo": "One of <b>{people}</b> people who shipped something here {this}.",
-    "number.lede_rank": "That puts you in the <b>top {percentile}%</b> of {people} contributors{!ranknote}.",
-    "number.rank": ", <b>#{rank}</b> overall",
-    "number.lede_share": "<b>{share}</b> of everything that landed {this}.",
-    "number.foot": "{share} of all commits · {prs} pull requests",
-    "footprint.eyebrow": "Your footprint",
-    "footprint.unit": "lines",
-    "footprint.lede": "<b>+{added}</b> added, <b>−{removed}</b> removed, across <b>{files}</b> {files|file|files}.",
-    "footprint.biggest": "Biggest commit",
-    "footprint.foot": "{lines} lines in one go.",
-    "glance.eyebrow": "Your {yearword} at a glance",
-    "glance.unit": "{n|day|days}",
-    "glance.lede": "with at least one commit. Your busiest: <b>{date}</b>, {commits} {commits|commit|commits}.",
-    "myrhythm.eyebrow": "Your rhythm",
-    "myrhythm.foot": "Best day: <b>{day}</b> · best hour: <b>{hour}</b>",
-    "mystreak.eyebrow": "Your longest streak",
-    "mystreak.unit": "days",
-    "mystreak.lede": "in a row, <b>{start}</b> to <b>{end}</b>.{!sleep}",
-    "mystreak.sleep": " Did you sleep?",
-    "mylanguages.eyebrow": "Your languages",
-    "mylanguages.lede": "<b>{share}</b> of your changes.{!others}",
-    "mylanguages.others": " {n} other {n|language|languages} too.",
-    "mylanguages.foot": "Mostly in <b>{!dirs}</b>.",
-    "mywords.eyebrow": "Your vocabulary",
-    "mywords.mix": "Your mix",
-    "mywords.lede": "is your word. It appeared in <b>{n}</b> of your commit messages.",
-    "mywords.lede_mix": "Here's how your commits break down.",
-    "mywords.foot": "By type: {!mix}",
-    "mywords.free": "no conventional prefixes. Free spirit.",
-    "people.eyebrow": "Your people",
-    "people.coauthor": "co-authored <b>{commits}</b> {commits|commit|commits} with you{!others}.",
-    "people.others": ". {!names} {were} in there too",
-    "people.reviews_unit": "reviews",
-    "people.reviews": "You signed off on other people's work <b>{n}</b> {n|time|times}. Someone has to read all this.",
-    "people.ai_unit": "{n|commit|commits}",
-    "people.ai": "of yours listed an AI assistant as co‑author. <b>{share}</b> of your {yearword}.",
-    "people.foot_reviews": "You reviewed <b>{n}</b> changes.",
-    "people.foot_ai": "<b>{n}</b> of your commits ({share}) had an AI co-pilot.",
-    "firsts.eyebrow": "Firsts and lasts",
-    "firsts.welcome": "Welcome aboard",
-    "firsts.hero": "Bookends",
-    "firsts.badge": "New here",
-    "firsts.lede": "Your {period} in two commits.",
-    "firsts.first": "First commit",
-    "firsts.last": "Latest commit",
-    "archetype.eyebrow": "Your archetype",
-    "archetype.mask": "?",
-    "share.eyebrow": "Your card",
-    "share.copy": "Copy text",
-    "share.link": "Copy link",
-    "share.png": "Download image",
-    "share.repo": "{name}'s {yearword} ▸",
-    "share.other": "Someone else?",
-    "share.brand": "made with gitstalgia",
-    "share.text": "My {period} in {name}: {commits} {commits|commit|commits}, {lines} lines, {days} active days. {archetype} · {persona}. #gitstalgia",
-    "share.k_commits": "{n|commit|commits}",
-    "share.k_lines": "lines changed",
-    "share.k_days": "active days",
-    "share.k_streak": "longest streak",
-    "share.k_lang": "top language",
-    "share.k_rhythm": "rhythm",
-    "menu.repo": "The repo's {yearword}",
-    "menu.find": "Find my chapter",
-    "menu.switch": "Switch person",
-    "menu.replay": "Replay {first}'s chapter",
-    "menu.copy": "Copy link to this slide",
-    "menu.restart": "Start over",
-    "toast.copied": "Copied your summary",
-    "toast.link": "Link copied",
-    "toast.png": "Image downloaded",
-    "toast.notfound": "Couldn't find that person. Pick again.",
-    "nav.prev": "Previous",
-    "nav.next": "Next",
-    "nav.menu": "Menu",
-    "nav.slide": "Slide {i} of {n}",
-  };
+     Every string comes from the theme block: the wrapped theme's theme.toml is the default voice and
+     other themes override keys. {var} inserts a value (numbers formatted, strings escaped), {!var}
+     inserts raw HTML, {var|one|many} pluralises on a numeric var. Unknown vars become "". */
   const COMMON = { name: NAME, period: PERIOD, year: String(YEAR), yearword: YEARWORD, this: THIS };
   function tpl(str, vars) {
     const all = Object.assign({}, COMMON, vars || {});
@@ -235,12 +77,12 @@
       return raw ? String(v) : esc(v);
     });
   }
-  const V = (key, vars) => tpl(VOCAB[key] ?? BASE[key] ?? key, vars);
+  const V = (key, vars) => tpl(VOCAB[key] ?? key, vars);
   const strip = html => new DOMParser().parseFromString(String(html ?? ""), "text/html").body.textContent;  // never executes markup
   const Vt = (key, vars) => strip(V(key, vars));   // text-only (buttons, labels, placeholders)
   /* a theme may rename an archetype or persona and re-template its blurb from the model's vars */
   const voiced = (entry, group) => {
-    const o = VOCAB[group] && VOCAB[group][entry.id];
+    const o = THEME[group] && THEME[group][entry.id];
     if (o && entry.vars) return { id: entry.id, title: strip(tpl(o.title, entry.vars)), blurb: tpl(o.blurb, entry.vars) };
     return { id: entry.id, title: entry.title, blurb: esc(entry.blurb) };   // models saved before 0.2 carry no vars: keep their English copy
   };
@@ -348,22 +190,25 @@
     return el("div", { class: "viz" }, wrap);
   }
 
-  function baseHeatmap(byDay, peakDate) {
-    const start = parseDate(RANGE.start), end = parseDate(RANGE.end);
-    const startCol = (start.getDay() + 6) % 7; // Monday-first
-    const grid = el("div", { class: "heat", role: "img", "aria-label": "Commits per day" });
-    const months = el("div", { class: "heat-months" });
-    const vals = Object.values(byDay); const max = Math.max(1, ...vals);
-    const lvl = v => !v ? "" : v >= max * .75 ? "l4" : v >= max * .4 ? "l3" : v > 1 || max <= 2 ? "l2" : "l1";
-    for (let i = 0; i < startCol; i++) grid.append(el("i", { class: "hidden" }));
-    const cells = [];
+  /* the day cells of the range, Monday-first: {startCol, max, cells:[{key, v, first, month}]} (themes draw their own heatmaps from it) */
+  function dayGrid(byDay) {
+    const start = parseDate(RANGE.start), end = parseDate(RANGE.end), cells = [];
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      const v = byDay[key] || 0;
-      cells.push(el("i", { class: lvl(v) + (key === peakDate ? " peak" : ""), title: `${key}: ${v} ${plural(v, "commit")}` }));
-      if (d.getDate() === 1) months.append(el("span", { style: `grid-column:${Math.floor((cells.length - 1 + startCol) / 7) + 1}` }, MONTHS_S[d.getMonth()][0]));
+      cells.push({ key, v: byDay[key] || 0, first: d.getDate() === 1, month: d.getMonth() });
     }
-    grid.append(...cells);
+    return { startCol: (start.getDay() + 6) % 7, max: Math.max(1, ...Object.values(byDay)), cells };
+  }
+  function baseHeatmap(byDay, peakDate) {
+    const { startCol, max, cells } = dayGrid(byDay);
+    const grid = el("div", { class: "heat", role: "img", "aria-label": "Commits per day" });
+    const months = el("div", { class: "heat-months" });
+    const lvl = v => !v ? "" : v >= max * .75 ? "l4" : v >= max * .4 ? "l3" : v > 1 || max <= 2 ? "l2" : "l1";
+    for (let i = 0; i < startCol; i++) grid.append(el("i", { class: "hidden" }));
+    cells.forEach(({ key, v, first, month }, i) => {
+      grid.append(el("i", { class: lvl(v) + (key === peakDate ? " peak" : ""), title: `${key}: ${v} ${plural(v, "commit")}` }));
+      if (first) months.append(el("span", { style: `grid-column:${Math.floor((i + startCol) / 7) + 1}` }, MONTHS_S[month][0]));
+    });
     const cols = Math.ceil((cells.length + startCol) / 7);
     grid.style.gridAutoFlow = "column"; grid.style.gridTemplateRows = "repeat(7, 1fr)"; grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
     months.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
@@ -374,9 +219,9 @@
   const ref = (label, r, showSubject) => el("div", { class: "ref" }, el("div", { class: "d" }, `${label} · ${shortDate(r.date)}`), showSubject && r.subject ? el("div", { class: "s clamp2" }, r.subject) : null);
 
   /* ---------- theme hook context ---------- */
-  const CTX = { el, svg, fmt, compact, pct, esc, V, Vt, tpl, plural, firstName, parseDate, shortDate, longDate, hour12,
+  const CTX = { el, svg, fmt, compact, pct, esc, V, Vt, tpl, plural, firstName, initials, parseDate, shortDate, longDate, hour12,
     MONTHS, MONTHS_S, DAYS, MONTH_IDX, RANGE, FULL, PERIOD, YEAR, NAME, REDUCED, META, REPO, PEOPLE, THEME,
-    archetypeOf, personaOf, lenClass, heroText, stackedShares, board, cloud, tiles, ref };
+    archetypeOf, personaOf, lenClass, heroText, stackedShares, board, cloud, tiles, ref, dayGrid };
   const hook = (name, fallback) => (...args) => {
     if (typeof HOOKS[name] !== "function") return fallback(...args);
     try { return HOOKS[name](...args, CTX, fallback); }
@@ -782,9 +627,18 @@
     for (let sz = size; sz >= minSize; sz -= 2) { ctx.font = `${weight} ${sz}px ${family}`; if (ctx.measureText(String(text)).width <= maxW) return sz; }
     return minSize;
   }
+  /* a share-card canvas (1080×1350) and its 2d context */
+  function newCanvas() {
+    const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+    return { c, x: c.getContext("2d"), W: c.width, H: c.height };
+  }
+  /* deterministic speckle: `count` dots of `fill`, seeded so the PNG is reproducible */
+  function noise(x, W, H, count, seed, fill) {
+    x.fillStyle = fill;
+    for (let i = 0; i < count; i++) { seed = (seed * 16807) % 2147483647; const px = seed % W; seed = (seed * 16807) % 2147483647; x.fillRect(px, seed % H, 2, 2); }
+  }
   function baseShareCanvas(p) {
-    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const ctx = c.getContext("2d");
+    const { c, x: ctx, W, H } = newCanvas();
     const bg1 = cssVar("--share-bg1", "#5a2fd0"), bg2 = cssVar("--share-bg2", "#1f6bff"), fg = cssVar("--share-fg", "#f6f3ff");
     const accent = cssVar("--share-accent", "#ffd166"), family = cssVar("--share-font", cssVar("--font", "system-ui, sans-serif"));
     const grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, bg1); grad.addColorStop(1, bg2);
@@ -819,7 +673,7 @@
     ctx.fillText(Vt("share.brand").toUpperCase(), pad, H - 90); ctx.letterSpacing = "0px"; dim(1);
     return c;
   }
-  Object.assign(CTX, { wrapText, fitText, cssVar, baseShareCanvas, strip });
+  Object.assign(CTX, { wrapText, fitText, cssVar, newCanvas, noise, baseShareCanvas, strip });
   const renderShareCanvas = p => hook("shareCanvas", baseShareCanvas)(p);
   function downloadPng(p) {
     renderShareCanvas(p).toBlob(blob => {
@@ -861,141 +715,9 @@
     return box;
   }
 
-  /* ---------- layout engines ----------
-     Each engine places slides; the player owns decks, routing and chrome. show() returns the slide node it displayed. */
-  const stories = {
-    tapNav: true,
-    mount() {},
-    reset(pl) { pl.stage.replaceChildren(); },
-    show(pl, i) {
-      const node = pl.build(i);
-      pl.card.dataset.theme = node.dataset.theme; document.documentElement.dataset.theme = node.dataset.theme;
-      for (const old of [...pl.stage.children]) {
-        if (REDUCED || old.classList.contains("leave")) { old.remove(); continue; }
-        old.classList.add("leave");
-        setTimeout(() => old.remove(), 300);
-      }
-      node.classList.add("enter");
-      pl.stage.append(node);
-      pl.reveal(node);
-      return node;
-    },
-  };
-
-  const scroll = {
-    tapNav: false,
-    mount(pl) {
-      // reveal a slide when any part of it is on screen (works for slides taller than the stage too)
-      pl.observer = new IntersectionObserver(entries => {
-        for (const e of entries) if (e.isIntersecting) {
-          const i = Number(e.target.dataset.i);
-          if (pl.scrolling && i !== pl.scrollTarget) continue;   // a smooth jump passes slides without revealing them
-          pl.reveal(e.target);
-        }
-      }, { root: pl.stage, threshold: 0 });
-      // the current slide is the one at the top edge of the stage (a reading position), pinned to the first/last at the ends
-      const current = () => {
-        const st = pl.stage, nodes = pl.nodes || [];
-        if (!nodes.length) return -1;
-        if (st.scrollTop <= 2) return 0;
-        if (st.scrollTop + st.clientHeight >= st.scrollHeight - 2) return nodes.length - 1;
-        const probe = st.scrollTop + Math.min(60, st.clientHeight * .1);
-        return Math.max(0, nodes.findIndex(n => probe < n.offsetTop + n.offsetHeight));
-      };
-      let raf = 0;
-      pl.stage.addEventListener("scroll", () => {
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => {
-          const i = current();
-          if (pl.scrolling) { if (i === pl.scrollTarget) pl.scrolling = false; return; }   // a jump is over when it arrives
-          if (i >= 0 && i !== pl.i) pl.setCurrent(i);
-        });
-      }, { passive: true });
-    },
-    reset(pl) {
-      pl.observer.disconnect();
-      pl.stage.replaceChildren(...pl.deck.map((_, i) => pl.build(i)));
-      pl.nodes = [...pl.stage.children];
-      pl.nodes.forEach(n => pl.observer.observe(n));
-      pl.stage.scrollTop = 0;
-      document.documentElement.dataset.theme = pl.nodes[0] ? pl.nodes[0].dataset.theme : "";
-    },
-    show(pl, i, dir, silent) {
-      const target = pl.nodes[i], instant = REDUCED || silent;
-      pl.scrolling = true; pl.scrollTarget = i; clearTimeout(pl._scrollT);
-      target.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
-      pl._scrollT = setTimeout(() => { pl.scrolling = false; }, instant ? 50 : 1500);  // fallback where scrollend is missing
-      pl.reveal(target);
-      return target;
-    },
-  };
-
-  const terminal = {
-    tapNav: false,
-    mount(pl) { pl.blocks = []; pl.user = (PEOPLE[0] ? "you" : "guest"); },
-    reset(pl) { pl.stage.replaceChildren(); pl.blocks = []; },
-    show(pl, i, dir, silent) {
-      // the screen always shows blocks 0..i: append missing ones (only the last types), drop the ones past i
-      while (pl.blocks.length > i + 1) pl.blocks.pop().remove();
-      for (let k = pl.blocks.length; k <= i; k++) {
-        const n = pl.build(k), slide = pl.deck[k];
-        const block = el("section", { class: "block", "data-theme": n.dataset.theme },
-          el("div", { class: "prompt", "aria-hidden": "true" }, el("span", { class: "ps1" }, `${pl.user}@git`), el("span", { class: "sep" }, ":~$ "), el("span", { class: "cmd" }, `gitstalgia ${slide.id}`), el("span", { class: "cursor" })),
-          n);
-        n.classList.add("out");
-        pl.stage.append(block); pl.blocks.push(block);
-        const animate = k === i && !REDUCED && !silent;
-        if (animate) {
-          const cmd = block.querySelector(".cmd"), full = cmd.textContent; cmd.textContent = "";
-          n.classList.add("typing");
-          let j = 0; const t = setInterval(() => { cmd.textContent = full.slice(0, ++j); if (j >= full.length) { clearInterval(t); n.classList.remove("typing"); pl.reveal(n); pl.stage.scrollTop = pl.stage.scrollHeight; } }, 22);
-        } else pl.reveal(n);
-      }
-      pl.stage.querySelectorAll(".block .cursor").forEach((c, k, all) => c.classList.toggle("on", k === all.length - 1));
-      const node = pl.blocks[i].querySelector(".slide");
-      document.documentElement.dataset.theme = node.dataset.theme;
-      requestAnimationFrame(() => { pl.stage.scrollTop = pl.stage.scrollHeight; });
-      return node;
-    },
-  };
-
-  const windows = {
-    tapNav: false,
-    mount(pl) {
-      pl.wins = [];
-      pl.taskbar = el("div", { class: "taskbar ui" },
-        el("button", { class: "start", type: "button", "aria-haspopup": "true", onclick: e => { e.stopPropagation(); pl.toggleMenu(); } }, Vt("nav.menu")),
-        el("div", { class: "tasks" }),
-        el("div", { class: "tray" }, META.generated_at));
-      pl.card.append(pl.taskbar);
-    },
-    reset(pl) { pl.stage.replaceChildren(); pl.wins = []; this.tasks(pl); },
-    tasks(pl) {
-      pl.taskbar.querySelector(".tasks").replaceChildren(...pl.wins.map(w => el("button", { type: "button", class: w.i === pl.i ? "on" : "", onclick: () => pl.go(w.i) }, w.title)));
-    },
-    show(pl, i) {
-      for (const w of pl.wins.filter(w => w.i > i)) { w.node.remove(); }
-      pl.wins = pl.wins.filter(w => w.i <= i);
-      let win = pl.wins.find(w => w.i === i);
-      if (!win) {
-        const node = pl.build(i), n = pl.deck.length, eb = node.querySelector(".eyebrow");
-        const title = eb ? eb.textContent : pl.deck[i].id;
-        const frame = el("section", { class: "win", "data-theme": node.dataset.theme, style: `--k:${pl.wins.length % 5}` },
-          el("div", { class: "titlebar ui" }, el("span", { class: "t" }, `${title} — ${Vt("nav.slide", { i: i + 1, n })}`),
-            // closing window i closes it and everything stacked above it
-            el("button", { class: "x", type: "button", "aria-label": "Close", onclick: () => pl.go(i - 1) }, "×")),
-          el("div", { class: "body" }, node));
-        pl.stage.append(frame); win = { i, node: frame, slide: node, title }; pl.wins.push(win);
-        while (pl.wins.length > 4) pl.wins.shift().node.remove();
-      }
-      pl.wins.forEach(w => { w.node.classList.toggle("behind", w !== win); w.node.style.zIndex = w === win ? 10 : 1 + w.i % 8; });
-      document.documentElement.dataset.theme = win.slide.dataset.theme;
-      pl.reveal(win.slide);
-      this.tasks(pl);
-      return win.slide;
-    },
-  };
-  const ENGINES = { stories, scroll, terminal, windows };
+  /* ---------- layout engine ----------
+     The theme's engine (template/engines/<name>.js) is inlined before this script and registers itself on
+     window.gitstalgiaEngines as a factory taking the page context. */
 
   /* ---------- player ---------- */
   class Player {
@@ -1006,7 +728,7 @@
       this.announcer = document.getElementById("announcer");
       this.menu = document.querySelector(".menu");
       this.deck = []; this.i = -1; this.mode = "repo"; this.person = null;
-      this.engine = ENGINES[THEME.engine] || stories;
+      this.engine = window.gitstalgiaEngines[THEME.engine](CTX);   // strict on purpose: the renderer inlined exactly this engine
       this.progressStyle = THEME.progress || "segments";
       this.engine.mount(this);
       const INTERACTIVE = "button, a, input, textarea, select, label, .ui, .menu, .topbar, .picker, .taskbar, .titlebar";

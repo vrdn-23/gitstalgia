@@ -103,55 +103,55 @@ share = "parchment"
 "menu.replay" = "Replay {first}'s voyage"
 "nav.slide" = "Island {i} of {n}"
 
-[vocab.archetypes.engine]
+[archetypes.engine]
 title = "The Captain"
 blurb = "{commits} commits. {share}% of everything on this ship came from you. You set the course for the One Piece and took the helm."
-[vocab.archetypes.firefighter]
+[archetypes.firefighter]
 title = "The Ship's Doctor"
 blurb = "You patched up {fixes} {fixes|wound|wounds}. Nobody sails the Grand Line without a doctor."
-[vocab.archetypes.gardener]
+[archetypes.gardener]
 title = "The Cook"
 blurb = "{commits} commits over {active_days} {active_days|day|days}. You fed the crew every single day."
-[vocab.archetypes.architect]
+[archetypes.architect]
 title = "The Shipwright"
 blurb = "Your typical commit moved {median} lines. You build in whole decks, not planks."
-[vocab.archetypes.marathoner]
+[archetypes.marathoner]
 title = "The Helmsman"
 blurb = "A {streak}-day streak at the wheel, through New World weather. Not once did you let go."
-[vocab.archetypes.polyglot]
+[archetypes.polyglot]
 title = "The Archaeologist"
 blurb = "{langs} {langs|script|scripts} read like Poneglyphs. Every language on this ship makes sense to you."
-[vocab.archetypes.librarian]
+[archetypes.librarian]
 title = "The Navigator"
 blurb = "{docs_tests} commits on docs and tests. You draw the charts; the Log Pose points where you say."
-[vocab.archetypes.reviewer]
+[archetypes.reviewer]
 title = "The Sniper"
 blurb = "{reviews} reviews. Observation Haki: you spot the flaw from a mile out, every time."
-[vocab.archetypes.steady]
+[archetypes.steady]
 title = "The Musician"
 blurb = "{commits} commits across {months} {months|month|months}. You kept the crew's rhythm going through every storm."
-[vocab.archetypes.newcomer]
+[archetypes.newcomer]
 title = "The New Nakama"
 blurb = "Fresh aboard and already {commits} commits in. Welcome to the crew."
-[vocab.archetypes.cameo]
+[archetypes.cameo]
 title = "The Stowaway"
 blurb = "{commits} {commits|commit|commits}. Slipped aboard at one island, gone by the next."
 
-[vocab.personas.night_owl]
+[personas.night_owl]
 title = "Night Watch"
 blurb = "{pct}% of your commits came on the night watch, between 10pm and 5am."
-[vocab.personas.early_bird]
+[personas.early_bird]
 title = "Crow's Nest at Dawn"
 blurb = "{pct}% of your commits were in before 9am. First to spot land."
-[vocab.personas.weekend_warrior]
+[personas.weekend_warrior]
 title = "Shore-Leave Skipper"
 blurb = "{pct}% of your commits happened on weekends. Who needs shore leave?"
-[vocab.personas.lunch_breaker]
+[personas.lunch_breaker]
 title = "Galley Regular"
 blurb = "{pct}% of your commits landed at lunchtime. Always near the galley."
-[vocab.personas.nine_to_five]
+[personas.nine_to_five]
 title = "Ship's Bell"
 blurb = "{pct}% of your commits kept to the ship's bells. Steady watches, proper rest."
-[vocab.personas.all_hours]
+[personas.all_hours]
 title = "New World Weather"
 blurb = "No pattern at all, like the weather past the Red Line. You commit whenever the wind turns."

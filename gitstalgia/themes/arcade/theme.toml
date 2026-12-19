@@ -120,55 +120,55 @@ share = "level"
 "toast.notfound" = "Player not found. Try again."
 "nav.slide" = "Stage {i}/{n}"
 
-[vocab.archetypes.engine]
+[archetypes.engine]
 title = "The Final Boss"
 blurb = "{commits} commits. {share}% of the whole game is your health bar. Nobody beats this stage."
-[vocab.archetypes.firefighter]
+[archetypes.firefighter]
 title = "The Healer"
 blurb = "{fixes} {fixes|bug|bugs} healed. The party would have wiped without you."
-[vocab.archetypes.gardener]
+[archetypes.gardener]
 title = "The Daily Login"
 blurb = "{commits} commits on {active_days} {active_days|day|days}. Logged in, claimed the bonus, every day."
-[vocab.archetypes.architect]
+[archetypes.architect]
 title = "The Tank"
 blurb = "Your typical commit moved {median} lines. Heavy hits, big hitboxes."
-[vocab.archetypes.marathoner]
+[archetypes.marathoner]
 title = "The Combo King"
 blurb = "A {streak}-day combo. The counter never reset."
-[vocab.archetypes.polyglot]
+[archetypes.polyglot]
 title = "The Multiclass"
 blurb = "{langs} {langs|class|classes} levelled at once. Why pick one?"
-[vocab.archetypes.librarian]
+[archetypes.librarian]
 title = "The Strategy Guide"
 blurb = "{docs_tests} commits on docs and tests. You wrote the walkthrough."
-[vocab.archetypes.reviewer]
+[archetypes.reviewer]
 title = "The Co-op Partner"
 blurb = "{reviews} assists. You covered everyone else's run."
-[vocab.archetypes.steady]
+[archetypes.steady]
 title = "The Grinder"
 blurb = "{commits} commits across {months} {months|month|months}. XP, steadily, no exploits."
-[vocab.archetypes.newcomer]
+[archetypes.newcomer]
 title = "New Challenger"
 blurb = "Here comes a new challenger: {commits} commits in year one."
-[vocab.archetypes.cameo]
+[archetypes.cameo]
 title = "One Credit"
 blurb = "{commits} {commits|commit|commits}. One coin, one run, name on the board."
 
-[vocab.personas.night_owl]
+[personas.night_owl]
 title = "Midnight Arcade"
 blurb = "{pct}% of your commits were played between 10pm and 5am."
-[vocab.personas.early_bird]
+[personas.early_bird]
 title = "Early Access"
 blurb = "{pct}% of your commits were in before 9am. First in the arcade."
-[vocab.personas.weekend_warrior]
+[personas.weekend_warrior]
 title = "Weekend Tournament"
 blurb = "{pct}% of your commits landed on a weekend."
-[vocab.personas.lunch_breaker]
+[personas.lunch_breaker]
 title = "Lunch Break Hi-Score"
 blurb = "{pct}% of your commits were played at lunchtime."
-[vocab.personas.nine_to_five]
+[personas.nine_to_five]
 title = "Office Hours Player"
 blurb = "{pct}% of your commits kept office hours. Respawn at 9."
-[vocab.personas.all_hours]
+[personas.all_hours]
 title = "Always On"
 blurb = "No schedule. You played whenever the cabinet was free."

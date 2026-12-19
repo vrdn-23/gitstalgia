@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from gitstalgia.gitlog import Commit
@@ -36,6 +37,7 @@ _AI_LABELS: list[tuple[str, str | None]] = [
     (r"^windsurf$", "Windsurf"),
     (r"-agent$", None),  # vllm-agent, repo-agent … keep the raw name
 ]
+_AI_LABEL_RES = [(re.compile(rx, re.IGNORECASE), label) for rx, label in _AI_LABELS]
 DEFAULT_AI_PATTERNS: list[str] = [rx for rx, _ in _AI_LABELS]
 # Email domains that identify an assistant regardless of the name it signs with.
 AI_DOMAINS: dict[str, str] = {
@@ -45,20 +47,49 @@ AI_DOMAINS: dict[str, str] = {
 }
 
 
-def ai_label(name: str, patterns: list[str], email: str | None = None) -> str | None:
-    """Return a grouped label when this identity is an AI assistant, else None."""
-    n = (name or "").strip()
-    if email and "@" in email:
-        domain = email.rsplit("@", 1)[1].lower()
-        for d, label in AI_DOMAINS.items():
-            if domain == d or domain.endswith("." + d):
-                return label
-    if not _matches_any(_compile(patterns), n):
-        return None
-    for rx, label in _AI_LABELS:
-        if re.search(rx, n, re.IGNORECASE):
-            return label or n
-    return n
+def _compile(patterns: Iterable[str]) -> tuple[re.Pattern[str], ...]:
+    return tuple(re.compile(p, re.IGNORECASE) for p in patterns)
+
+
+def _matches_any(patterns: tuple[re.Pattern[str], ...], *values: str | None) -> bool:
+    return any(p.search(v) for p in patterns for v in values if v)
+
+
+@dataclass(frozen=True)
+class Classifier:
+    """Compiled identity rules: who is a bot, who is an AI assistant, who is excluded entirely."""
+
+    bots: tuple[re.Pattern[str], ...]
+    ai: tuple[re.Pattern[str], ...]
+    exclude: tuple[re.Pattern[str], ...]
+
+    @classmethod
+    def from_patterns(cls, bots: Iterable[str], ai: Iterable[str], exclude: Iterable[str]) -> Classifier:
+        return cls(_compile(bots), _compile(ai), _compile(exclude))
+
+    def is_bot(self, *values: str) -> bool:
+        return _matches_any(self.bots, *values)
+
+    def is_excluded(self, *values: str) -> bool:
+        return _matches_any(self.exclude, *values)
+
+    def ai_label(self, name: str, email: str | None = None) -> str | None:
+        """A grouped label ("Claude", "Copilot", …) when this identity is an AI assistant, else None."""
+        n = (name or "").strip()
+        if email and "@" in email:
+            domain = email.rsplit("@", 1)[1].lower()
+            for d, label in AI_DOMAINS.items():
+                if domain == d or domain.endswith("." + d):
+                    return label
+        if not _matches_any(self.ai, n):
+            return None
+        for rx, grouped in _AI_LABEL_RES:
+            if rx.search(n):
+                return grouped or n
+        return n
+
+
+DEFAULT_CLASSIFIER = Classifier.from_patterns(DEFAULT_BOT_PATTERNS, DEFAULT_AI_PATTERNS, [])
 
 
 def fnv1a32(s: str) -> str:
@@ -73,19 +104,7 @@ def fnv1a32(s: str) -> str:
     return f"{h:08x}"
 
 
-def _matches_any(patterns: list[re.Pattern[str]], *values: str) -> bool:
-    return any(p.search(v) for p in patterns for v in values if v)
-
-
-def _compile(patterns: list[str]) -> list[re.Pattern[str]]:
-    return [re.compile(p, re.IGNORECASE) for p in patterns]
-
-
-def is_bot(name: str, email: str, patterns: list[str]) -> bool:
-    return _matches_any(_compile(patterns), name, email)
-
-
-@dataclass
+@dataclass(eq=False)  # identity-hashed: a Person is a node, not a value
 class Person:
     name: str
     emails: set[str] = field(default_factory=set)
@@ -120,11 +139,7 @@ def _display_name(names: Counter[str], email: str) -> str:
 
 
 def resolve_people(
-    commits: list[Commit],
-    aliases: dict[str, list[str]],
-    bot_patterns: list[str],
-    exclude: list[str],
-    ai_patterns: list[str] | None = None,
+    commits: list[Commit], aliases: dict[str, list[str]], rules: Classifier
 ) -> tuple[dict[str, Person], dict[str, Person]]:
     """Return ``(people_by_display_name, lookup)``.
 
@@ -178,16 +193,13 @@ def resolve_people(
             merged.append(p)
     persons = merged + aliased
 
-    excl = _compile(exclude)
-    bots = _compile(bot_patterns)
-    ai = DEFAULT_AI_PATTERNS if ai_patterns is None else ai_patterns
     people: dict[str, Person] = {}
     lookup: dict[str, Person] = {}
     for p in persons:
-        if excl and _matches_any(excl, *p.names, *p.emails):
+        if rules.is_excluded(*p.names, *p.emails):
             continue
-        is_ai = any(ai_label(n, ai, e) for n in p.names for e in (p.emails or {None}))
-        p.is_bot = is_ai or _matches_any(bots, *p.names, *p.emails)
+        emails = p.emails or {""}  # an alias-only person may have no email yet
+        p.is_bot = rules.is_bot(*p.names, *p.emails) or any(rules.ai_label(n, e) for n in p.names for e in emails)
         people[p.name] = p
         for k in p.keys():
             lookup[k] = p

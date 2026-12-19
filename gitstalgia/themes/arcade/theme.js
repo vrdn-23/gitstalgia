@@ -58,9 +58,8 @@ window.gitstalgiaTheme = (() => {
   }
 
   function shareCanvas(p, ctx) {
-    const { fmt, archetypeOf, shareStats, wrapText, cssVar, strip } = ctx;
-    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const x = c.getContext("2d"), mono = cssVar("--mono", "Menlo, monospace");
+    const { fmt, archetypeOf, shareStats, wrapText, cssVar, strip, newCanvas } = ctx;
+    const { c, x, W, H } = newCanvas(), mono = cssVar("--mono", "Menlo, monospace");
     const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0a0a1a"); g.addColorStop(1, "#1a0b3b");
     x.fillStyle = g; x.fillRect(0, 0, W, H);
     for (let y = 0; y < H; y += 6) { x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(0, y, W, 2); }

@@ -1,0 +1,9 @@
+{
+  "name": "gitstalgia-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Browser-side checks for generated pages: smoke.mjs drives a page, screenshot.mjs captures every slide.",
+  "dependencies": {
+    "playwright": "1.52.0"
+  }
+}

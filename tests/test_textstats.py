@@ -2,7 +2,6 @@ from gitstalgia.langs import language_of, top_dir
 from gitstalgia.textstats import (
     classify_type,
     extract_trailers,
-    has_emoji,
     pr_number,
     top_words,
     trailer_identity,
@@ -62,11 +61,8 @@ def test_extract_trailers_pytorch_and_vllm():
     assert t["co-authored-by"] == ["Bo Li <bo@x.com>"]
     assert t["signed-off-by"] == ["Nick Hill <nickhill123@gmail.com>"]
     assert "summary" not in t
-
-
-def test_extract_trailers_case_insensitive_and_absent():
-    t = extract_trailers("Co-Authored-By: A <a@x.com>\nco-authored-by: B <b@x.com>")
-    assert t["co-authored-by"] == ["A <a@x.com>", "B <b@x.com>"]
+    # keys are case-insensitive; a body without trailers gives nothing
+    assert extract_trailers("Co-Authored-By: A <a@x.com>\nco-authored-by: B <b@x.com>")["co-authored-by"] == ["A <a@x.com>", "B <b@x.com>"]
     assert extract_trailers("") == {}
 
 
@@ -89,11 +85,6 @@ def test_top_words_strips_tags_numbers_and_stopwords():
     assert "the" not in words and "for" not in words and "when" not in words
     assert "bugfix" not in words and "12" not in words and "2.0" not in words
     assert "fix" in words and "add" in words and "update" in words
-
-
-def test_has_emoji():
-    assert has_emoji("🎉 release")
-    assert not has_emoji("plain text (#12)")
 
 
 def test_language_of_and_top_dir():

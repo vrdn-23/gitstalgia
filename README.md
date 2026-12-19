@@ -22,11 +22,11 @@ Left to right: the Broadsheet masthead, the headline in the default theme, the T
 
 Everything comes from `git log`. No GitHub API, no network, no accounts, no AI. The output never contains source code: only counts, dates, author names, commit subjects (optional) and directory names (optional).
 
-Live examples, generated from public repos: [vLLM](https://github.com/vrdn-23/gitstalgia/blob/main/examples/vllm-2026.html) · [PyTorch](https://github.com/vrdn-23/gitstalgia/blob/main/examples/pytorch-2026.html) · [text-embeddings-inference](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026.html), plus text-embeddings-inference in every theme: [One Piece](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-one-piece.html) · [Terminal](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-terminal.html) · [Broadsheet](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-broadsheet.html) · [Arcade](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-arcade.html) · [Mission Control](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-mission-control.html) · [Case File](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-casefile.html) · [Tarot](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-tarot.html) · [Retro OS](https://github.com/vrdn-23/gitstalgia/blob/main/examples/text-embeddings-inference-2026-retro-os.html) (download and open locally; GitHub does not render HTML).
+Example pages, generated from public repos and attached to [every release](https://github.com/vrdn-23/gitstalgia/releases/latest): [vLLM](https://github.com/vrdn-23/gitstalgia/releases/latest/download/vllm-2026.html) · [PyTorch](https://github.com/vrdn-23/gitstalgia/releases/latest/download/pytorch-2026.html) · [text-embeddings-inference](https://github.com/vrdn-23/gitstalgia/releases/latest/download/text-embeddings-inference-2026.html), plus text-embeddings-inference in every theme: [One Piece](https://github.com/vrdn-23/gitstalgia/releases/latest/download/text-embeddings-inference-2026-one-piece.html) · [Terminal](https://github.com/vrdn-23/gitstalgia/releases/latest/download/text-embeddings-inference-2026-terminal.html) · [Broadsheet](https://github.com/vrdn-23/gitstalgia/releases/latest/download/text-embeddings-inference-2026-broadsheet.html) · [Arcade](https://github.com/vrdn-23/gitstalgia/releases/latest/download/text-embeddings-inference-2026-arcade.html) · [Mission Control](https://github.com/vrdn-23/gitstalgia/releases/latest/download/text-embeddings-inference-2026-mission-control.html) · [Case File](https://github.com/vrdn-23/gitstalgia/releases/latest/download/text-embeddings-inference-2026-casefile.html) · [Tarot](https://github.com/vrdn-23/gitstalgia/releases/latest/download/text-embeddings-inference-2026-tarot.html) · [Retro OS](https://github.com/vrdn-23/gitstalgia/releases/latest/download/text-embeddings-inference-2026-retro-os.html). Each link downloads the file; open it locally. `scripts/examples.sh <dir>` builds the same set.
 
 ## Run it
 
-You need `git` and [uv](https://docs.astral.sh/uv/) (or any Python 3.11+). Nothing else is installed at runtime; the package has zero dependencies.
+You need `git` (2.24 or newer) and [uv](https://docs.astral.sh/uv/) (or any Python 3.11+). Nothing else is installed at runtime; the package has zero dependencies.
 
 **One-off, nothing installed** (uv fetches the [PyPI package](https://pypi.org/project/gitstalgia/) into a cache and runs it):
 
@@ -55,7 +55,7 @@ uv run gitstalgia ~/src/my-repo --name "My Repo"
 
 Straight from GitHub without cloning: `uvx --from git+https://github.com/vrdn-23/gitstalgia gitstalgia ~/src/my-repo`.
 
-Pick a look with `--theme` (or `theme = "…"` in `gitstalgia.toml`). Nine themes ship; see [Themes](#themes).
+Pick a look with `--theme` (or `theme = "…"` in `gitstalgia.toml`); see [Themes](#themes).
 
 In the page: tap or click to advance (left third goes back), swipe on a phone, `←` `→` or space on a keyboard. "Find my chapter" opens a name picker: type a name or email, pick yourself, and your chapter plays, ending in a share card you can copy as text or download as a 1080×1350 PNG. Deep links work: `my-repo-2026.html#me=Jane%20Doe` opens straight into Jane's chapter; `#repo` skips the cover.
 
@@ -65,19 +65,19 @@ Useful flags:
 gitstalgia PATH [--year 2025 | --since 2026-04-01 --until 2026-09-30] [--theme one-piece]
                 [--name "Display name"] [--out file.html] [--branch main]
                 [--config gitstalgia.toml] [--json model.json] [--no-compress] [--quiet]
-gitstalgia --list-themes                                              # the nine looks
+gitstalgia --list-themes                                              # every look that ships
 gitstalgia --from-json model.json --theme tarot --out file.html       # re-skin a saved model without touching git
 ```
 
 `--year` reviews a calendar year (default: the current one). `--since`/`--until` review any range of up to 366 days, inclusive, in each author's local time: a fiscal year, a quarter, "the last 12 months". `--since` alone runs to today; `--until` alone means the year ending on that day. The story adapts: month charts show only the months in range, the heatmap spans the range, and copy says "1 Apr – 30 Sep 2026" instead of "2026".
 
-Exit code 1 means not a git repository (or git failed), 2 means no commits in that year.
+Exit code 1 means not a git repository (or git failed), 2 means no commits in the period, 3 means a bad flag, config file, theme or JSON model. `out` in a config file must be a relative path (the file may come from the repository being analysed); `--out` may point anywhere. Unknown keys in the config file are errors, so a typo cannot silently disable a privacy setting.
 
 ## How it runs, and why your code stays put
 
 Gitstalgia is deterministic and entirely local. The same repository state always produces the same file (only the "generated on" date changes).
 
-**What it reads.** Four git commands, run as subprocesses: `git log --numstat` for the year's commits, `git log` once more for each author's first-ever commit date, `git for-each-ref` for tags, and `git rev-parse` to detect a shallow clone. `--numstat` returns per-file *line counts* (`12 3 src/app.py`), never the lines themselves. File contents and diffs are never read, so your source code is never loaded into memory, let alone written anywhere.
+**What it reads.** Five git commands, run as subprocesses: `git log --numstat` for the period's commits, `git log --merges` for the merge count, `git log` once more for each author's first-ever commit date, `git for-each-ref` for tags, and `git rev-parse` to detect a shallow clone. `--numstat` returns per-file *line counts* (`12 3 src/app.py`), never the lines themselves. File contents and diffs are never read, so your source code is never loaded into memory, let alone written anywhere.
 
 **What it does not do.** There is no network code in the package: no HTTP client, no API calls, no language model, no telemetry, no fonts or scripts fetched from a CDN. You can verify this yourself: `grep -rn "urllib\|http\|socket" gitstalgia/` returns nothing. The test suite asserts the output contains no `<script src`, no external stylesheets and no `fetch(`.
 
@@ -91,7 +91,6 @@ Gitstalgia is deterministic and entirely local. The same repository state always
 | top-level directory names | yes | `paths = "none"` |
 | release tag names | yes | `tag_pattern` |
 | email addresses | **no** — every string is scrubbed; a name that is only an email keeps its local part | `show_emails = true` |
-| file paths | no | `paths = "files"` |
 | source code, diffs, file contents | never | — |
 
 The name picker can still match a typed email: the page stores a 32-bit FNV-1a hash of each address, computed in Python and matched in JavaScript. A hash that short confirms a guess but cannot be reversed.
@@ -118,7 +117,7 @@ A theme changes three things at once: the **skin** (palette, type, textures), th
 
 The share image follows the theme too: a wanted poster, a terminal screen, a tarot card, a mission patch, a dialog box, a hi-score table. The pictures at the top of this page show one slide from each.
 
-Themes are directories under `gitstalgia/themes/`: a `theme.toml` (metadata and vocabulary), a `theme.css` (skin) and an optional `theme.js` (hooks for charts, decorations and the share painter). The vocabulary is templated (`{commits}`, `{fixes|fire|fires}`) from numbers the model already carries, so adding a theme is writing copy and CSS, not statistics code; a test checks every theme's placeholders against the contract in `gitstalgia/themes/__init__.py`.
+Themes are directories under `gitstalgia/themes/`: a `theme.toml` (metadata and vocabulary), a `theme.css` (skin) and an optional `theme.js` (hooks for charts, decorations and the share painter). The default theme's `theme.toml` holds the default copy; other themes override the lines they re-voice, templated (`{commits}`, `{fixes|fire|fires}`) from numbers the model already carries. Adding a theme is writing copy and CSS, not statistics code; a test checks every theme's placeholders against the contract in `gitstalgia/themes/__init__.py`. [docs/THEMES.md](docs/THEMES.md) documents the files, the vocabulary placeholders, the JavaScript hooks and the page context they receive.
 
 ## What's in the story
 
@@ -160,7 +159,7 @@ tag_pattern = '^v?\d+(\.\d+)+'   # which tags count as releases
 [privacy]
 show_emails = false              # emails are never embedded unless true
 show_messages = true             # commit subjects on a few slides
-paths = "dirs"                   # none | dirs | files
+paths = "dirs"                   # none | dirs
 
 [authors]
 bots = ['\[bot\]', '\bbot\b', 'mergebot', 'dependabot', 'renovate', 'github-actions']   # regex on name or email
@@ -186,17 +185,18 @@ Most of the time is `git log --numstat` itself. The model is gzip-compressed ins
 ## Development
 
 ```bash
-uv sync --extra dev                  # creates .venv from uv.lock
-uv run pytest                        # 130+ tests; each builds a real git repo in a temp dir
+uv sync                              # creates .venv from uv.lock, dev tools included
+uv run pytest                        # the git tests build real repositories in temp dirs
 uv run ruff check gitstalgia tests
-git config core.hooksPath .githooks  # once per clone: run lint + tests before every commit
+uv run mypy gitstalgia
+git config core.hooksPath .githooks  # once per clone: lint, type-check and test before every commit
 ```
 
-CI runs the same two commands on Ubuntu with Python 3.13, then renders this repository in every theme and runs the browser smoke test on each page.
+CI runs the same three checks on Ubuntu with Python 3.13, then renders this repository in every theme and runs the browser smoke test on each page.
 
 Releases are cut by [release-please](https://github.com/googleapis/release-please): write [conventional commits](https://www.conventionalcommits.org/) (`feat:` bumps the minor version, `fix:` the patch, `feat!:` a breaking change), and a "chore(main): release X.Y.Z" pull request stays open on `main` with the changelog and the version bump in `pyproject.toml` (and `uv.lock`). Merging it tags `vX.Y.Z`, creates the GitHub release, and the release workflow tests, builds and publishes that tag to PyPI through trusted publishing. Nothing is bumped by hand.
 
-Two Playwright scripts (`npm i playwright && npx playwright install chromium`, run from a folder where `playwright` resolves) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives generated pages with real clicks and typing (buttons, picker, engine-specific navigation, both decks, share card and PNG, keyboard, malformed hashes), reading button labels from each page's own vocabulary so every theme is held to the same contract.
+Two Playwright scripts (`npm install --prefix scripts && npx --prefix scripts playwright install chromium`) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives generated pages with real clicks and typing (buttons, picker, engine-specific navigation, both decks, share card and PNG, keyboard, malformed hashes), reading button labels from each page's own vocabulary so every theme is held to the same contract.
 
 Contributions welcome. Good first ideas: a new theme (copy a directory under `gitstalgia/themes/`), more archetypes, multi-repo roll-ups, fetching commit history without blobs so "New faces" works on shallow clones.
 

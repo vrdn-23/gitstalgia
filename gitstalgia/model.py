@@ -51,14 +51,13 @@ def build_model(
     history_complete: bool,
 ) -> dict:
     repo = repo_stats(
-        cfg.year, commits, people, lookup,
+        commits, people, lookup, start=cfg.since, end=cfg.until,
         merges=merges, tags=tags, first_seen=first_seen,
-        history_complete=history_complete, paths_mode=cfg.paths, ai_patterns=cfg.ai, bot_patterns=cfg.bots,
-        start=cfg.start, end=cfg.end,
+        history_complete=history_complete, paths_mode=cfg.paths, rules=cfg.rules,
     )
 
-    index = build_index(commits, lookup, cfg.ai, cfg.bots)
-    humans = [p for p in people.values() if not p.is_bot and id(p) in index and index[id(p)].commits]
+    index = build_index(commits, lookup, cfg.rules)
+    humans = [p for p in people.values() if not p.is_bot and p in index and index[p].commits]
     entries = [person_stats(p, index, repo, first_seen, history_complete) for p in humans]
     entries.sort(key=lambda e: (-e["commits"], e["name"].lower()))
     rank_people(entries)
@@ -70,8 +69,6 @@ def build_model(
 
     if not cfg.show_messages:
         repo["busiest_day"] = _strip_subject(repo.get("busiest_day"))
-        if repo.get("sizes"):
-            repo["sizes"]["biggest"] = _strip_subject(repo["sizes"].get("biggest"))
         repo.pop("words", None)
         for e in entries:
             for key in ("first_commit", "last_commit", "biggest_commit"):
@@ -86,7 +83,7 @@ def build_model(
         "meta": {
             "name": cfg.name or Path(repo_path).resolve().name,
             "year": cfg.year,
-            "range": {"start": cfg.start.isoformat(), "end": cfg.end.isoformat()},
+            "range": {"start": cfg.since.isoformat(), "end": cfg.until.isoformat()},
             "period": cfg.period_label,
             "full_year": cfg.full_year,
             "generated_at": date.today().isoformat(),

@@ -1,7 +1,6 @@
 /* Mission Control hooks: a launch countdown on the cover, a live mission clock, GO flags on the poll board,
    a circular mission patch as the share card and its PNG. */
 window.gitstalgiaTheme = (() => {
-  const initials = name => name.trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
   const pad2 = n => String(n).padStart(2, "0");
 
   function missionClock(ctx) {
@@ -34,21 +33,18 @@ window.gitstalgiaTheme = (() => {
     if (["headline", "number", "footprint", "glance"].includes(slide.id)) node.append(ctx.el("div", { class: "ticks", "aria-hidden": "true" }));
   }
 
-  function ringText(svg, text, r, id) {
-    const ns = "http://www.w3.org/2000/svg", S = (t, a) => { const e = document.createElementNS(ns, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
-    const defs = S("defs", {}), path = S("path", { id, d: `M 50 ${50 + r} A ${r} ${r} 0 1 1 50.01 ${50 + r}`, fill: "none" });
-    defs.append(path); svg.append(defs);
-    const t = S("text", { class: "ring", "font-size": "6.2", "letter-spacing": "1.1" }), tp = S("textPath", { href: "#" + id, startOffset: "50%", "text-anchor": "middle" });
-    tp.textContent = text; t.append(tp); svg.append(t);
+  function ringText(S, svg, text, r, id) {
+    svg.append(S("defs", {}, S("path", { id, d: `M 50 ${50 + r} A ${r} ${r} 0 1 1 50.01 ${50 + r}`, fill: "none" })));
+    svg.append(S("text", { class: "ring", "font-size": "6.2", "letter-spacing": "1.1" },
+      S("textPath", { href: "#" + id, startOffset: "50%", "text-anchor": "middle" }, text)));
   }
   function shareCard(p, ctx) {
-    const { el, Vt, archetypeOf, personaOf, shareStats } = ctx, arch = archetypeOf(p);
-    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("class", "mpatch");
-    const S = (t, a) => { const e = document.createElementNS(ns, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
+    const { el, svg: S, Vt, archetypeOf, personaOf, shareStats, initials } = ctx, arch = archetypeOf(p);
+    const svg = S("svg", { viewBox: "0 0 100 100", class: "mpatch" });
     svg.append(S("circle", { cx: 50, cy: 50, r: 48, class: "outer" }), S("circle", { cx: 50, cy: 50, r: 40, class: "inner" }));
     for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; svg.append(S("line", { x1: 50 + Math.cos(a) * 41, y1: 50 + Math.sin(a) * 41, x2: 50 + Math.cos(a) * 43, y2: 50 + Math.sin(a) * 43, class: "tick" })); }
-    ringText(svg, `${ctx.NAME.toUpperCase()} · MISSION ${ctx.PERIOD} · `, 44, "ring-" + Math.random().toString(36).slice(2, 7));
-    const big = S("text", { x: 50, y: 56, "text-anchor": "middle", class: "init" }); big.textContent = initials(p.name); svg.append(big);
+    ringText(S, svg, `${ctx.NAME.toUpperCase()} · MISSION ${ctx.PERIOD} · `, 44, "ring-" + Math.random().toString(36).slice(2, 7));
+    svg.append(S("text", { x: 50, y: 56, "text-anchor": "middle", class: "init" }, initials(p.name)));
     return el("div", { class: "share patch", id: "sharecard" },
       svg,
       el("div", { class: "arch" }, arch.title),
@@ -59,12 +55,11 @@ window.gitstalgiaTheme = (() => {
   }
 
   function shareCanvas(p, ctx) {
-    const { archetypeOf, shareStats, wrapText, cssVar, strip } = ctx;
-    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const x = c.getContext("2d"), mono = cssVar("--mono", "Menlo, monospace"), sans = cssVar("--font", "Helvetica, Arial, sans-serif"), amber = "#ffb347", fg = "#e8f1ff";
+    const { archetypeOf, shareStats, wrapText, cssVar, strip, initials, newCanvas, noise } = ctx;
+    const { c, x, W, H } = newCanvas();
+    const mono = cssVar("--mono", "Menlo, monospace"), sans = cssVar("--font", "Helvetica, Arial, sans-serif"), amber = "#ffb347", fg = "#e8f1ff";
     x.fillStyle = "#070e1a"; x.fillRect(0, 0, W, H);
-    let seed = 11; x.fillStyle = "rgba(232,241,255,.5)";
-    for (let i = 0; i < 160; i++) { seed = (seed * 16807) % 2147483647; const px = seed % W; seed = (seed * 16807) % 2147483647; const py = seed % H; x.fillRect(px, py, 2, 2); }
+    noise(x, W, H, 160, 11, "rgba(232,241,255,.5)");
     // grid
     x.strokeStyle = "rgba(232,241,255,.06)"; x.lineWidth = 1;
     for (let gx = 0; gx < W; gx += 48) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }

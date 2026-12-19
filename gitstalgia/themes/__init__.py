@@ -1,20 +1,24 @@
 """Themes: a skin (CSS), a voice (vocabulary) and a stage (layout engine + JS hooks).
 
 Each theme is a directory ``gitstalgia/themes/<slug>/`` holding ``theme.toml``
-(metadata and vocabulary), ``theme.css`` and an optional ``theme.js``. The
-vocabulary overrides copy keys defined in ``template/app.js`` (``BASE``);
-``VOCAB_VARS`` is the contract listing which placeholders each key may use.
+(metadata, vocabulary, archetype and persona copy), ``theme.css`` and an optional
+``theme.js``. The default theme (``wrapped``) defines every vocabulary key; other themes
+override the ones they re-voice. ``VOCAB_VARS`` is the contract listing which
+placeholders each key may use. Layout engines are the files in ``template/engines/``.
 """
 from __future__ import annotations
 
 import tomllib
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 THEMES_DIR = Path(__file__).parent
 TEMPLATE_DIR = THEMES_DIR.parent / "template"
 DEFAULT_THEME = "wrapped"
-ENGINES = ("stories", "scroll", "terminal", "windows")
+DEFAULT_VOCAB_TOML = THEMES_DIR / DEFAULT_THEME / "theme.toml"
+ENGINES_DIR = TEMPLATE_DIR / "engines"
+ENGINES = tuple(sorted(p.stem for p in ENGINES_DIR.glob("*.js")))
 PROGRESS_STYLES = ("segments", "route", "dots", "none")
 
 # Placeholders every vocabulary string may use.
@@ -29,7 +33,7 @@ HTML_VARS = frozenset(
     {"brand", "dirs", "link", "mix", "names", "others", "quiet", "ranknote", "second", "sleep", "subject", "top", "tz"}
 )
 
-_S = frozenset  # noqa: E731 - terse table below
+_S = frozenset  # terse table below
 VOCAB_VARS: dict[str, frozenset[str]] = {
     # cover
     "cover.eyebrow": _S(), "cover.lede": _S(), "cover.play": _S(), "cover.find": _S(),
@@ -113,16 +117,19 @@ class Theme:
     palettes: list[str] = field(default_factory=list)
     fixed: dict[str, str] = field(default_factory=dict)
     progress: str = "segments"
-    vocab: dict = field(default_factory=dict)
+    vocab: dict[str, str] = field(default_factory=dict)
+    archetypes: dict[str, dict[str, str]] = field(default_factory=dict)  # id → {title, blurb}
+    personas: dict[str, dict[str, str]] = field(default_factory=dict)
     css: str = ""
     js: str = ""
-    template_dir: Path = TEMPLATE_DIR
+    engine_js: str = ""
 
     def client_config(self) -> dict:
         """What the page's JavaScript needs to know about the theme."""
         return {
             "name": self.name, "title": self.title, "engine": self.engine, "palettes": self.palettes,
             "fixed": self.fixed, "progress": self.progress, "vocab": self.vocab,
+            "archetypes": self.archetypes, "personas": self.personas,
         }
 
 
@@ -131,13 +138,23 @@ def available_themes() -> list[str]:
     return sorted(names, key=lambda n: (n != DEFAULT_THEME, n))
 
 
+def _read_toml(path: Path) -> dict:
+    with path.open("rb") as fh:
+        return tomllib.load(fh)
+
+
+@cache
+def default_vocab() -> dict[str, str]:
+    """The default voice: every flat vocabulary key, from the wrapped theme."""
+    return dict(_read_toml(DEFAULT_VOCAB_TOML).get("vocab", {}))
+
+
 def load_theme(name: str = DEFAULT_THEME) -> Theme:
     # exact directory names only: no paths, no case games
     if not isinstance(name, str) or name not in available_themes():
         raise ThemeNotFound(str(name), available_themes())
     folder = THEMES_DIR / name
-    with (folder / "theme.toml").open("rb") as fh:
-        data = tomllib.load(fh)
+    data = _read_toml(folder / "theme.toml")
     meta = data.get("theme", {})
     engine = meta.get("engine", "stories")
     if engine not in ENGINES:
@@ -145,6 +162,10 @@ def load_theme(name: str = DEFAULT_THEME) -> Theme:
     progress = meta.get("progress", "segments")
     if progress not in PROGRESS_STYLES:
         raise ValueError(f"theme {name}: progress must be one of {', '.join(PROGRESS_STYLES)}; got {progress!r}")
+    vocab = dict(data.get("vocab", {}))
+    for key in vocab:
+        if key not in VOCAB_VARS:
+            raise ValueError(f"theme {name}: unknown vocab key {key!r}")
     css_path, js_path = folder / "theme.css", folder / "theme.js"
     return Theme(
         name=name,
@@ -154,9 +175,12 @@ def load_theme(name: str = DEFAULT_THEME) -> Theme:
         palettes=list(meta.get("palettes", ["noir"])),
         fixed=dict(meta.get("fixed", {})),
         progress=progress,
-        vocab=dict(data.get("vocab", {})),
+        vocab={**default_vocab(), **vocab},
+        archetypes=dict(data.get("archetypes", {})),
+        personas=dict(data.get("personas", {})),
         css=css_path.read_text(encoding="utf-8") if css_path.is_file() else "",
         js=js_path.read_text(encoding="utf-8") if js_path.is_file() else "",
+        engine_js=(ENGINES_DIR / f"{engine}.js").read_text(encoding="utf-8"),
     )
 
 

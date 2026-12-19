@@ -8,13 +8,11 @@ from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 
 from gitstalgia.gitlog import Commit
-from gitstalgia.identity import DEFAULT_AI_PATTERNS, DEFAULT_BOT_PATTERNS, Person, ai_label, is_bot
+from gitstalgia.identity import Classifier, Person
 from gitstalgia.langs import language_of, top_dir
 from gitstalgia.textstats import (
     TYPES,
     classify_type,
-    extract_trailers,
-    has_emoji,
     pr_number,
     top_words,
     trailer_identity,
@@ -25,17 +23,6 @@ NIGHT_HOURS = {22, 23, 0, 1, 2, 3, 4}  # same window as the Night Owl persona
 # Commits touching more than this are vendored dumps or mass reformatting, not "the biggest commit".
 BIGGEST_MAX_FILES = 1000
 BIGGEST_MAX_LINES = 200_000
-
-
-_TRAILERS: dict[str, dict[str, list[str]]] = {}
-
-
-def trailers_of(c: Commit) -> dict[str, list[str]]:
-    """Parsed trailers, memoised per commit (repo and personal passes both need them)."""
-    t = _TRAILERS.get(c.sha)
-    if t is None:
-        t = _TRAILERS[c.sha] = extract_trailers(c.body)
-    return t
 
 
 def months_in_range(start: date, end: date) -> list[int]:
@@ -109,13 +96,13 @@ def resolve_trailer_name(value: str, lookup: dict[str, Person]) -> str:
     return name
 
 
-def is_bot_name(name: str, lookup: dict[str, Person], bot_patterns: list[str] | None = None) -> bool:
+def is_bot_name(name: str, lookup: dict[str, Person], rules: Classifier) -> bool:
     """A trailer name is a bot if it resolves to a bot person, or (when it is
     not an author at all) if it matches the bot patterns itself."""
     p = lookup.get(name.lower())
     if p is not None:
         return p.is_bot
-    return is_bot(name, "", DEFAULT_BOT_PATTERNS if bot_patterns is None else bot_patterns)
+    return rules.is_bot(name)
 
 
 def offset_label(d: datetime) -> str:
@@ -161,14 +148,6 @@ def directory_shares(commits: list[Commit], n: int) -> list[dict]:
     return [{"name": k, "share": round(v / total, 3)} for k, v in ranked[:n]]
 
 
-def hot_files(commits: Iterable[Commit], n: int) -> list[dict]:
-    touches: Counter[str] = Counter()
-    for c in commits:
-        for p in {f.path for f in c.files}:
-            touches[p] += 1
-    return [{"path": p, "commits": k} for p, k in touches.most_common(n)]
-
-
 def type_counts(commits: Iterable[Commit]) -> dict[str, int]:
     counts = {t: 0 for t in TYPES}
     for c in commits:
@@ -181,18 +160,12 @@ def biggest_commit(commits: Iterable[Commit]) -> Commit | None:
     return max(candidates, key=lambda c: c.lines, default=None)
 
 
-def size_stats(commits: list[Commit]) -> dict:
-    sizes = [c.lines for c in commits]
-    median = int(statistics.median(sizes)) if sizes else 0
-    big = biggest_commit(commits)
-    out = {"median_lines": median, "one_liners": sum(1 for s in sizes if s == 1), "biggest": None}
-    if big is not None:
-        out["biggest"] = {"lines": big.lines, "subject": big.subject, "author": big.name, "date": day_key(big)}
-    return out
+def median_lines(commits: list[Commit]) -> int:
+    return int(statistics.median([c.lines for c in commits])) if commits else 0
 
 
 def coauthor_pairs(
-    commits: Iterable[Commit], lookup: dict[str, Person], n: int, ai_patterns: list[str], bot_patterns: list[str]
+    commits: Iterable[Commit], lookup: dict[str, Person], n: int, rules: Classifier
 ) -> tuple[list[dict], dict]:
     """Human co-author pairs, plus the AI-assistant summary gathered on the same pass."""
     pairs: Counter[tuple[str, str]] = Counter()
@@ -205,16 +178,17 @@ def coauthor_pairs(
         if author is None:
             continue
         had_ai = False
-        for value in trailers_of(c).get("co-authored-by", []):
+        for value in c.trailers.get("co-authored-by", []):
             other = resolve_trailer_name(value, lookup)
-            label = ai_label(other, ai_patterns, trailer_identity(value)[1])
+            label = rules.ai_label(other, trailer_identity(value)[1])
             if label:
                 had_ai = True
                 ai_by_label[label] += 1
                 continue
-            if other == author.name or is_bot_name(other, lookup, bot_patterns):
+            if other == author.name or is_bot_name(other, lookup, rules):
                 continue
-            pairs[tuple(sorted((author.name, other)))] += 1
+            a, b = sorted((author.name, other))
+            pairs[a, b] += 1
         if had_ai:
             ai_commits += 1
     ai = {
@@ -225,15 +199,13 @@ def coauthor_pairs(
     return [{"names": list(k), "commits": v} for k, v in pairs.most_common(n)], ai
 
 
-def review_counts(
-    commits: Iterable[Commit], lookup: dict[str, Person], bot_patterns: list[str] | None = None
-) -> Counter[str]:
+def review_counts(commits: Iterable[Commit], lookup: dict[str, Person], rules: Classifier) -> Counter[str]:
     reviews: Counter[str] = Counter()
     for c in commits:
-        t = trailers_of(c)
+        t = c.trailers
         for value in t.get("reviewed-by", []) + t.get("approved-by", []):
             name = resolve_trailer_name(value, lookup)
-            if not is_bot_name(name, lookup, bot_patterns):
+            if not is_bot_name(name, lookup, rules):
                 reviews[name] += 1
     return reviews
 
@@ -244,25 +216,19 @@ def first_seen_for(person: Person, first_seen: dict[str, datetime]) -> datetime 
 
 
 def repo_stats(
-    year: int,
     commits: list[Commit],
     people: dict[str, Person],
     lookup: dict[str, Person],
     *,
+    start: date,
+    end: date,
     merges: int,
     tags: list[tuple[str, datetime]],
     first_seen: dict[str, datetime],
     history_complete: bool,
     paths_mode: str,
-    ai_patterns: list[str] | None = None,
-    bot_patterns: list[str] | None = None,
-    start: date | None = None,
-    end: date | None = None,
+    rules: Classifier,
 ) -> dict:
-    start = start or date(year, 1, 1)
-    end = end or date(year, 12, 31)
-    ai_patterns = DEFAULT_AI_PATTERNS if ai_patterns is None else ai_patterns
-    bot_patterns = DEFAULT_BOT_PATTERNS if bot_patterns is None else bot_patterns
     humans: list[Commit] = []
     bot_commits = 0
     per_person: Counter[str] = Counter()
@@ -293,8 +259,8 @@ def repo_stats(
     if span_hours == int(span_hours):
         span_hours = int(span_hours)
 
-    reviews = review_counts(humans, lookup, bot_patterns)
-    pairs, ai_assist = coauthor_pairs(humans, lookup, 3, ai_patterns, bot_patterns)
+    reviews = review_counts(humans, lookup, rules)
+    pairs, ai_assist = coauthor_pairs(humans, lookup, 3, rules)
     paths: set[str] = set()
     for c in humans:
         paths.update(f.path for f in c.files)
@@ -340,16 +306,13 @@ def repo_stats(
         "types": types,
         "reverts": types["revert"],
         "words": [list(w) for w in top_words((c.subject for c in humans), 30)],
-        "emoji_commits": sum(1 for c in humans if has_emoji(c.subject)),
-        "sizes": size_stats(humans),
+        "sizes": {"median_lines": median_lines(humans)},
         "languages": language_shares(humans, 8),
     }
     out["lines"]["net"] = out["lines"]["added"] - out["lines"]["removed"]
 
     if paths_mode != "none":
         out["directories"] = directory_shares(humans, 8)
-    if paths_mode == "files":
-        out["hot_files"] = hot_files(humans, 5)
 
     if history_complete:
         newcomers = []

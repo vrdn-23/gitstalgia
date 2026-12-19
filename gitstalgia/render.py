@@ -56,6 +56,7 @@ def render_html(model: dict, theme: Theme | None = None, compress: bool = True) 
 
     table = {
         "/*__CSS__*/": css, "/*__THEME_CSS__*/": theme.css, "/*__JS__*/": js, "/*__THEME_JS__*/": theme.js,
+        "/*__ENGINE_JS__*/": theme.engine_js,
         "__SKIN__": html.escape(theme.name), "__ENGINE__": html.escape(theme.engine), "__TITLE__": title,
     }
     marker = re.compile("|".join(re.escape(k) for k in table))
