@@ -100,11 +100,13 @@ def test_tags_in_year(tmp_path):
         tmp_path / "r",
         [
             commit("Ana", "ana@x.com", "2025-11-01T10:00:00+00:00", "a", {"a.py": "1\n"}, tags=["v0.9"]),
-            commit("Ana", "ana@x.com", "2026-02-01T10:00:00+00:00", "b", {"a.py": "2\n"}, tags=["v1.0", "v1.0.1"]),
+            commit("Ana", "ana@x.com", "2026-02-01T10:00:00+00:00", "b", {"a.py": "2\n"},
+                   tags=["v1.0", "v1.0.1", "viable/strict/1767306334", "ciflow/trunk/123", "2.3.0rc1", "nightly"]),
         ],
     )
     tags = tags_in_year(repo, 2026)
-    assert [t for t, _ in tags] == ["v1.0", "v1.0.1"]
+    assert sorted(t for t, _ in tags) == ["2.3.0rc1", "v1.0", "v1.0.1"]
+    assert len(tags_in_year(repo, 2026, pattern=".*")) == 6
     assert all(d.year == 2026 for _, d in tags)
 
 

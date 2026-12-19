@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_NO_COMMITS
         say(f"  {len(commits):,} commits in {time.perf_counter() - t0:.1f}s")
         merges = merge_count(repo, cfg.year, cfg.branch)
-        tags = tags_in_year(repo, cfg.year)
+        tags = tags_in_year(repo, cfg.year, cfg.tag_pattern)
         seen = first_seen(repo, cfg.branch)
         history_complete = not is_shallow(repo)
     except NotARepo as e:

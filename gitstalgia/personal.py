@@ -45,7 +45,10 @@ class PersonIndex:
 
 
 def build_index(
-    commits: list[Commit], lookup: dict[str, Person], ai_patterns: list[str] | None = None
+    commits: list[Commit],
+    lookup: dict[str, Person],
+    ai_patterns: list[str] | None = None,
+    bot_patterns: list[str] | None = None,
 ) -> dict[int, PersonIndex]:
     """One pass over all commits → ``{id(person): PersonIndex}``."""
     ai_patterns = DEFAULT_AI_PATTERNS if ai_patterns is None else ai_patterns
@@ -66,7 +69,7 @@ def build_index(
             if ai_label(other, ai_patterns):
                 had_ai = True
                 continue
-            if other == author.name or is_bot_name(other, lookup):
+            if other == author.name or is_bot_name(other, lookup, bot_patterns):
                 continue
             me.coauthors[other] += 1
             op = by_name.get(other)

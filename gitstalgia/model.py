@@ -33,10 +33,10 @@ def build_model(
     repo = repo_stats(
         cfg.year, commits, people, lookup,
         merges=merges, tags=tags, first_seen=first_seen,
-        history_complete=history_complete, paths_mode=cfg.paths, ai_patterns=cfg.ai,
+        history_complete=history_complete, paths_mode=cfg.paths, ai_patterns=cfg.ai, bot_patterns=cfg.bots,
     )
 
-    index = build_index(commits, lookup, cfg.ai)
+    index = build_index(commits, lookup, cfg.ai, cfg.bots)
     humans = [p for p in people.values() if not p.is_bot and id(p) in index]
     entries = [person_stats(p, index, repo, first_seen, history_complete) for p in humans]
     entries.sort(key=lambda e: (-e["commits"], e["name"].lower()))

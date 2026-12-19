@@ -15,16 +15,18 @@ def test_load_config_defaults_and_overrides(tmp_path):
     cfg = load_config(None, {"year": 2026})
     assert cfg.year == 2026 and cfg.branch == "HEAD" and cfg.show_emails is False
     assert cfg.show_messages is True and cfg.paths == "dirs" and cfg.bots == DEFAULT_BOT_PATTERNS
+    assert cfg.tag_pattern == r"^v?\d+(\.\d+)+"
 
     toml = tmp_path / "gitstalgia.toml"
     toml.write_text(
-        '[gitstalgia]\nyear = 2025\nname = "vLLM"\nbranch = "main"\n'
+        '[gitstalgia]\nyear = 2025\nname = "vLLM"\nbranch = "main"\ntag_pattern = "^release-"\n'
         '[privacy]\nshow_emails = true\nshow_messages = false\npaths = "none"\n'
         '[authors]\nbots = ["^robo"]\nexclude = ["ghost@"]\n'
         '[authors.aliases]\n"Jane Doe" = ["jane@old.com", "github:janedoe"]\n'
     )
     cfg = load_config(toml, {"year": None, "name": None, "out": "x.html"})
     assert cfg.year == 2025 and cfg.name == "vLLM" and cfg.branch == "main" and cfg.out == "x.html"
+    assert cfg.tag_pattern == "^release-"
     assert cfg.show_emails is True and cfg.show_messages is False and cfg.paths == "none"
     assert cfg.bots == ["^robo"] and cfg.exclude == ["ghost@"]
     assert cfg.aliases == {"Jane Doe": ["jane@old.com", "github:janedoe"]}

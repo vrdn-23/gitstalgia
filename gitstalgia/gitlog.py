@@ -198,13 +198,20 @@ def first_seen(repo: Path, branch: str = "HEAD") -> dict[str, datetime]:
     return seen
 
 
-def tags_in_year(repo: Path, year: int) -> list[tuple[str, datetime]]:
+RELEASE_TAG_RE = r"^v?\d+(\.\d+)+"  # v1.2, 2.3.0rc1 — not viable/strict/…, ciflow/…, nightly
+
+
+def tags_in_year(repo: Path, year: int, pattern: str = RELEASE_TAG_RE) -> list[tuple[str, datetime]]:
+    """Tags created in ``year`` whose name matches ``pattern`` (release-looking by default)."""
     out = _git(repo, "for-each-ref", f"--format=%(refname:short){FIELD}%(creatordate:iso-strict)", "refs/tags")
+    rx = re.compile(pattern)
     tags: list[tuple[str, datetime]] = []
     for line in out.splitlines():
         if FIELD not in line:
             continue
         name, iso = line.split(FIELD, 1)
+        if not rx.search(name):
+            continue
         try:
             dt = datetime.fromisoformat(iso.strip())
         except ValueError:

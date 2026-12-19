@@ -86,6 +86,15 @@ class Person:
         return {e.lower() for e in self.emails} | {n.lower() for n in self.names} | {h.lower() for h in self.handles}
 
 
+_GH_NOREPLY_RE = re.compile(r"^(?:\d+\+)?([A-Za-z0-9-]+)@users\.noreply\.github\.com$", re.IGNORECASE)
+
+
+def github_handle(email: str) -> str | None:
+    """``12345+handle@users.noreply.github.com`` → ``github:handle``."""
+    m = _GH_NOREPLY_RE.match(email)
+    return f"github:{m.group(1).lower()}" if m else None
+
+
 def _display_name(names: Counter[str], email: str) -> str:
     if not names:
         return email.split("@")[0]
@@ -111,7 +120,11 @@ def resolve_people(
     # One person per email to start with.
     persons: list[Person] = []
     for email, names in names_by_email.items():
-        persons.append(Person(name=_display_name(names, email), emails={email}, names=set(names)))
+        p = Person(name=_display_name(names, email), emails={email}, names=set(names))
+        handle = github_handle(email)
+        if handle:
+            p.handles.add(handle)
+        persons.append(p)
 
     # Same display name (case-insensitive) → same person. People change
     # employers more often than two contributors share a full name.

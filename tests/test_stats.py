@@ -19,7 +19,8 @@ def sample_commits():
         mk("Ana", "ana@x.com", "2026-01-07T23:10:00+01:00", "fix: again (#2)", [FileChange(1, 0, "docs/README.md")]),
         mk("Bo", "bo@x.com", "2026-01-07T02:00:00-08:00", "[Perf] kernels", [FileChange(40, 10, "csrc/k.cu")],
            body="Co-authored-by: Ana <ana@x.com>\nReviewed-by: Cy <cy@x.com>"),
-        mk("Bo", "bo@x.com", "2026-03-14T12:00:00-08:00", "Revert \"kernels\" (#3)", [FileChange(10, 40, "csrc/k.cu")]),
+        mk("Bo", "bo@x.com", "2026-03-14T12:00:00-08:00", "Revert \"kernels\" (#3)", [FileChange(10, 40, "csrc/k.cu")],
+           body="Co-authored-by: mergify[bot] <mergify@users.noreply.github.com>"),
         mk("Cy", "cy@x.com", "2026-06-20T15:00:00+09:00", "docs: guide", [FileChange(30, 0, "docs/guide.md")]),
         mk("Cy", "cy@x.com", "2026-06-21T15:00:00+09:00", "docs: more guide", [FileChange(12, 2, "docs/guide.md")]),
         mk("Cy", "cy@x.com", "2026-12-25T10:00:00+09:00", "chore: holiday bump", [FileChange(1, 1, "pyproject.toml")]),
@@ -59,7 +60,7 @@ def _repo():
              "dep@github.com": datetime.fromisoformat("2026-07-01T04:00:00+00:00")}
     return repo_stats(2026, commits, people, lookup, merges=2,
                       tags=[("v1.0", datetime.fromisoformat("2026-03-01T00:00:00+00:00"))],
-                      first_seen=first, history_complete=True, paths_mode="dirs")
+                      first_seen=first, history_complete=True, paths_mode="dirs", bot_patterns=DEFAULT_BOT_PATTERNS)
 
 
 def test_repo_stats_shares_and_top5():
@@ -74,7 +75,7 @@ def test_repo_stats_shares_and_top5():
     assert r["top_committers"][0] == {"name": "Cy", "commits": 4, "share": round(4 / 9, 3)}
     assert [p["name"] for p in r["top_committers"]] == ["Cy", "Ana", "Bo"]
     assert r["top_reviewers"] == [{"name": "Cy", "reviews": 1}]
-    assert r["top_coauthor_pairs"] == [{"names": ["Ana", "Bo"], "commits": 1}]  # AI co-authors excluded
+    assert r["top_coauthor_pairs"] == [{"names": ["Ana", "Bo"], "commits": 1}]  # AI and bot co-authors excluded
     assert r["ai_assist"] == {"commits": 1, "share": round(1 / 9, 3), "top": [{"name": "Claude", "commits": 1}]}
     assert r["types"]["fix"] == 2 and r["types"]["feat"] == 2 and r["types"]["docs"] == 2
     assert r["types"]["revert"] == 1 and r["reverts"] == 1

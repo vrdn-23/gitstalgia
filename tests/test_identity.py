@@ -75,3 +75,11 @@ def test_ai_label_groups_assistants():
     assert ai_label("vllm-agent", DEFAULT_AI_PATTERNS) == "vllm-agent"
     assert ai_label("Nick Hill", DEFAULT_AI_PATTERNS) is None
     assert ai_label("Claudette Martin", DEFAULT_AI_PATTERNS) is None
+
+
+def test_github_noreply_email_yields_handle():
+    commits = [c("Nikita Shulga", "2453524+malfet@users.noreply.github.com"), c("Jane", "jane@users.noreply.github.com")]
+    people, lookup = resolve_people(commits, aliases={}, bot_patterns=[], exclude=[])
+    assert lookup["github:malfet"] is people["Nikita Shulga"]
+    assert lookup["github:jane"] is people["Jane"]
+    assert "github:malfet" in people["Nikita Shulga"].handles
