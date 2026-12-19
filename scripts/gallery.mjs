@@ -3,26 +3,30 @@
 // Expects <shots-root>/<theme>/<slide>.png from screenshot.mjs; PICKS names the slides per theme.
 import { chromium } from "playwright";
 import { resolve } from "node:path";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 
+// slides by deck and id (indices shift with the data, e.g. a person without a streak slide)
 const PICKS = {
-  wrapped: ["repo-05-clocks", "me-11-share"],
-  "one-piece": ["repo-00-cover", "me-11-share"],
-  terminal: ["repo-05-clocks", "me-11-share"],
-  broadsheet: ["repo-00-cover", "me-11-share"],
-  arcade: ["me-03-glance", "me-11-share"],
-  "mission-control": ["repo-11-shoutouts", "me-11-share"],
-  casefile: ["repo-11-shoutouts", "me-11-share"],
-  tarot: ["me-10-archetype", "me-11-share"],
-  "retro-os": ["repo-05-clocks", "me-11-share"],
+  wrapped: ["repo:clocks", "me:share"],
+  "one-piece": ["repo:cover", "me:share"],
+  terminal: ["repo:clocks", "me:share"],
+  broadsheet: ["repo:cover", "me:share"],
+  arcade: ["me:glance", "me:share"],
+  "mission-control": ["repo:shoutouts", "me:share"],
+  casefile: ["repo:shoutouts", "me:share"],
+  tarot: ["me:archetype", "me:share"],
+  "retro-os": ["repo:clocks", "me:share"],
 };
+const find = (dir, pick) => { const [deck, id] = pick.split(":"); const f = readdirSync(dir).find(n => new RegExp(`^${deck}-\\d+-${id}\\.png$`).test(n)); return f && resolve(dir, f); };
 const [root, outDir, ...themes] = process.argv.slice(2);
 if (!root || !outDir || !themes.length) { console.error("usage: gallery.mjs <shots-root> <out-dir> <theme>..."); process.exit(2); }
 mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 860, height: 932 }, deviceScaleFactor: 1 });
 for (const t of themes) {
-  const imgs = (PICKS[t] || ["repo-00-cover", "me-11-share"]).map(n => resolve(root, t, n + ".png")).filter(existsSync);
+  const dir = resolve(root, t);
+  if (!existsSync(dir)) { console.error(`${t}: missing screenshots`); continue; }
+  const imgs = (PICKS[t] || ["repo:cover", "me:share"]).map(n => find(dir, n)).filter(Boolean);
   if (imgs.length < 2) { console.error(`${t}: missing screenshots`); continue; }
   const html = `<style>body{margin:0;background:#111;display:flex}img{width:430px;height:932px;display:block}</style>${imgs.map(i => `<img src="file://${i}">`).join("")}`;
   const tmp = resolve(outDir, `.${t}.html`); writeFileSync(tmp, html);

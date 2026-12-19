@@ -10,8 +10,8 @@ Point Gitstalgia at any local git repository and get back **one self-contained H
   <img src="docs/screenshots/repo-00-cover.png" width="180" alt="Cover slide">
   <img src="docs/screenshots/repo-05-clocks.png" width="180" alt="Around the clock slide">
   <img src="docs/screenshots/repo-09-ai.png" width="180" alt="AI co-pilots slide">
-  <img src="docs/screenshots/me-04-rhythm.png" width="180" alt="Personal rhythm slide">
-  <img src="docs/screenshots/me-11-share.png" width="180" alt="Share card">
+  <img src="docs/screenshots/me-rhythm.png" width="180" alt="Personal rhythm slide">
+  <img src="docs/screenshots/me-share.png" width="180" alt="Share card">
 </p>
 
 Everything comes from `git log`. No GitHub API, no network, no accounts, no AI. The output never contains source code: only counts, dates, author names, commit subjects (optional) and directory names (optional).
