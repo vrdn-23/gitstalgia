@@ -10,7 +10,7 @@ import re
 import subprocess
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 RECORD = "\x1e"  # start of a commit record
@@ -69,11 +69,17 @@ def ensure_repo(repo: Path) -> None:
     _git(repo, "rev-parse", "--git-dir")
 
 
-def window(year: int) -> tuple[str, str]:
-    """Committer-date window passed to git. Wider than the year: we filter
+def year_range(year: int) -> tuple[date, date]:
+    return date(year, 1, 1), date(year, 12, 31)
+
+
+def window(start: date, end: date) -> tuple[str, str]:
+    """Committer-date window passed to git. Wider than the range: we filter
     precisely on the author's local date afterwards, and squash-merged work
     is often committed weeks after it was authored."""
-    return f"{year - 1}-12-31 00:00 +0000", f"{year + 1}-03-01 00:00 +0000"
+    since = start - timedelta(days=1)
+    until = end + timedelta(days=61)
+    return f"{since.isoformat()} 00:00 +0000", f"{until.isoformat()} 00:00 +0000"
 
 
 def resolve_rename(path: str) -> str:
@@ -158,8 +164,13 @@ def _iter_records(stream) -> Iterator[str]:
 
 def read_commits(repo: Path, year: int, branch: str = "HEAD") -> list[Commit]:
     """All non-merge commits on ``branch`` authored (author-local time) in ``year``, newest first."""
+    return read_commits_between(repo, *year_range(year), branch)
+
+
+def read_commits_between(repo: Path, start: date, end: date, branch: str = "HEAD") -> list[Commit]:
+    """Non-merge commits authored (author-local date) between ``start`` and ``end`` inclusive, newest first."""
     ensure_repo(repo)
-    since, until = window(year)
+    since, until = window(start, end)
     cmd = [
         "git", "-C", str(repo), "log", branch, "--no-merges", "--use-mailmap", "--numstat",
         f"--since={since}", f"--until={until}", f"--format={LOG_FORMAT}",
@@ -169,7 +180,7 @@ def read_commits(repo: Path, year: int, branch: str = "HEAD") -> list[Commit]:
     commits: list[Commit] = []
     for raw in _iter_records(proc.stdout):
         c = _parse_record(raw)
-        if c is not None and c.authored.year == year:
+        if c is not None and start <= c.authored.date() <= end:
             commits.append(c)
     proc.stdout.close()
     err = proc.stderr.read() if proc.stderr else ""
@@ -204,6 +215,10 @@ RELEASE_TAG_RE = r"^v?\d+(\.\d+)+"  # v1.2, 2.3.0rc1 — not viable/strict/…, 
 
 def tags_in_year(repo: Path, year: int, pattern: str = RELEASE_TAG_RE) -> list[tuple[str, datetime]]:
     """Tags created in ``year`` whose name matches ``pattern`` (release-looking by default)."""
+    return tags_between(repo, *year_range(year), pattern)
+
+
+def tags_between(repo: Path, start: date, end: date, pattern: str = RELEASE_TAG_RE) -> list[tuple[str, datetime]]:
     out = _git(repo, "for-each-ref", f"--format=%(refname:short){FIELD}%(creatordate:iso-strict)", "refs/tags")
     rx = re.compile(pattern)
     tags: list[tuple[str, datetime]] = []
@@ -217,7 +232,7 @@ def tags_in_year(repo: Path, year: int, pattern: str = RELEASE_TAG_RE) -> list[t
             dt = datetime.fromisoformat(iso.strip())
         except ValueError:
             continue
-        if dt.year == year:
+        if start <= dt.date() <= end:
             tags.append((name, dt))
     tags.sort(key=lambda t: t[1])
     return tags
@@ -225,12 +240,16 @@ def tags_in_year(repo: Path, year: int, pattern: str = RELEASE_TAG_RE) -> list[t
 
 def merge_count(repo: Path, year: int, branch: str = "HEAD") -> int:
     """Merge commits authored (author-local time) in ``year``."""
-    since, until = window(year)
+    return merge_count_between(repo, *year_range(year), branch)
+
+
+def merge_count_between(repo: Path, start: date, end: date, branch: str = "HEAD") -> int:
+    since, until = window(start, end)
     out = _git(repo, "log", branch, "--merges", f"--since={since}", f"--until={until}", "--format=%aI")
     n = 0
     for line in out.split():
         try:
-            if datetime.fromisoformat(line).year == year:
+            if start <= datetime.fromisoformat(line).date() <= end:
                 n += 1
         except ValueError:
             continue

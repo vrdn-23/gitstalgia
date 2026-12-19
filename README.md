@@ -16,44 +16,49 @@ Everything comes from `git log`. No GitHub API, no network, no accounts, no AI. 
 
 Live examples, generated from public repos: [vLLM](examples/vllm-2026.html) · [PyTorch](examples/pytorch-2026.html) · [text-embeddings-inference](examples/text-embeddings-inference-2026.html) (download and open locally; GitHub does not render HTML).
 
-## Run it in five steps
+## Run it
 
-You need Python 3.11+ and `git`. Nothing else is installed at runtime.
+You need `git` and [uv](https://docs.astral.sh/uv/) (or any Python 3.11+). Nothing else is installed at runtime; the package has zero dependencies.
+
+**One-off, nothing installed** (uv fetches the pinned version into a cache and runs it):
 
 ```bash
-# 1. Get Gitstalgia
-git clone https://github.com/vrdn-23/gitstalgia.git
-cd gitstalgia
-
-# 2. (Optional) a virtualenv, or use pipx: pipx install .
-python3 -m venv .venv && source .venv/bin/activate
-pip install .
-
-# 3. Point it at any repo on your disk
-gitstalgia ~/src/my-repo --name "My Repo"
-#   Reading 2026 commits from /Users/you/src/my-repo (HEAD)…
+uvx --from git+https://github.com/vrdn-23/gitstalgia gitstalgia ~/src/my-repo --name "My Repo"
+#   Reading commits for 2026 from /Users/you/src/my-repo (HEAD)…
 #     1,204 commits in 0.8s
 #     38 people, 2 bots
 #   Wrote my-repo-2026.html (412 KB)
-
-# 4. Open the file
-open my-repo-2026.html          # macOS; or double-click it anywhere
-
-# 5. Share it
-#    Send the HTML file itself (chat, email, a shared drive). Nothing else is needed.
+open my-repo-2026.html          # or double-click it; then send the file to the team
 ```
 
-Without installing: `python -m gitstalgia ~/src/my-repo` from a checkout.
+**As a tool on your PATH:**
+
+```bash
+uv tool install git+https://github.com/vrdn-23/gitstalgia
+gitstalgia ~/src/my-repo --name "My Repo"
+```
+
+**From a checkout** (reproducible via `uv.lock`):
+
+```bash
+git clone https://github.com/vrdn-23/gitstalgia.git && cd gitstalgia
+uv run gitstalgia ~/src/my-repo --name "My Repo"
+```
+
+Plain pip works too: `pip install git+https://github.com/vrdn-23/gitstalgia`, or `python -m gitstalgia ~/src/my-repo` from a checkout.
 
 In the page: tap or click to advance (left third goes back), swipe on a phone, `←` `→` or space on a keyboard. "Find my chapter" opens a name picker: type a name or email, pick yourself, and your chapter plays, ending in a share card you can copy as text or download as a 1080×1350 PNG. Deep links work: `my-repo-2026.html#me=Jane%20Doe` opens straight into Jane's chapter; `#repo` skips the cover.
 
 Useful flags:
 
 ```
-gitstalgia PATH [--year 2025] [--name "Display name"] [--out file.html] [--branch main]
+gitstalgia PATH [--year 2025 | --since 2026-04-01 --until 2026-09-30]
+                [--name "Display name"] [--out file.html] [--branch main]
                 [--config gitstalgia.toml] [--json model.json] [--no-compress] [--quiet]
 gitstalgia --from-json model.json --out file.html     # re-render a saved model without touching git
 ```
+
+`--year` reviews a calendar year (default: the current one). `--since`/`--until` review any range of up to 366 days, inclusive, in each author's local time: a fiscal year, a quarter, "the last 12 months". `--since` alone runs to today; `--until` alone means the year ending on that day. The story adapts: month charts show only the months in range, the heatmap spans the range, and copy says "1 Apr – 30 Sep 2026" instead of "2026".
 
 Exit code 1 means not a git repository (or git failed), 2 means no commits in that year.
 
@@ -114,7 +119,7 @@ Put a `gitstalgia.toml` in the repo (picked up automatically) or pass `--config`
 
 ```toml
 [gitstalgia]
-year = 2026
+year = 2026                      # or a range: since = 2026-04-01, until = 2026-09-30
 name = "vLLM"                    # default: directory name
 branch = "HEAD"
 out = "vllm-2026.html"
@@ -149,14 +154,16 @@ Most of the time is `git log --numstat` itself. The model is gzip-compressed ins
 ## Development
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -e '.[dev]'
-.venv/bin/pytest          # 70+ tests; each builds a real git repo in a temp dir
-.venv/bin/ruff check gitstalgia tests
+uv sync --extra dev          # creates .venv from uv.lock
+uv run pytest                # 75+ tests; each builds a real git repo in a temp dir
+uv run ruff check gitstalgia tests
 ```
+
+CI runs the same two commands on Ubuntu with Python 3.13, plus the browser smoke test below.
 
 Two Playwright scripts (`npm i playwright && npx playwright install chromium`, run from a folder where `playwright` resolves) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives a generated page with real clicks and typing (buttons, picker, taps, rapid taps, share card, keyboard, malformed hashes).
 
-Contributions welcome. Good first ideas: more archetypes, a `--since/--until` range instead of a calendar year, multi-repo roll-ups.
+Contributions welcome. Good first ideas: more archetypes, multi-repo roll-ups, fetching commit history without blobs so "New faces" works on shallow clones.
 
 ## License
 

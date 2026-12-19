@@ -54,6 +54,7 @@ def build_model(
         cfg.year, commits, people, lookup,
         merges=merges, tags=tags, first_seen=first_seen,
         history_complete=history_complete, paths_mode=cfg.paths, ai_patterns=cfg.ai, bot_patterns=cfg.bots,
+        start=cfg.start, end=cfg.end,
     )
 
     index = build_index(commits, lookup, cfg.ai, cfg.bots)
@@ -85,6 +86,9 @@ def build_model(
         "meta": {
             "name": cfg.name or Path(repo_path).resolve().name,
             "year": cfg.year,
+            "range": {"start": cfg.start.isoformat(), "end": cfg.end.isoformat()},
+            "period": cfg.period_label,
+            "full_year": cfg.full_year,
             "generated_at": date.today().isoformat(),
             "history_complete": history_complete,
             "show_messages": cfg.show_messages,

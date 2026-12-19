@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 from conftest import commit, make_repo
@@ -9,7 +9,9 @@ from gitstalgia.gitlog import (
     is_shallow,
     merge_count,
     read_commits,
+    read_commits_between,
     resolve_rename,
+    tags_between,
     tags_in_year,
 )
 
@@ -142,3 +144,33 @@ def test_is_shallow_false_for_local_repo(tmp_path):
 def test_not_a_repo_raises(tmp_path):
     with pytest.raises(NotARepo):
         read_commits(tmp_path, 2026)
+
+
+def test_read_commits_between_is_inclusive_on_author_local_dates(tmp_path):
+    repo = make_repo(
+        tmp_path / "r",
+        [
+            commit("Ana", "ana@x.com", "2026-03-31T23:50:00+02:00", "before", {"a.py": "1\n"}),
+            commit("Ana", "ana@x.com", "2026-04-01T00:10:00+02:00", "first day", {"a.py": "2\n"}),
+            commit("Bo", "bo@x.com", "2026-09-30T23:59:00-07:00", "last day", {"b.py": "1\n"}),
+            commit("Bo", "bo@x.com", "2026-10-01T00:00:01-07:00", "after", {"b.py": "2\n"}),
+        ],
+    )
+    got = [c.subject for c in read_commits_between(repo, date(2026, 4, 1), date(2026, 9, 30))]
+    assert got == ["last day", "first day"]
+    # a range across a year boundary works too
+    assert len(read_commits_between(repo, date(2025, 12, 1), date(2026, 4, 1))) == 2
+    # the year helper is the same thing for Jan 1 – Dec 31
+    assert len(read_commits(repo, 2026)) == 4
+
+
+def test_tags_between(tmp_path):
+    repo = make_repo(
+        tmp_path / "r",
+        [
+            commit("Ana", "ana@x.com", "2026-02-01T10:00:00+00:00", "a", {"a.py": "1\n"}, tags=["v1.0"]),
+            commit("Ana", "ana@x.com", "2026-06-01T10:00:00+00:00", "b", {"a.py": "2\n"}, tags=["v1.1"]),
+        ],
+    )
+    assert [t for t, _ in tags_between(repo, date(2026, 5, 1), date(2026, 12, 31))] == ["v1.1"]
+    assert merge_count(repo, 2026, "HEAD") == 0

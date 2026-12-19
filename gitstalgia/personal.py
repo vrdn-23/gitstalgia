@@ -104,6 +104,7 @@ def person_stats(
     total = len(mine)
     sizes = [c.lines for c in mine]
     repo_total = max(repo.get("commits", 0), 1)
+    rng = repo.get("range", {})
     seen = first_seen_for(person, first_seen)
     big = biggest_commit(mine)
     paths = {f.path for c in mine for f in c.files}
@@ -137,7 +138,8 @@ def person_stats(
         "last_commit": _commit_ref(mine_chrono[-1]) if mine_chrono else None,
         "biggest_commit": {"lines": big.lines, "subject": big.subject, "date": day_key(big)} if big else None,
         "is_newcomer": bool(
-            history_complete and seen is not None and mine_chrono and seen.year == mine_chrono[0].authored.year
+            history_complete and seen is not None and mine_chrono
+            and rng.get("start", "0000") <= seen.date().isoformat() <= rng.get("end", "9999")
         ),
     }
     p["lines"]["net"] = p["lines"]["added"] - p["lines"]["removed"]

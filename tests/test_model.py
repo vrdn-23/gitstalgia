@@ -128,3 +128,44 @@ def test_model_excludes_people_with_no_commits():
     m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, merges=0,
                     tags=[], first_seen={}, history_complete=False)
     assert all(p["commits"] > 0 for p in m["people"])
+
+
+def test_config_range_from_toml_and_overrides(tmp_path):
+    from datetime import date
+    toml = tmp_path / "g.toml"
+    toml.write_text('[gitstalgia]\nsince = "2026-04-01"\nuntil = "2026-09-30"\n')
+    cfg = load_config(toml, {})
+    assert (cfg.start, cfg.end) == (date(2026, 4, 1), date(2026, 9, 30))
+    assert cfg.year == 2026
+    assert cfg.period_label == "1 Apr – 30 Sep 2026"
+    assert cfg.full_year is False
+    # a plain year is a full calendar year
+    cfg = load_config(None, {"year": 2025})
+    assert (cfg.start, cfg.end) == (date(2025, 1, 1), date(2025, 12, 31))
+    assert cfg.full_year is True and cfg.period_label == "2025"
+    # only since → until today; only until → one year ending there
+    cfg = load_config(None, {"since": "2026-02-01"})
+    assert cfg.start == date(2026, 2, 1) and cfg.end == date.today()
+    cfg = load_config(None, {"until": "2026-06-30"})
+    assert (cfg.start, cfg.end) == (date(2025, 7, 1), date(2026, 6, 30))
+    assert cfg.period_label == "1 Jul 2025 – 30 Jun 2026"
+    with pytest.raises(ValueError):
+        load_config(None, {"since": "2026-09-01", "until": "2026-01-01"})
+    with pytest.raises(ValueError):
+        load_config(None, {"since": "2024-01-01", "until": "2026-01-01"})  # longer than 366 days
+
+
+def test_model_meta_carries_range():
+    from datetime import date
+    m = _model()
+    assert m["meta"]["range"] == {"start": "2026-01-01", "end": "2026-12-31"}
+    assert m["meta"]["period"] == "2026" and m["meta"]["full_year"] is True
+    commits = sample_commits()
+    cfg = Config(name="Sample", start=date(2026, 6, 1), end=date(2026, 12, 31))
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude)
+    in_range = [c for c in commits if date(2026, 6, 1) <= c.authored.date() <= date(2026, 12, 31)]
+    m = build_model(cfg, Path("/tmp/sample"), commits=in_range, people=people, lookup=lookup, merges=0,
+                    tags=[], first_seen={}, history_complete=False)
+    assert m["meta"]["period"] == "1 Jun – 31 Dec 2026" and m["meta"]["full_year"] is False
+    assert m["repo"]["commits"] == len([c for c in in_range if "dep@" not in c.email])
+    assert m["repo"]["quietest_month"] in {"July", "August", "September", "October", "November"}  # only months in range

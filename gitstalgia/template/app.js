@@ -21,6 +21,10 @@
   const DATA = await loadModel();
   const META = DATA.meta, REPO = DATA.repo, PEOPLE = DATA.people || [];
   const YEAR = META.year, NAME = META.name;
+  const RANGE = META.range || { start: `${YEAR}-01-01`, end: `${YEAR}-12-31` };
+  const FULL = META.full_year !== false;                 // a whole calendar year
+  const PERIOD = META.period || String(YEAR);            // "2026" or "1 Apr – 30 Sep 2026"
+  const THIS = FULL ? "this year" : "in this period";
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const THEMES = ["plum", "coral", "lime", "cobalt", "tangerine", "mint"];
   const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -113,7 +117,10 @@
     g.append(svg("line", { class: "base", x1: 0, x2: W, y1: H - lblH + .5, y2: H - lblH + .5 }));
     return el("div", { class: "viz" }, g);
   }
-  const monthBars = (vals, hi) => bars(vals, MONTHS_S.map(m => m[0]), hi, { label: "Commits by month" });
+  const MONTH_IDX = (() => { const a = parseDate(RANGE.start), b = parseDate(RANGE.end), out = [];
+    for (let y = a.getFullYear(), m = a.getMonth(); (y < b.getFullYear() || (y === b.getFullYear() && m <= b.getMonth())) && out.length < 12; m === 11 ? (y++, m = 0) : m++) out.push(m);
+    return out; })();
+  const monthBars = (vals, hi) => bars(MONTH_IDX.map(i => vals[i]), MONTH_IDX.map(i => MONTH_IDX.length <= 8 ? MONTHS_S[i] : MONTHS_S[i][0]), MONTH_IDX.indexOf(hi), { label: "Commits by month" });
   const hourBars = (vals, hi) => bars(vals, Array.from({ length: 24 }, (_, i) => [0, 6, 12, 18].includes(i) ? hour12(i).replace("midnight", "12am") : ""), hi, { label: "Commits by hour of day" });
 
   function stackedShares(parts) {
@@ -148,8 +155,8 @@
     return el("div", { class: "viz" }, wrap);
   }
 
-  function heatmap(byDay) {
-    const start = new Date(YEAR, 0, 1), end = new Date(YEAR, 11, 31);
+  function heatmap(byDay, peakDate) {
+    const start = parseDate(RANGE.start), end = parseDate(RANGE.end);
     const startCol = (start.getDay() + 6) % 7; // Monday-first
     const grid = el("div", { class: "heat", role: "img", "aria-label": "Commits per day" });
     const months = el("div", { class: "heat-months" });
@@ -160,7 +167,7 @@
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const v = byDay[key] || 0;
-      cells.push(el("i", { class: lvl(v) + (v && v === max ? " peak" : ""), title: `${key}: ${v} ${plural(v, "commit")}` }));
+      cells.push(el("i", { class: lvl(v) + (key === peakDate ? " peak" : ""), title: `${key}: ${v} ${plural(v, "commit")}` }));
       if (d.getDate() === 1) months.append(el("span", { style: `grid-column:${Math.floor((cells.length - 1 + startCol) / 7) + 1}` }, MONTHS_S[d.getMonth()][0]));
     }
     grid.append(...cells);
@@ -187,13 +194,13 @@
     const add = (fn) => { const s = fn(); if (s) S.push(s); };
 
     add(() => ({ id: "cover", theme: "noir", render: () => [
-      eyebrow(`${YEAR} · year in review`),
+      eyebrow(FULL ? `${YEAR} · year in review` : `${PERIOD} · in review`),
       heroText(NAME, "accent"),
-      lede(`Your year in commits.`),
+      lede(FULL ? `Your year in commits.` : `${PERIOD}, in commits.`),
       spacer(),
       foot(`<b>${fmt(R.commits)}</b> commits · <b>${fmt(R.authors)}</b> ${plural(R.authors, "person", "people")}`),
       el("div", { class: "btn-row ui" },
-        el("button", { class: "btn", onclick: () => player.next() }, "Play the year ▸"),
+        el("button", { class: "btn", onclick: () => player.next() }, FULL ? "Play the year ▸" : "Play it ▸"),
         el("button", { class: "btn ghost", onclick: () => player.goId("picker") }, "Find my chapter")),
     ]}));
 
@@ -290,7 +297,7 @@
     add(() => R.newcomers && R.newcomers.count > 0 && { id: "newcomers", render: () => [
       eyebrow("New faces"),
       heroNum(R.newcomers.count, plural(R.newcomers.count, "person", "people")),
-      lede(`made their very first commit here this year.`),
+      lede(`made their very first commit here ${THIS}.`),
       spacer(),
       foot(`Including ${R.newcomers.names.map(esc).join(", ")}.`),
     ]});
@@ -308,7 +315,7 @@
       eyebrow("Shipped"),
       heroNum(R.tags.length, plural(R.tags.length, "release")),
       lede((() => { const finals = R.tags.filter(t => !/rc|alpha|beta|dev|pre/i.test(t.name)); const T = finals.length ? finals : R.tags;
-        return `tagged this year. First <b>${esc(T[0].name)}</b> in ${MONTHS[parseDate(T[0].date).getMonth()]}, latest <b>${esc(T[T.length - 1].name)}</b>.`; })()),
+        return `tagged ${THIS}. First <b>${esc(T[0].name)}</b> in ${MONTHS[parseDate(T[0].date).getMonth()]}, latest <b>${esc(T[T.length - 1].name)}</b>.`; })()),
       el("div", { class: "chips" }, R.tags.slice(-8).map(t => el("span", {}, t.name)), R.tags.length > 8 ? el("span", {}, `+${R.tags.length - 8} more`) : null),
       spacer(),
     ]});
@@ -317,8 +324,8 @@
 
     add(() => ({ id: "outro", theme: "noir", render: () => [
       eyebrow("That's a wrap"),
-      heroText(`${NAME} ${YEAR}`, "accent"),
-      lede(`<b>${fmt(R.commits)}</b> commits, <b>${fmt(R.authors)}</b> ${plural(R.authors, "person", "people")}, one year. Send this file to the team: everyone can find their own chapter.`),
+      heroText(`${NAME} ${FULL ? YEAR : ""}`.trim(), "accent"),
+      lede(`<b>${fmt(R.commits)}</b> commits, <b>${fmt(R.authors)}</b> ${plural(R.authors, "person", "people")}, ${FULL ? "one year" : PERIOD}. Send this file to the team: everyone can find their own chapter.`),
       spacer(),
       el("div", { class: "btn-row ui" },
         el("button", { class: "btn", onclick: () => player.goId("picker") }, "Find my chapter"),
@@ -361,7 +368,7 @@
     input.addEventListener("keyup", e => e.stopPropagation());
     render();
     return [
-      eyebrow(PEOPLE.length ? "Now, your turn" : "Your turn"),
+      eyebrow("Now, your turn"),
       heroText("Who are you?"),
       el("div", { class: "picker ui" }, input, hint, list),
       spacer(),
@@ -376,9 +383,9 @@
     const cameo = p.commits <= 2;
 
     add(() => ({ id: "hello", theme: "plum", render: () => [
-      eyebrow(brand(), ` · ${YEAR}`),
+      eyebrow(brand(), ` · ${PERIOD}`),
       heroText(`Hi, ${first}.`),
-      lede(cameo ? `You dropped by this year. Let's see what you left behind.` : `This is your year in ${esc(NAME)}, one slide at a time.`),
+      lede(cameo ? `You dropped by ${THIS}. Let's see what you left behind.` : `This is your ${FULL ? "year" : "stretch"} in ${esc(NAME)}, one slide at a time.`),
       spacer(),
       foot(`Not you? <button class="link" id="switch">Pick someone else</button>`),
     ]}));
@@ -386,7 +393,7 @@
     add(() => ({ id: "number", render: () => [
       eyebrow("Your commits"),
       heroNum(p.commits, plural(p.commits, "commit")),
-      lede(cameo ? `One of <b>${fmt(PEOPLE.length)}</b> people who shipped something here this year.`
+      lede(cameo ? `One of <b>${fmt(PEOPLE.length)}</b> people who shipped something here ${THIS}.`
          : many ? `That puts you in the <b>top ${p.percentile}%</b> of ${fmt(PEOPLE.length)} contributors${p.rank <= 3 ? `, <b>#${p.rank}</b> overall` : ""}.`
          : `<b>${pct(p.share)}</b> of everything that landed this year.`),
       p.commits >= 3 ? monthBars(p.by_month, p.by_month.indexOf(Math.max(...p.by_month))) : null,
@@ -404,10 +411,10 @@
     ]}));
 
     add(() => !cameo && { id: "glance", render: () => [
-      eyebrow("Your year at a glance"),
+      eyebrow(FULL ? "Your year at a glance" : "At a glance"),
       heroNum(p.active_days, plural(p.active_days, "day")),
       lede(`with at least one commit. Your busiest: <b>${shortDate(p.busiest_day.date)}</b>, ${fmt(p.busiest_day.commits)} ${plural(p.busiest_day.commits, "commit")}.`),
-      heatmap(p.by_day),
+      heatmap(p.by_day, p.busiest_day && p.busiest_day.date),
       spacer(),
     ]});
 
@@ -471,7 +478,7 @@
     add(() => p.first_commit && { id: "firsts", render: () => [
       eyebrow("Firsts and lasts"),
       heroText(p.is_newcomer ? "Welcome aboard" : "Bookends"),
-      p.is_newcomer ? el("div", {}, el("span", { class: "badge" }, "First year here")) : lede(`Your ${YEAR} in two commits.`),
+      p.is_newcomer ? el("div", {}, el("span", { class: "badge" }, "New here")) : lede(`Your ${PERIOD} in two commits.`),
       ref("First commit", p.first_commit, msgs),
       p.last_commit && p.last_commit.date !== p.first_commit.date ? ref("Latest commit", p.last_commit, msgs) : null,
       spacer(),
@@ -503,11 +510,11 @@
     ];
   }
   function shareText(p) {
-    return `My ${YEAR} in ${NAME}: ${fmt(p.commits)} ${plural(p.commits, "commit")}, ${compact(p.lines.added + p.lines.removed)} lines, ${fmt(p.active_days)} active days. ${p.archetype.title} · ${p.time_persona.title}. #gitstalgia`;
+    return `My ${PERIOD} in ${NAME}: ${fmt(p.commits)} ${plural(p.commits, "commit")}, ${compact(p.lines.added + p.lines.removed)} lines, ${fmt(p.active_days)} active days. ${p.archetype.title} · ${p.time_persona.title}. #gitstalgia`;
   }
   function shareSlide(p) {
     const card = el("div", { class: "share", id: "sharecard" },
-      el("p", { class: "eyebrow" }, `${NAME} · ${YEAR}`),
+      el("p", { class: "eyebrow" }, el("span", { class: "brand-name" }, NAME), ` · ${PERIOD}`),
       el("div", { class: "name" }, p.name),
       el("div", { class: "arch" }, p.archetype.title),
       el("div", { class: "blurb" }, p.archetype.blurb),
@@ -559,7 +566,7 @@
       if (cur) lines.push(cur); return lines; };
     const pad = 84; let y = 150;
     ctx.fillStyle = "rgba(246,243,255,.75)"; ctx.font = font(800, 30); ctx.letterSpacing = "5px";
-    ctx.fillText(`${NAME} · ${YEAR}`.toUpperCase(), pad, y); ctx.letterSpacing = "0px";
+    ctx.fillText(`${NAME} · ${PERIOD}`.toUpperCase(), pad, y); ctx.letterSpacing = "0px";
     y += 110; ctx.fillStyle = "#f6f3ff";
     const nameLines = wrap(p.name, W - pad * 2, 104, 800); ctx.font = font(800, 104);
     for (const ln of nameLines) { ctx.fillText(ln, pad, y); y += 108; }
@@ -583,7 +590,7 @@
   function downloadPng(p) {
     renderShareCanvas(p).toBlob(blob => {
       if (!blob) { toast("Couldn't render the image"); return; }
-      const a = el("a", { href: URL.createObjectURL(blob), download: `${NAME}-${YEAR}-${p.name}.png`.replace(/[^\w.\-]+/g, "-") });
+      const a = el("a", { href: URL.createObjectURL(blob), download: `${NAME}-${FULL ? YEAR : RANGE.start + "-" + RANGE.end}-${p.name}.png`.replace(/[^\w.\-]+/g, "-") });
       document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
       toast("Image downloaded");
     }, "image/png");
@@ -689,7 +696,7 @@
       document.querySelector(".chip-menu").setAttribute("aria-expanded", String(open));
       if (!open) { this.menu.hidden = true; return; }
       this.menu.replaceChildren(
-        el("div", { class: "meta" }, `${NAME} · ${YEAR}`),
+        el("div", { class: "meta" }, `${NAME} · ${PERIOD}`),
         el("button", { onclick: () => { location.hash = "#repo&s=1"; } }, "The repo's year"),
         el("button", { onclick: () => { location.hash = "#pick"; } }, this.person ? "Switch person" : "Find my chapter"),
         this.person ? el("button", { onclick: () => { location.hash = `#me=${encodeURIComponent(this.person.name)}&s=0`; } }, `Replay ${firstName(this.person.name)}'s chapter`) : null,

@@ -38,6 +38,16 @@ def trailers_of(c: Commit) -> dict[str, list[str]]:
     return t
 
 
+def months_in_range(start: date, end: date) -> list[int]:
+    """Calendar month indices (0 = January) touched by the range, in order, at most 12."""
+    out: list[int] = []
+    y, m = start.year, start.month
+    while (y, m) <= (end.year, end.month) and len(out) < 12:
+        out.append(m - 1)
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return out
+
+
 def day_key(c: Commit) -> str:
     return c.authored.date().isoformat()
 
@@ -246,7 +256,11 @@ def repo_stats(
     paths_mode: str,
     ai_patterns: list[str] | None = None,
     bot_patterns: list[str] | None = None,
+    start: date | None = None,
+    end: date | None = None,
 ) -> dict:
+    start = start or date(year, 1, 1)
+    end = end or date(year, 12, 31)
     ai_patterns = DEFAULT_AI_PATTERNS if ai_patterns is None else ai_patterns
     bot_patterns = DEFAULT_BOT_PATTERNS if bot_patterns is None else bot_patterns
     humans: list[Commit] = []
@@ -270,7 +284,8 @@ def repo_stats(
         day_commits = [c for c in humans if day_key(c) == busy["date"]]
         busy["subject"] = max(day_commits, key=lambda c: c.lines).subject
     by_month = buckets["by_month"]
-    quietest = MONTHS[by_month.index(min(by_month))] if total else None
+    in_range = months_in_range(start, end)
+    quietest = MONTHS[min(in_range, key=lambda m: by_month[m])] if total else None
 
     offsets: Counter[str] = Counter(offset_label(c.authored) for c in humans)
     offset_minutes = [int((c.authored.utcoffset() or timedelta(0)).total_seconds() // 60) for c in humans]
@@ -286,6 +301,7 @@ def repo_stats(
     types = type_counts(humans)
 
     out: dict = {
+        "range": {"start": start.isoformat(), "end": end.isoformat()},
         "commits": total,
         "merges": merges,
         "authors": len(per_person),
@@ -342,7 +358,7 @@ def repo_stats(
             if person is None:
                 continue
             seen = first_seen_for(person, first_seen)
-            if seen is not None and seen.year == year:
+            if seen is not None and start <= seen.date() <= end:
                 newcomers.append(name)
         out["newcomers"] = {"count": len(newcomers), "names": newcomers[:5]}
     return out

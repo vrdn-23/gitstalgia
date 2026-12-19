@@ -68,7 +68,7 @@ def archetype(p: dict, repo: dict) -> dict:
                 "blurb": "One commit. Made it count." if n == 1 else "Two commits. Short, sweet, shipped."}
     if p.get("is_newcomer") and p.get("commits", 0) >= 10:
         return {"id": "newcomer", "title": "The Newcomer",
-                "blurb": f"Your first year here, and already {p['commits']} commits in."}
+                "blurb": f"New here, and already {p['commits']} commits in."}
 
     mean_commits = max(repo.get("commits", 0) / max(repo.get("authors", 1), 1), 1)
     scores = [
@@ -89,7 +89,7 @@ def archetype(p: dict, repo: dict) -> dict:
     blurbs = {
         "engine": ("The Engine",
                    f"{_n(commits, 'commit')}. {share:.1%} of everything that happened here, from one person."),
-        "firefighter": ("The Firefighter", f"You put out {_n(fixes, 'fire')} this year."),
+        "firefighter": ("The Firefighter", f"You put out {_n(fixes, 'fire')}."),
         "gardener": ("The Gardener",
                      f"{_n(p.get('commits', 0), 'commit')} across {_n(active_days, 'day')}. "
                      "Small, steady, constant tending."),

@@ -126,3 +126,13 @@ def test_cli_no_compress_embeds_plain_json(tmp_path):
     assert main([str(repo), "--year", "2026", "--out", str(out), "--no-compress", "--quiet"]) == 0
     m = re.search(r'<script type="application/json" id="gitstalgia-data">(.*?)</script>', out.read_text(), re.S)
     assert m and json.loads(m.group(1))["repo"]["commits"] == 5
+
+
+def test_cli_since_until_range(tmp_path):
+    repo = _six_commit_repo(tmp_path)
+    out = tmp_path / "range.html"
+    assert main([str(repo), "--since", "2026-02-01", "--until", "2026-04-30", "--out", str(out), "--quiet"]) == 0
+    _, data = _embedded(out)
+    assert data["repo"]["commits"] == 3  # Feb, Mar, Apr commits
+    assert data["meta"]["period"] == "1 Feb – 30 Apr 2026"
+    assert data["meta"]["range"] == {"start": "2026-02-01", "end": "2026-04-30"}

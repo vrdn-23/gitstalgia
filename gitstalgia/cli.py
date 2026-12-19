@@ -14,9 +14,9 @@ from gitstalgia.gitlog import (
     NotARepo,
     first_seen,
     is_shallow,
-    merge_count,
-    read_commits,
-    tags_in_year,
+    merge_count_between,
+    read_commits_between,
+    tags_between,
 )
 from gitstalgia.identity import resolve_people
 from gitstalgia.model import build_model
@@ -32,6 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("repo", nargs="?", default=".", help="path to a local git repository (default: .)")
     p.add_argument("--year", type=int, help="calendar year to review (default: current year)")
+    p.add_argument("--since", help="start date YYYY-MM-DD (inclusive); with --until, replaces --year")
+    p.add_argument("--until", help="end date YYYY-MM-DD (inclusive); alone, means the year ending there")
     p.add_argument("--name", help="display name for the repo (default: directory name)")
     p.add_argument("--out", help="output HTML path (default: <name>-<year>.html)")
     p.add_argument("--config", help="path to a gitstalgia.toml (default: <repo>/gitstalgia.toml if present)")
@@ -84,7 +86,9 @@ def main(argv: list[str] | None = None) -> int:
     config_path = Path(args.config) if args.config else (local_toml if local_toml.is_file() else None)
     try:
         cfg: Config = load_config(
-            config_path, {"year": args.year, "name": args.name, "out": args.out, "branch": args.branch}
+            config_path,
+            {"year": args.year, "since": args.since, "until": args.until,
+             "name": args.name, "out": args.out, "branch": args.branch},
         )
     except (ValueError, OSError) as e:
         print(f"gitstalgia: bad config: {e}", file=sys.stderr)
@@ -92,14 +96,14 @@ def main(argv: list[str] | None = None) -> int:
 
     t0 = time.perf_counter()
     try:
-        say(f"Reading {cfg.year} commits from {repo} ({cfg.branch})…")
-        commits = read_commits(repo, cfg.year, cfg.branch)
+        say(f"Reading commits for {cfg.period_label} from {repo} ({cfg.branch})…")
+        commits = read_commits_between(repo, cfg.start, cfg.end, cfg.branch)
         if not commits:
-            print(f"gitstalgia: No commits found in {cfg.year} on {cfg.branch}", file=sys.stderr)
+            print(f"gitstalgia: No commits found in {cfg.period_label} on {cfg.branch}", file=sys.stderr)
             return EXIT_NO_COMMITS
         say(f"  {len(commits):,} commits in {time.perf_counter() - t0:.1f}s")
-        merges = merge_count(repo, cfg.year, cfg.branch)
-        tags = tags_in_year(repo, cfg.year, cfg.tag_pattern)
+        merges = merge_count_between(repo, cfg.start, cfg.end, cfg.branch)
+        tags = tags_between(repo, cfg.start, cfg.end, cfg.tag_pattern)
         seen = first_seen(repo, cfg.branch)
         history_complete = not is_shallow(repo)
     except NotARepo as e:
@@ -121,7 +125,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     say(f"  stats computed in {time.perf_counter() - t0:.1f}s")
 
-    out_path = Path(cfg.out) if cfg.out else Path(f"{slugify(model['meta']['name'])}-{cfg.year}.html")
+    suffix = str(cfg.year) if cfg.full_year else f"{cfg.start.isoformat()}-{cfg.end.isoformat()}"
+    out_path = Path(cfg.out) if cfg.out else Path(f"{slugify(model['meta']['name'])}-{suffix}.html")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     html = render_html(model, compress=not args.no_compress)
     out_path.write_text(html, encoding="utf-8")
