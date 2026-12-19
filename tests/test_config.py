@@ -63,3 +63,15 @@ def test_resolve_range_defaults():
         resolve_range(None, "2024-01-01", "2026-01-01")
     with pytest.raises(ValueError, match="since"):
         resolve_range(None, "yesterday", None)
+
+
+def test_out_from_the_config_file_must_stay_inside_the_working_directory(tmp_path):
+    toml = tmp_path / "g.toml"
+    for bad in ["/tmp/x.html", "../x.html", "sub/../../x.html"]:
+        toml.write_text(f'[gitstalgia]\nout = "{bad}"\n')
+        with pytest.raises(ValueError, match="out"):
+            load_config(toml, {})
+    toml.write_text('[gitstalgia]\nout = "reports/x.html"\n')
+    assert load_config(toml, {}).out == "reports/x.html"
+    # the command line is trusted and may point anywhere
+    assert load_config(toml, {"out": "/tmp/x.html"}).out == "/tmp/x.html"

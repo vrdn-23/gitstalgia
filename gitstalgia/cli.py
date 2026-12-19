@@ -8,6 +8,7 @@ import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import NoReturn
 
 from gitstalgia import __version__
 from gitstalgia.config import Config, load_config
@@ -31,8 +32,16 @@ class NoCommits(Exception):
     """The repository has no commits in the requested range."""
 
 
+class _Parser(argparse.ArgumentParser):
+    """argparse exits 2 on a bad flag, which is our "no commits" code; usage errors are 3."""
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        self.exit(EXIT_USAGE, f"{self.prog}: error: {message}\n")
+
+
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(
+    p = _Parser(
         prog="gitstalgia",
         description="Turn a local git repository's year into a wrapped-style HTML story.",
     )
@@ -132,6 +141,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"gitstalgia: {msg}", file=sys.stderr)
         return code
 
+    # usage: flags, config file, theme, JSON model
+    cfg: Config | None = None
     try:
         if args.list_themes:
             for t in list_themes():
@@ -144,17 +155,21 @@ def main(argv: list[str] | None = None) -> int:
             repo = Path(args.repo).expanduser().resolve()
             cfg = config_for(args, repo)
             theme, out = load_theme(cfg.theme), cfg.out
-            model = analyse(cfg, repo, say)
     except ThemeNotFound as e:
         return fail(str(e), EXIT_USAGE)
     except (ValueError, OSError) as e:
         return fail(f"bad config: {e}", EXIT_USAGE)
-    except NotARepo as e:
-        return fail(f"{repo} is not a git repository ({e})", EXIT_NOT_A_REPO)
-    except RuntimeError as e:
-        return fail(str(e), EXIT_NOT_A_REPO)
-    except NoCommits as e:
-        return fail(str(e), EXIT_NO_COMMITS)
+
+    # the repository itself
+    if cfg is not None:
+        try:
+            model = analyse(cfg, repo, say)
+        except NotARepo as e:
+            return fail(f"{repo} is not a git repository ({e})", EXIT_NOT_A_REPO)
+        except RuntimeError as e:
+            return fail(str(e), EXIT_NOT_A_REPO)
+        except NoCommits as e:
+            return fail(str(e), EXIT_NO_COMMITS)
 
     out_path = Path(out) if out else default_out_path(model)
     size = write_page(model, theme, out_path, compress=not args.no_compress)

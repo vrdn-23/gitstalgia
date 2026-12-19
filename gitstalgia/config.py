@@ -116,6 +116,10 @@ def _from_toml(path: Path) -> dict:
 def load_config(path: Path | None, overrides: dict) -> Config:
     """Build a Config: defaults ← TOML file (if any) ← overrides whose value is not None."""
     values: dict = _from_toml(Path(path)) if path is not None else {}
+    out = values.get("out")
+    if out is not None and (Path(out).is_absolute() or ".." in Path(out).parts):
+        # the file may come from the analysed repository; it must not choose where we write
+        raise ValueError(f"gitstalgia.out in the config file must be a relative path without '..'; got {out!r}")
     values.update({k: v for k, v in overrides.items() if v is not None})
     since, until = resolve_range(values.pop("year", None), values.pop("since", None), values.pop("until", None))
     if "aliases" in values:

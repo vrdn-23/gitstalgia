@@ -14,7 +14,7 @@ when all of these change at once.
 ```
 gitstalgia/themes/<slug>/
   theme.toml    metadata, palettes, vocabulary (required)
-  theme.css     the skin (required for every theme but wrapped)
+  theme.css     the skin (wrapped's is empty: the base stylesheet is its skin)
   theme.js      hooks (optional)
 ```
 
@@ -80,7 +80,7 @@ arguments, then the page context `ctx`, then the default implementation `fallbac
 | `heroNum` | `(n, unit, opts, ctx, fallback) → HTMLElement` | the counting hero number; set `node._count = () => …` for an entrance animation |
 | `bars` | `(values, labels, hi, opts, ctx, fallback) → HTMLElement` | month and hour bar charts |
 | `heatmap` | `(byDay, peakDate, ctx, fallback) → HTMLElement` | the year heatmap |
-| `decorate` | `(node, slide, i, ctx) → void` | nothing; called after each slide is built (`slide.id`, `slide.theme`) |
+| `decorate` | `(node, slide, i, ctx, fallback) → void` | nothing; called after each slide is built (`slide.id`, `slide.theme`) |
 | `shareCard` | `(person, ctx, fallback) → HTMLElement` | the on-page share card (`id="sharecard"`) |
 | `shareCanvas` | `(person, ctx, fallback) → HTMLCanvasElement` | the 1080×1350 PNG painter |
 

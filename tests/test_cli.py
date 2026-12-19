@@ -141,7 +141,7 @@ def test_cli_from_json_with_theme(six_commit_repo, tmp_path):
 
 
 def test_cli_from_json_renders_models_without_vars(six_commit_repo, tmp_path):
-    """Models written before 0.2 carry archetypes without template vars; the page falls back to their copy."""
+    """Models written by 0.1.x carry archetypes without template vars; the page falls back to their copy."""
     j = tmp_path / "m.json"
     assert main([str(six_commit_repo), "--year", "2026", "--out", str(tmp_path / "a.html"), "--json", str(j), "--quiet"]) == EXIT_OK
     model = json.loads(j.read_text())
@@ -159,3 +159,18 @@ def test_cli_json_roundtrip_renders_identically(six_commit_repo, tmp_path):
     assert main([str(six_commit_repo), "--year", "2026", "--out", str(a), "--json", str(j), "--quiet"]) == EXIT_OK
     assert main(["--from-json", str(j), "--out", str(b), "--quiet"]) == EXIT_OK
     assert a.read_text() == b.read_text()
+
+
+def test_cli_bad_flag_exits_with_usage_code(capsys):
+    with pytest.raises(SystemExit) as e:
+        main(["--bogus"])
+    assert e.value.code == EXIT_USAGE
+    assert "usage:" in capsys.readouterr().err
+
+
+def test_cli_pipeline_errors_are_not_reported_as_bad_config(six_commit_repo, tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise OSError("disk on fire")
+    monkeypatch.setattr("gitstalgia.cli.analyse", boom)
+    with pytest.raises(OSError, match="disk on fire"):
+        main([str(six_commit_repo), "--year", "2026", "--out", str(tmp_path / "x.html"), "--quiet"])
