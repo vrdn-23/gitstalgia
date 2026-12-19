@@ -55,7 +55,7 @@ uv run gitstalgia ~/src/my-repo --name "My Repo"
 
 Straight from GitHub without cloning: `uvx --from git+https://github.com/vrdn-23/gitstalgia gitstalgia ~/src/my-repo`.
 
-Pick a look with `--theme` (or `theme = "…"` in `gitstalgia.toml`). Nine themes ship; see [Themes](#themes).
+Pick a look with `--theme` (or `theme = "…"` in `gitstalgia.toml`); see [Themes](#themes).
 
 In the page: tap or click to advance (left third goes back), swipe on a phone, `←` `→` or space on a keyboard. "Find my chapter" opens a name picker: type a name or email, pick yourself, and your chapter plays, ending in a share card you can copy as text or download as a 1080×1350 PNG. Deep links work: `my-repo-2026.html#me=Jane%20Doe` opens straight into Jane's chapter; `#repo` skips the cover.
 
@@ -65,7 +65,7 @@ Useful flags:
 gitstalgia PATH [--year 2025 | --since 2026-04-01 --until 2026-09-30] [--theme one-piece]
                 [--name "Display name"] [--out file.html] [--branch main]
                 [--config gitstalgia.toml] [--json model.json] [--no-compress] [--quiet]
-gitstalgia --list-themes                                              # the nine looks
+gitstalgia --list-themes                                              # every look that ships
 gitstalgia --from-json model.json --theme tarot --out file.html       # re-skin a saved model without touching git
 ```
 
@@ -77,7 +77,7 @@ Exit code 1 means not a git repository (or git failed), 2 means no commits in th
 
 Gitstalgia is deterministic and entirely local. The same repository state always produces the same file (only the "generated on" date changes).
 
-**What it reads.** Four git commands, run as subprocesses: `git log --numstat` for the year's commits, `git log` once more for each author's first-ever commit date, `git for-each-ref` for tags, and `git rev-parse` to detect a shallow clone. `--numstat` returns per-file *line counts* (`12 3 src/app.py`), never the lines themselves. File contents and diffs are never read, so your source code is never loaded into memory, let alone written anywhere.
+**What it reads.** Five git commands, run as subprocesses: `git log --numstat` for the period's commits, `git log --merges` for the merge count, `git log` once more for each author's first-ever commit date, `git for-each-ref` for tags, and `git rev-parse` to detect a shallow clone. `--numstat` returns per-file *line counts* (`12 3 src/app.py`), never the lines themselves. File contents and diffs are never read, so your source code is never loaded into memory, let alone written anywhere.
 
 **What it does not do.** There is no network code in the package: no HTTP client, no API calls, no language model, no telemetry, no fonts or scripts fetched from a CDN. You can verify this yourself: `grep -rn "urllib\|http\|socket" gitstalgia/` returns nothing. The test suite asserts the output contains no `<script src`, no external stylesheets and no `fetch(`.
 
@@ -185,17 +185,18 @@ Most of the time is `git log --numstat` itself. The model is gzip-compressed ins
 ## Development
 
 ```bash
-uv sync                  # creates .venv from uv.lock
-uv run pytest                        # 130+ tests; each builds a real git repo in a temp dir
+uv sync                              # creates .venv from uv.lock, dev tools included
+uv run pytest                        # the git tests build real repositories in temp dirs
 uv run ruff check gitstalgia tests
-git config core.hooksPath .githooks  # once per clone: run lint + tests before every commit
+uv run mypy gitstalgia
+git config core.hooksPath .githooks  # once per clone: lint, type-check and test before every commit
 ```
 
-CI runs the same two commands on Ubuntu with Python 3.13, then renders this repository in every theme and runs the browser smoke test on each page.
+CI runs the same three checks on Ubuntu with Python 3.13, then renders this repository in every theme and runs the browser smoke test on each page.
 
 Releases are cut by [release-please](https://github.com/googleapis/release-please): write [conventional commits](https://www.conventionalcommits.org/) (`feat:` bumps the minor version, `fix:` the patch, `feat!:` a breaking change), and a "chore(main): release X.Y.Z" pull request stays open on `main` with the changelog and the version bump in `pyproject.toml` (and `uv.lock`). Merging it tags `vX.Y.Z`, creates the GitHub release, and the release workflow tests, builds and publishes that tag to PyPI through trusted publishing. Nothing is bumped by hand.
 
-Two Playwright scripts (`npm i playwright && npx playwright install chromium`, run from a folder where `playwright` resolves) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives generated pages with real clicks and typing (buttons, picker, engine-specific navigation, both decks, share card and PNG, keyboard, malformed hashes), reading button labels from each page's own vocabulary so every theme is held to the same contract.
+Two Playwright scripts (`npm install --prefix scripts && npx --prefix scripts playwright install chromium`) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives generated pages with real clicks and typing (buttons, picker, engine-specific navigation, both decks, share card and PNG, keyboard, malformed hashes), reading button labels from each page's own vocabulary so every theme is held to the same contract.
 
 Contributions welcome. Good first ideas: a new theme (copy a directory under `gitstalgia/themes/`), more archetypes, multi-repo roll-ups, fetching commit history without blobs so "New faces" works on shallow clones.
 

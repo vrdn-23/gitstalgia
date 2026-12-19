@@ -5,6 +5,8 @@ __pycache__/
 dist/
 build/
 .venv/
+scripts/node_modules/
+scripts/package-lock.json
 .superpowers/
 .samples/
 /*.html
