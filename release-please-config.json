@@ -5,13 +5,22 @@
   "include-component-in-tag": false,
   "packages": {
     ".": {
-      "extra-files": ["gitstalgia/__init__.py"],
+      "extra-files": [
+        "gitstalgia/__init__.py"
+      ],
       "changelog-sections": [
-        { "type": "feat", "section": "Features" },
-        { "type": "fix", "section": "Bug Fixes" },
-        { "type": "perf", "section": "Performance" },
-        { "type": "docs", "section": "Documentation" },
-        { "type": "themes", "section": "Themes" }
+        {
+          "type": "feat",
+          "section": "Features"
+        },
+        {
+          "type": "fix",
+          "section": "Bug Fixes"
+        },
+        {
+          "type": "perf",
+          "section": "Performance"
+        }
       ]
     }
   }
