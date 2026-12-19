@@ -126,17 +126,11 @@ button, input { font: inherit; }
 /* the hero group floats in the free space; the foot/buttons stay pinned to the bottom */
 .slide > :first-child { margin-top: auto; }
 .spacer { flex: 0 0 0; margin-top: auto; min-height: 0; animation: none !important; }
-/* one big quiet accent disc per slide so empty ground reads as designed */
-.slide::before {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  width: 96cqw; height: 96cqw; border-radius: 50%;
-  background: var(--accent); opacity: .13;
-  right: -38cqw; bottom: -34cqw;
-  animation: deco-in 900ms var(--ease) both;
-}
-.slide.deco-b::before { right: auto; left: -46cqw; top: 38%; bottom: auto; width: 110cqw; height: 110cqw; opacity: .1; }
-.slide.deco-c::before { width: 70cqw; height: 70cqw; right: -22cqw; top: 46%; bottom: auto; opacity: .11; }
-@keyframes deco-in { from { opacity: 0; transform: scale(.85); } }
+/* one big quiet accent disc per slide so empty ground reads as designed (a background, so it never overflows) */
+.slide { --disc: color-mix(in srgb, var(--accent) 13%, transparent); }
+.slide.deco-a { background: radial-gradient(circle 52cqw at 92% 96%, var(--disc) 99.2%, transparent 100%); }
+.slide.deco-b { background: radial-gradient(circle 58cqw at 2% 60%, color-mix(in srgb, var(--accent) 10%, transparent) 99.2%, transparent 100%); }
+.slide.deco-c { background: radial-gradient(circle 38cqw at 96% 58%, color-mix(in srgb, var(--accent) 11%, transparent) 99.2%, transparent 100%); }
 .slide.enter { animation: slide-in var(--dur) var(--ease) both; }
 .slide.leave { animation: slide-out 260ms var(--ease) both; pointer-events: none; }
 @keyframes slide-in { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
@@ -252,9 +246,9 @@ button, input { font: inherit; }
 .badge { display: inline-block; padding: 6px 10px; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
 
 /* reveal */
-.reveal .hero { transition: opacity 500ms var(--ease), transform 600ms var(--ease); }
-.reveal.pending .hero, .reveal.pending .lede { opacity: 0; transform: translateY(14px); }
-.reveal .mask { font-size: clamp(56px, 24cqw, 124px); font-weight: 800; letter-spacing: -.04em; line-height: .9; color: var(--accent); }
+.reveal .hero, .reveal .lede { transition: opacity 500ms var(--ease), transform 600ms var(--ease); }
+.reveal.pending .hero, .reveal.pending .lede { opacity: 0; transform: translateY(14px); position: absolute; visibility: hidden; }
+.reveal .mask { font-size: clamp(60px, 27cqw, 140px); font-weight: 800; letter-spacing: -.04em; line-height: .9; color: var(--accent); }
 .reveal:not(.pending) .mask { display: none; }
 
 /* picker */
@@ -322,6 +316,6 @@ button, input { font: inherit; }
 @media (min-width: 900px) and (min-height: 620px) { .arrow { display: grid; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .slide.enter, .slide.leave, .slide > *, .slide::before, .board li .bar i { animation: none !important; }
+  .slide.enter, .slide.leave, .slide > *, .board li .bar i { animation: none !important; }
   .backdrop, .card, .reveal .hero, .progress .seg i { transition: none !important; }
 }

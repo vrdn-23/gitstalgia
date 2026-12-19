@@ -453,14 +453,16 @@
       spacer(),
     ]});
 
-    add(() => ({ id: "archetype", theme: "noir", render: () => {
-      const wrap = el("div", { class: "reveal pending", style: "display:contents" });
-      const mask = el("div", { class: "mask", "aria-hidden": "true" }, "?");
-      const h = heroText(p.archetype.title, "accent"), l = lede(p.archetype.blurb);
-      wrap.append(eyebrow("Your archetype"), mask, h, l, spacer(), foot(`Also: <b>${esc(p.time_persona.title)}</b>. ${esc(p.time_persona.blurb)}`));
-      wrap._enter = () => setTimeout(() => wrap.classList.remove("pending"), REDUCED ? 0 : 700);
-      return [wrap];
-    }}));
+    add(() => ({ id: "archetype", theme: "noir", cls: "reveal pending",
+      onEnter: node => setTimeout(() => node.classList.remove("pending"), REDUCED ? 0 : 700),
+      render: () => [
+        eyebrow("Your archetype"),
+        el("div", { class: "mask", "aria-hidden": "true" }, "?"),
+        heroText(p.archetype.title, "accent"),
+        lede(p.archetype.blurb),
+        spacer(),
+        foot(`Also: <b>${esc(p.time_persona.title)}</b>. ${esc(p.time_persona.blurb)}`),
+      ]}));
 
     add(() => ({ id: "share", theme: "ink", render: () => shareSlide(p) }));
     return S;
@@ -624,13 +626,13 @@
       this.card.dataset.theme = slide.theme; document.documentElement.dataset.theme = slide.theme;
       const old = this.stage.firstElementChild;
       if (old) { old.classList.add("leave"); old.addEventListener("animationend", () => old.remove(), { once: true }); if (REDUCED) old.remove(); }
-      const node = el("section", { class: "slide enter " + ["deco-a", "deco-b", "deco-c"][i % 3], role: "group", "aria-roledescription": "slide", "aria-label": `Slide ${i + 1} of ${this.deck.length}` });
+      const node = el("section", { class: "slide enter " + ["deco-a", "deco-b", "deco-c"][i % 3] + (slide.cls ? " " + slide.cls : ""), role: "group", "aria-roledescription": "slide", "aria-label": `Slide ${i + 1} of ${this.deck.length}` });
       const kids = slide.render().filter(Boolean);
       if (!kids.some(k => k.classList && k.classList.contains("spacer"))) kids.push(spacer());
       node.append(...kids);
       this.stage.append(node);
       node.querySelectorAll("[class~=hero]").forEach(h => h._count && h._count());
-      node.querySelectorAll(".reveal").forEach(r => r._enter && r._enter());
+      if (slide.onEnter) slide.onEnter(node);
       const sw = node.querySelector("#switch"); if (sw) sw.addEventListener("click", () => { location.hash = "#pick"; });
       [...this.progress.children].forEach((seg, k) => { seg.classList.toggle("done", k < i); seg.classList.toggle("now", k === i); });
       const eb = node.querySelector(".eyebrow"), hero = node.querySelector(".hero");
