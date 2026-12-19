@@ -131,6 +131,7 @@ def test_merge_count(tmp_path):
     subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "main work", "--no-gpg-sign"], check=True, env=env)
     subprocess.run(["git", "-C", str(repo), "merge", "-q", "--no-ff", "--no-edit", "feat"], check=True, env=env)
     assert merge_count(repo, 2026, "HEAD") == 1
+    assert merge_count(repo, 2025, "HEAD") == 0  # January merges are not last year's
     assert len(read_commits(repo, 2026)) == 3  # merge excluded
 
 

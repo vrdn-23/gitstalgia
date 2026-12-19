@@ -75,6 +75,35 @@ def test_ai_label_groups_assistants():
     assert ai_label("vllm-agent", DEFAULT_AI_PATTERNS) == "vllm-agent"
     assert ai_label("Nick Hill", DEFAULT_AI_PATTERNS) is None
     assert ai_label("Claudette Martin", DEFAULT_AI_PATTERNS) is None
+    # humans who share a first name with an assistant are people
+    for human in ["Claude Martin", "Devin Smith", "Jules Dupont", "Gemini Patel", "Cursor Lee"]:
+        assert ai_label(human, DEFAULT_AI_PATTERNS) is None, human
+    assert ai_label("Claude Martin", DEFAULT_AI_PATTERNS, email="claude@anthropic.com") == "Claude"
+    assert ai_label("GitHub Copilot", DEFAULT_AI_PATTERNS) == "Copilot"
+    assert ai_label("Claude Code", DEFAULT_AI_PATTERNS) == "Claude"
+    assert ai_label("Claude Copilot", DEFAULT_AI_PATTERNS) == "Claude"
+    assert ai_label("Copilot", DEFAULT_AI_PATTERNS, email="175728472+Copilot@users.noreply.github.com") == "Copilot"
+
+
+def test_ai_authors_are_not_people():
+    commits = [c("Ana", "ana@x.com"), c("Claude", "noreply@anthropic.com"), c("vllm-agent", "agent@vllm.ai")]
+    people, _ = resolve_people(commits, aliases={}, bot_patterns=DEFAULT_BOT_PATTERNS, exclude=[])
+    assert people["Ana"].is_bot is False
+    assert people["Claude"].is_bot is True and people["vllm-agent"].is_bot is True
+
+
+def test_alias_github_handle_merges_noreply_person():
+    commits = [c("Jane Doe", "jane@new.com"), c("janedoe", "123+janedoe@users.noreply.github.com")]
+    people, lookup = resolve_people(commits, aliases={"Jane Doe": ["github:janedoe"]}, bot_patterns=[], exclude=[])
+    assert set(people) == {"Jane Doe"}
+    assert lookup["github:janedoe"] is people["Jane Doe"]
+
+
+def test_alias_can_split_same_name_people():
+    commits = [c("Wei Li", "wei.li@amd.com"), c("Wei Li", "wli@nvidia.com")]
+    people, _ = resolve_people(commits, aliases={"Wei Li (AMD)": ["wei.li@amd.com"]}, bot_patterns=[], exclude=[])
+    assert set(people) == {"Wei Li (AMD)", "Wei Li"}
+    assert people["Wei Li"].emails == {"wli@nvidia.com"}
 
 
 def test_github_noreply_email_yields_handle():

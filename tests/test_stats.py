@@ -95,7 +95,7 @@ def test_repo_stats_shares_and_top5():
     assert [d["name"] for d in r["directories"]][:1] in (["src"], ["csrc"], ["docs"])
     assert r["sizes"]["one_liners"] == 1
     assert r["sizes"]["biggest"]["lines"] == 100 and r["sizes"]["biggest"]["author"] == "Ana"
-    assert r["words"][0][0] in {"guide", "kernels"} or isinstance(r["words"], list)
+    assert dict(r["words"])["guide"] == 2
 
 
 def test_directories_depth_escalation():

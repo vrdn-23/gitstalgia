@@ -83,12 +83,12 @@ ai = ['\bclaude\b', '\bcopilot\b', '\bcodex\b', '-agent\b']   # co-authors count
 "Jane Doe" = ["jane@old-employer.com", "jdoe", "github:janedoe"]
 ```
 
-Identities are also merged automatically: `.mailmap` is honoured, same display names are folded together, and `12345+handle@users.noreply.github.com` emails give the GitHub handle so `Approved by: https://github.com/handle` trailers credit the right person.
+Identities are also merged automatically: `.mailmap` is honoured, identical display names are folded together (an alias with a distinct display name splits them again), and `12345+handle@users.noreply.github.com` emails give the GitHub handle so `Approved by: https://github.com/handle` trailers credit the right person. Commits *authored* by an AI assistant count as bot commits; assistants listed as co-authors feed "The co-pilots" slide.
 
 ## Privacy
 
 - The HTML embeds a JSON model of statistics, never file contents or diffs.
-- Emails are not embedded by default. The name picker matches a typed email against an FNV-1a hash.
+- Emails are not embedded by default: every string in the model is scrubbed of email addresses (a name that is only an email keeps its local part). The name picker matches a typed email against an FNV-1a hash.
 - `show_messages = false` removes every commit subject; `paths = "none"` removes directory names.
 - The file is static. Opening it, picking a name or downloading the card sends nothing anywhere.
 
@@ -99,6 +99,6 @@ python -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest
 ```
 
-`scripts/screenshot.mjs` captures every slide with Playwright for visual review (`npm i playwright && npx playwright install chromium`).
+Two Playwright scripts (`npm i playwright && npx playwright install chromium`, run them from a folder where `playwright` resolves) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives a generated page by real clicks and typing (buttons, picker, taps, rapid taps, share card, keyboard, malformed hashes) with animations on.
 
 Design notes live in `docs/superpowers/specs/`, the implementation plan in `docs/superpowers/plans/`.

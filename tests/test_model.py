@@ -83,9 +83,12 @@ def test_model_hides_subjects_when_messages_off():
         assert "top_words" not in p
 
 
+EMAIL_RE = __import__("re").compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+
+
 def test_model_never_has_emails_by_default():
     m = _model()
-    assert not any("@x.com" in s for s in _strings(m))
+    assert not any(EMAIL_RE.search(s) for s in _strings(m)), [s for s in _strings(m) if EMAIL_RE.search(s)]
     assert "emails" not in m["people"][0]
     assert m["people"][0]["email_hashes"]
     m2 = _model(show_emails=True)
@@ -96,3 +99,31 @@ def test_model_paths_none_strips_directories():
     m = _model(paths="none")
     assert "directories" not in m["repo"]
     assert all("directories" not in p for p in m["people"])
+
+
+def test_model_scrubs_emails_from_trailer_names_and_author_names():
+    from gitstalgia.gitlog import FileChange
+    from test_stats import mk
+    commits = sample_commits() + [
+        mk("first.last@amd.com", "first.last@amd.com", "2026-02-02T10:00:00+00:00", "feat: raw email author",
+           [FileChange(2, 0, "src/a.py")], body="Co-authored-by: Pat Lee pat.lee@amd.com\nReviewed-by: <rev@x.com>"),
+    ]
+    cfg = Config(year=2026, name="Sample")
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude)
+    m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, merges=0,
+                    tags=[], first_seen={}, history_complete=False)
+    leaks = [s for s in _strings(m) if EMAIL_RE.search(s)]
+    assert leaks == []
+    assert any(p["name"] == "first.last" for p in m["people"])  # local part keeps the person identifiable
+
+
+def test_model_excludes_people_with_no_commits():
+    from gitstalgia.gitlog import FileChange
+    from test_stats import mk
+    commits = sample_commits() + [mk("Ana", "ana@x.com", "2026-03-03T10:00:00+00:00", "feat: approved",
+                                     [FileChange(1, 0, "src/a.py")], body="Approved by: https://github.com/revonly")]
+    cfg = Config(year=2026, name="Sample", aliases={"Reviewer Only": ["github:revonly"]})
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude)
+    m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, merges=0,
+                    tags=[], first_seen={}, history_complete=False)
+    assert all(p["commits"] > 0 for p in m["people"])

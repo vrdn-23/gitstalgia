@@ -102,3 +102,17 @@ def test_cli_render_from_json(tmp_path):
     out = tmp_path / "o.html"
     assert main(["--from-json", str(src), "--out", str(out), "--quiet"]) == 0
     assert "<title>FromJson 2026</title>" in out.read_text()
+
+
+def test_cli_bad_branch_and_missing_json_report_cleanly(tmp_path, capsys):
+    repo = _six_commit_repo(tmp_path)
+    assert main([str(repo), "--year", "2026", "--branch", "nope", "--quiet"]) == 1
+    assert "nope" in capsys.readouterr().err
+    assert main(["--from-json", str(tmp_path / "missing.json"), "--quiet"]) == 1
+    assert "missing.json" in capsys.readouterr().err
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    import subprocess
+    subprocess.run(["git", "-C", str(empty), "init", "-q"], check=True)
+    assert main([str(empty), "--year", "2026", "--quiet"]) in (1, 2)
+    assert "Traceback" not in capsys.readouterr().err

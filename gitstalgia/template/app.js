@@ -443,7 +443,7 @@
       if (p.coauthors.length) {
         out.push(heroText(firstName(p.coauthors[0].name)), lede(`co-authored <b>${fmt(p.coauthors[0].commits)}</b> ${plural(p.coauthors[0].commits, "commit")} with you${p.coauthors.length > 1 ? `. ${p.coauthors.slice(1).map(c => `<b>${esc(firstName(c.name))}</b>`).join(" and ")} ${p.coauthors.length > 2 ? "were" : "was"} in there too` : ""}.`));
       } else if (p.reviews_given) {
-        out.push(heroNum(p.reviews_given, "reviews"), lede(`You signed off on other people's work <b>${fmt(p.reviews_given)}</b> times. Someone has to read all this.`));
+        out.push(heroNum(p.reviews_given, "reviews"), lede(`You signed off on other people's work <b>${fmt(p.reviews_given)}</b> ${plural(p.reviews_given, "time")}. Someone has to read all this.`));
       } else {
         out.push(heroNum(p.ai_assisted, plural(p.ai_assisted, "commit")), lede(`of yours listed an AI assistant as co\u2011author. <b>${pct(p.ai_assisted / p.commits)}</b> of your year.`));
       }
@@ -585,20 +585,28 @@
       this.announcer = document.getElementById("announcer");
       this.menu = document.querySelector(".menu");
       this.deck = []; this.i = -1; this.mode = "repo"; this.person = null;
-      document.querySelector(".hit-prev").addEventListener("click", () => this.prev());
-      document.querySelector(".hit-next").addEventListener("click", () => this.next());
+      const INTERACTIVE = "button, a, input, textarea, select, label, .ui, .menu, .topbar, .picker";
       document.addEventListener("keydown", e => {
         if (e.target.matches("input, textarea")) return;
-        if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter" && !e.target.matches("button, a")) { this.next(); e.preventDefault(); }
+        const onControl = e.target.matches("button, a");
+        if (e.key === "ArrowRight" || (e.key === " " || e.key === "Enter") && !onControl) { this.next(); e.preventDefault(); }
         else if (e.key === "ArrowLeft") { this.prev(); e.preventDefault(); }
         else if (e.key === "Escape") this.toggleMenu(false);
       });
-      let sx = 0, sy = 0, st = 0;
-      this.card.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; st = Date.now(); }, { passive: true });
+      // Tap/click anywhere on the card: right two thirds forward, left third back. Controls are exempt.
+      let sx = 0, sy = 0, st = 0, swiped = false, onCtl = false;
+      this.card.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; st = Date.now(); swiped = false; onCtl = !!e.target.closest(INTERACTIVE); }, { passive: true });
       this.card.addEventListener("pointerup", e => {
+        if (onCtl) return;
         const dx = e.clientX - sx, dy = e.clientY - sy;
-        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - st < 700) { dx < 0 ? this.next() : this.prev(); }
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - st < 700) { swiped = true; dx < 0 ? this.next() : this.prev(); }
       }, { passive: true });
+      this.card.addEventListener("click", e => {
+        if (swiped) { swiped = false; return; }
+        if (e.target.closest(INTERACTIVE)) return;
+        const r = this.card.getBoundingClientRect();
+        (e.clientX - r.left) / r.width < 0.34 ? this.prev() : this.next();
+      });
       document.querySelector(".chip-menu").addEventListener("click", e => { e.stopPropagation(); this.toggleMenu(); });
       document.addEventListener("click", e => { if (!this.menu.contains(e.target)) this.toggleMenu(false); });
       const prevA = el("button", { class: "arrow prev", "aria-label": "Previous", onclick: () => this.prev() }, "←");
@@ -608,8 +616,8 @@
       this.route();
     }
     route() {
-      const h = decodeURIComponent(location.hash.slice(1));
-      const params = Object.fromEntries(h.split("&").filter(Boolean).map(kv => { const i = kv.indexOf("="); return i < 0 ? [kv, true] : [kv.slice(0, i), kv.slice(i + 1)]; }));
+      const dec = v => { try { return decodeURIComponent(v); } catch { return v; } };
+      const params = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(kv => { const i = kv.indexOf("="); return i < 0 ? [dec(kv), true] : [dec(kv.slice(0, i)), dec(kv.slice(i + 1))]; }));
       const s = params.s != null ? parseInt(params.s, 10) || 0 : null;
       if (params.me != null) {
         const name = String(params.me).toLowerCase();
@@ -639,8 +647,11 @@
       const dir = i > this.i ? 1 : -1; this.i = i;
       const slide = this.deck[i];
       this.card.dataset.theme = slide.theme; document.documentElement.dataset.theme = slide.theme;
-      const old = this.stage.firstElementChild;
-      if (old) { old.classList.add("leave"); old.addEventListener("animationend", () => old.remove(), { once: true }); if (REDUCED) old.remove(); }
+      for (const old of [...this.stage.children]) {
+        if (REDUCED || old.classList.contains("leave")) { old.remove(); continue; }
+        old.classList.add("leave");
+        setTimeout(() => old.remove(), 300);
+      }
       const node = el("section", { class: "slide enter " + ["deco-a", "deco-b", "deco-c"][i % 3] + (slide.cls ? " " + slide.cls : ""), role: "group", "aria-roledescription": "slide", "aria-label": `Slide ${i + 1} of ${this.deck.length}` });
       const kids = slide.render().filter(Boolean);
       if (!kids.some(k => k.classList && k.classList.contains("spacer"))) kids.push(spacer());

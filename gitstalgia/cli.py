@@ -63,7 +63,11 @@ def main(argv: list[str] | None = None) -> int:
             print(msg, file=sys.stderr)
 
     if args.from_json:
-        model = json.loads(Path(args.from_json).read_text(encoding="utf-8"))
+        try:
+            model = json.loads(Path(args.from_json).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            print(f"gitstalgia: cannot read {args.from_json}: {e}", file=sys.stderr)
+            return EXIT_NOT_A_REPO
         out_path = Path(args.out) if args.out else Path(f"{slugify(model['meta']['name'])}-{model['meta']['year']}.html")
         html = render_html(model)
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -96,8 +100,11 @@ def main(argv: list[str] | None = None) -> int:
     except NotARepo as e:
         print(f"gitstalgia: {repo} is not a git repository ({e})", file=sys.stderr)
         return EXIT_NOT_A_REPO
+    except RuntimeError as e:
+        print(f"gitstalgia: {e}", file=sys.stderr)
+        return EXIT_NOT_A_REPO
 
-    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude)
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude, cfg.ai)
     say(f"  {sum(1 for p in people.values() if not p.is_bot):,} people, {sum(1 for p in people.values() if p.is_bot)} bots")
     if not history_complete:
         say("  shallow clone: newcomer stats skipped")

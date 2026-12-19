@@ -223,9 +223,17 @@ def tags_in_year(repo: Path, year: int, pattern: str = RELEASE_TAG_RE) -> list[t
 
 
 def merge_count(repo: Path, year: int, branch: str = "HEAD") -> int:
+    """Merge commits authored (author-local time) in ``year``."""
     since, until = window(year)
-    out = _git(repo, "rev-list", "--count", "--merges", f"--since={since}", f"--until={until}", branch)
-    return int(out.strip() or 0)
+    out = _git(repo, "log", branch, "--merges", f"--since={since}", f"--until={until}", "--format=%aI")
+    n = 0
+    for line in out.split():
+        try:
+            if datetime.fromisoformat(line).year == year:
+                n += 1
+        except ValueError:
+            continue
+    return n
 
 
 def is_shallow(repo: Path) -> bool:

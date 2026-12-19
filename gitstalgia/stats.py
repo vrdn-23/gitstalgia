@@ -197,7 +197,7 @@ def coauthor_pairs(
         had_ai = False
         for value in trailers_of(c).get("co-authored-by", []):
             other = resolve_trailer_name(value, lookup)
-            label = ai_label(other, ai_patterns)
+            label = ai_label(other, ai_patterns, trailer_identity(value)[1])
             if label:
                 had_ai = True
                 ai_by_label[label] += 1

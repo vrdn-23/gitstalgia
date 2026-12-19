@@ -1,6 +1,7 @@
 """Assemble the JSON model that gets embedded in the page, applying privacy settings."""
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from pathlib import Path
 
@@ -10,6 +11,26 @@ from gitstalgia.gitlog import Commit
 from gitstalgia.identity import Person
 from gitstalgia.personal import build_index, person_stats, rank_people
 from gitstalgia.stats import person_for, repo_stats
+
+
+EMAIL_RE = re.compile(r"<?[\w.+-]+@[\w-]+\.[\w.-]+>?")
+
+
+def scrub_emails(obj):
+    """Remove email addresses from every string in a JSON-like structure.
+
+    A string that *is* an email keeps its local part (so the person stays
+    identifiable); an email inside other text is removed."""
+    if isinstance(obj, str):
+        if EMAIL_RE.fullmatch(obj.strip()):
+            return obj.strip().strip("<>").split("@", 1)[0]
+        out = EMAIL_RE.sub("", obj)
+        return re.sub(r"\s{2,}", " ", out).strip() if out != obj else obj
+    if isinstance(obj, list):
+        return [scrub_emails(v) for v in obj]
+    if isinstance(obj, dict):
+        return {k: scrub_emails(v) for k, v in obj.items()}
+    return obj
 
 
 def _strip_subject(d: dict | None) -> dict | None:
@@ -37,7 +58,7 @@ def build_model(
     )
 
     index = build_index(commits, lookup, cfg.ai, cfg.bots)
-    humans = [p for p in people.values() if not p.is_bot and id(p) in index]
+    humans = [p for p in people.values() if not p.is_bot and id(p) in index and index[id(p)].commits]
     entries = [person_stats(p, index, repo, first_seen, history_complete) for p in humans]
     entries.sort(key=lambda e: (-e["commits"], e["name"].lower()))
     rank_people(entries)
@@ -56,6 +77,10 @@ def build_model(
             for key in ("first_commit", "last_commit", "biggest_commit"):
                 e[key] = _strip_subject(e.get(key))
             e.pop("top_words", None)
+
+    if not cfg.show_emails:
+        repo = scrub_emails(repo)
+        entries = scrub_emails(entries)
 
     return {
         "meta": {

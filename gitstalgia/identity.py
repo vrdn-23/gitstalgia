@@ -21,27 +21,43 @@ DEFAULT_BOT_PATTERNS: list[str] = [
 ]
 
 
-# Co-author identities that are AI assistants, not people. Each entry is
-# (regex, display label); a None label keeps the raw name (e.g. "vllm-agent").
-DEFAULT_AI_PATTERNS: list[str] = [
-    r"\bclaude\b", r"\bcopilot\b", r"\bcodex\b", r"\bchatgpt\b", r"\bopenai\b", r"\bcursor\b",
-    r"\bdevin\b", r"\bgemini\b", r"\baider\b", r"\bwindsurf\b", r"\bjules\b", r"-agent\b", r"\bagent\b",
+# Co-author (or author) identities that are AI assistants, not people.
+# Anchored so that humans who share a first name ("Claude Martin", "Devin Smith") stay human.
+_AI_LABELS: list[tuple[str, str | None]] = [
+    (r"^claude(\s+(opus|sonnet|haiku|code|copilot|agent|\d).*)?$", "Claude"),
+    (r"^(github\s+)?copilot$", "Copilot"),
+    (r"^(openai\s+)?codex(\s+(cli|agent).*)?$", "Codex"),
+    (r"^chatgpt$", "Codex"),
+    (r"^cursor(\s+(agent|ai))?$", "Cursor"),
+    (r"^devin(\s+ai)?$", "Devin"),
+    (r"^(google\s+)?gemini(\s+(code|cli|assist).*)?$", "Gemini"),
+    (r"^jules$", "Gemini"),
+    (r"^aider$", "Aider"),
+    (r"^windsurf$", "Windsurf"),
+    (r"-agent$", None),  # vllm-agent, repo-agent … keep the raw name
 ]
-_AI_LABELS: list[tuple[str, str]] = [
-    (r"\bclaude\b", "Claude"), (r"\bcopilot\b", "Copilot"), (r"\bcodex\b|\bchatgpt\b|\bopenai\b", "Codex"),
-    (r"\bcursor\b", "Cursor"), (r"\bdevin\b", "Devin"), (r"\bgemini\b|\bjules\b", "Gemini"),
-    (r"\baider\b", "Aider"), (r"\bwindsurf\b", "Windsurf"),
-]
+DEFAULT_AI_PATTERNS: list[str] = [rx for rx, _ in _AI_LABELS]
+# Email domains that identify an assistant regardless of the name it signs with.
+AI_DOMAINS: dict[str, str] = {
+    "anthropic.com": "Claude", "openai.com": "Codex", "cursor.com": "Cursor", "cursor.sh": "Cursor",
+    "cognition.ai": "Devin", "devin.ai": "Devin", "aider.chat": "Aider", "codeium.com": "Windsurf", "windsurf.com": "Windsurf",
+}
 
 
-def ai_label(name: str, patterns: list[str]) -> str | None:
-    """Return a grouped label when ``name`` is an AI assistant, else None."""
-    if not _matches_any(_compile(patterns), name):
+def ai_label(name: str, patterns: list[str], email: str | None = None) -> str | None:
+    """Return a grouped label when this identity is an AI assistant, else None."""
+    n = (name or "").strip()
+    if email and "@" in email:
+        domain = email.rsplit("@", 1)[1].lower()
+        for d, label in AI_DOMAINS.items():
+            if domain == d or domain.endswith("." + d):
+                return label
+    if not _matches_any(_compile(patterns), n):
         return None
-    for pat, label in _AI_LABELS:
-        if re.search(pat, name, re.IGNORECASE):
-            return label
-    return name
+    for rx, label in _AI_LABELS:
+        if re.search(rx, n, re.IGNORECASE):
+            return label or n
+    return n
 
 
 def fnv1a32(s: str) -> str:
@@ -107,6 +123,7 @@ def resolve_people(
     aliases: dict[str, list[str]],
     bot_patterns: list[str],
     exclude: list[str],
+    ai_patterns: list[str] | None = None,
 ) -> tuple[dict[str, Person], dict[str, Person]]:
     """Return ``(people_by_display_name, lookup)``.
 
@@ -126,6 +143,27 @@ def resolve_people(
             p.handles.add(handle)
         persons.append(p)
 
+    # Configured aliases first: "Display Name" = ["email", "other name", "github:handle"].
+    # They run before the name fold so an alias can also *split* two same-named people.
+    def find(value: str) -> list[Person]:
+        v = value.lower()
+        return [p for p in persons if v in p.keys()]
+
+    aliased: list[Person] = []
+    for display, values in aliases.items():
+        target = Person(name=display, names={display})
+        for value in [display, *values]:
+            for p in find(value):
+                target.absorb(p)
+                persons.remove(p)
+            if value.lower().startswith("github:"):
+                target.handles.add(value.lower())
+            elif "@" in value:
+                target.emails.add(value.lower())
+            elif value != display:
+                target.names.add(value)
+        aliased.append(target)
+
     # Same display name (case-insensitive) → same person. People change
     # employers more often than two contributors share a full name.
     by_name: dict[str, Person] = {}
@@ -137,39 +175,18 @@ def resolve_people(
         else:
             by_name[key] = p
             merged.append(p)
-    persons = merged
-
-    # Configured aliases: "Display Name" = ["email", "other name", "github:handle"].
-    def find(value: str) -> list[Person]:
-        v = value.lower()
-        return [p for p in persons if v in p.keys()]
-
-    for display, values in aliases.items():
-        target = Person(name=display, names={display})
-        for p in find(display):
-            target.absorb(p)
-            persons.remove(p)
-        for value in values:
-            if value.lower().startswith("github:"):
-                target.handles.add(value.lower())
-                continue
-            for p in find(value):
-                target.absorb(p)
-                persons.remove(p)
-            if "@" in value:
-                target.emails.add(value.lower())
-            else:
-                target.names.add(value)
-        persons.append(target)
+    persons = merged + aliased
 
     excl = _compile(exclude)
     bots = _compile(bot_patterns)
+    ai = DEFAULT_AI_PATTERNS if ai_patterns is None else ai_patterns
     people: dict[str, Person] = {}
     lookup: dict[str, Person] = {}
     for p in persons:
         if excl and _matches_any(excl, *p.names, *p.emails):
             continue
-        p.is_bot = _matches_any(bots, *p.names, *p.emails)
+        is_ai = any(ai_label(n, ai, e) for n in p.names for e in (p.emails or {None}))
+        p.is_bot = is_ai or _matches_any(bots, *p.names, *p.emails)
         people[p.name] = p
         for k in p.keys():
             lookup[k] = p

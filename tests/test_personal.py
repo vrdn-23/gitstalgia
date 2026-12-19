@@ -22,7 +22,8 @@ def test_person_stats_ana():
     commits, people, lookup, repo, first = _setup()
     p = person_stats(people["Ana"], build_index(commits, lookup), repo, first, history_complete=True)
     assert p["name"] == "Ana"
-    assert p["email_hashes"] == ["6ffd6c2d"] or len(p["email_hashes"]) == 1
+    from gitstalgia.identity import fnv1a32
+    assert p["email_hashes"] == [fnv1a32("ana@x.com")]
     assert p["commits"] == 3
     assert p["share"] == round(3 / 9, 3)
     assert p["lines"] == {"added": 104, "removed": 1, "net": 103}

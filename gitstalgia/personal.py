@@ -31,6 +31,7 @@ from gitstalgia.stats import (
     resolve_trailer_name,
     time_buckets,
     top_words,
+    trailer_identity,
     trailers_of,
     type_counts,
 )
@@ -66,7 +67,7 @@ def build_index(
         had_ai = False
         for v in t.get("co-authored-by", []):
             other = resolve_trailer_name(v, lookup)
-            if ai_label(other, ai_patterns):
+            if ai_label(other, ai_patterns, trailer_identity(v)[1]):
                 had_ai = True
                 continue
             if other == author.name or is_bot_name(other, lookup, bot_patterns):
