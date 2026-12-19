@@ -162,6 +162,7 @@ button, input { font: inherit; }
 .hero.len-14 { font-size: clamp(36px, 11.5cqw, 60px); }
 .hero.len-99 { font-size: clamp(28px, 8.4cqw, 42px); letter-spacing: -.03em; line-height: 1.02; }
 .hero .unit { display: block; font-size: .3em; font-weight: 800; letter-spacing: -.02em; margin-top: .1em; line-height: 1; color: var(--muted); }
+.hero .unit.inline { display: inline; font-size: .5em; margin: 0 0 0 .04em; }
 .hero.accent { color: var(--accent-text); }
 .lede { margin: 0; font-size: clamp(17px, 4.6cqw, 21px); line-height: 1.32; font-weight: 600; max-width: 30ch; text-wrap: pretty; }
 .lede b { font-weight: 800; }

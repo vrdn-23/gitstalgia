@@ -68,7 +68,7 @@
     const h = el("h1", { class: "hero " + lenClass(text + (unit ? " " : "")) + (opts.accent ? " accent" : "") });
     const num = el("span", { class: "num" }, REDUCED ? text : "0");
     h.append(num);
-    if (unit) h.append(el("span", { class: "unit" }, unit));
+    if (unit) h.append(el("span", { class: "unit" + (unit.length <= 2 ? " inline" : "") }, unit));
     h._count = () => {
       if (REDUCED) return;
       const t0 = performance.now(), D = 900;
@@ -187,9 +187,9 @@
     add(() => ({ id: "headline", render: () => [
       eyebrow("Together"),
       heroNum(R.commits, "commits"),
-      lede(`from <b>${fmt(R.authors)}</b> ${plural(R.authors, "person", "people")}${R.timezones.span_hours >= 2 ? `, spread across <b>${fmt(R.timezones.span_hours)}</b> hours of clock` : ""}.`),
+      lede(`from <b>${fmt(R.authors)}</b> ${plural(R.authors, "person", "people")}${R.timezones.count > 1 ? ` across <b>${R.timezones.count}</b> time zones` : ""}.`),
       spacer(),
-      foot([R.prs && Math.abs(R.prs - R.commits) / R.commits > 0.01 ? `${fmt(R.prs)} pull requests` : null, R.merges ? `${fmt(R.merges)} merges` : null, `${fmt(R.files_touched)} files touched`, `${fmt(R.timezones.count)} time zones`].filter(Boolean).join(" · ")),
+      foot([R.prs && Math.abs(R.prs - R.commits) / R.commits > 0.01 ? `${fmt(R.prs)} pull requests` : null, R.merges ? `${fmt(R.merges)} merges` : null, `${fmt(R.files_touched)} files touched`].filter(Boolean).join(" · ")),
     ]}));
 
     add(() => {
