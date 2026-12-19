@@ -99,14 +99,15 @@ One caveat: this is the same information as your `git log`. For a private reposi
 A theme changes three things at once: the **skin** (palette, type, textures), the **voice** (every line of copy, including the names and blurbs of all eleven archetypes and six time personas) and the **stage** (how the slides are presented). The statistics never change, and every theme passes the same browser test: buttons, name picker, both decks, share card, keyboard, deep links.
 
 <p align="center">
-  <img src="docs/screenshots/themes/one-piece.png" width="140" alt="One Piece">
-  <img src="docs/screenshots/themes/terminal.png" width="140" alt="Terminal">
-  <img src="docs/screenshots/themes/broadsheet.png" width="140" alt="Broadsheet">
-  <img src="docs/screenshots/themes/arcade.png" width="140" alt="Arcade">
-  <img src="docs/screenshots/themes/mission-control.png" width="140" alt="Mission Control">
-  <img src="docs/screenshots/themes/casefile.png" width="140" alt="Case File">
-  <img src="docs/screenshots/themes/tarot.png" width="140" alt="Tarot">
-  <img src="docs/screenshots/themes/retro-os.png" width="140" alt="Retro OS">
+  <img src="docs/screenshots/themes/wrapped.png" width="270" alt="Wrapped (default)">
+  <img src="docs/screenshots/themes/one-piece.png" width="270" alt="One Piece">
+  <img src="docs/screenshots/themes/terminal.png" width="270" alt="Terminal">
+  <img src="docs/screenshots/themes/broadsheet.png" width="270" alt="Broadsheet">
+  <img src="docs/screenshots/themes/arcade.png" width="270" alt="Arcade">
+  <img src="docs/screenshots/themes/mission-control.png" width="270" alt="Mission Control">
+  <img src="docs/screenshots/themes/casefile.png" width="270" alt="Case File">
+  <img src="docs/screenshots/themes/tarot.png" width="270" alt="Tarot">
+  <img src="docs/screenshots/themes/retro-os.png" width="270" alt="Retro OS">
 </p>
 
 | `--theme` | Stage | The year as… | Archetypes become… |
@@ -196,7 +197,9 @@ uv run pytest                # 100+ tests; each builds a real git repo in a temp
 uv run ruff check gitstalgia tests
 ```
 
-CI runs the same two commands on Ubuntu with Python 3.13, then renders this repository in every theme and runs the browser smoke test on each page. Releasing: bump `__version__` in `gitstalgia/__init__.py`, commit, then `git tag vX.Y.Z && git push origin vX.Y.Z`; the release workflow tests, builds, publishes to PyPI via trusted publishing and creates the GitHub release.
+CI runs the same two commands on Ubuntu with Python 3.13, then renders this repository in every theme and runs the browser smoke test on each page.
+
+Releases are cut by [release-please](https://github.com/googleapis/release-please): write [conventional commits](https://www.conventionalcommits.org/) (`feat:` bumps the minor version, `fix:` the patch, `feat!:` a breaking change), and a "chore(main): release X.Y.Z" pull request stays open on `main` with the changelog and the version bump in `gitstalgia/__init__.py`. Merging it tags `vX.Y.Z`, creates the GitHub release, and the release workflow tests, builds and publishes that tag to PyPI through trusted publishing. Nothing is bumped by hand.
 
 Two Playwright scripts (`npm i playwright && npx playwright install chromium`, run from a folder where `playwright` resolves) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives generated pages with real clicks and typing (buttons, picker, engine-specific navigation, both decks, share card and PNG, keyboard, malformed hashes), reading button labels from each page's own vocabulary so every theme is held to the same contract.
 
