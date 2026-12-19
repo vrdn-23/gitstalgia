@@ -117,7 +117,7 @@ A theme changes three things at once: the **skin** (palette, type, textures), th
 
 The share image follows the theme too: a wanted poster, a terminal screen, a tarot card, a mission patch, a dialog box, a hi-score table. The pictures at the top of this page show one slide from each.
 
-Themes are directories under `gitstalgia/themes/`: a `theme.toml` (metadata and vocabulary), a `theme.css` (skin) and an optional `theme.js` (hooks for charts, decorations and the share painter). The vocabulary is templated (`{commits}`, `{fixes|fire|fires}`) from numbers the model already carries, so adding a theme is writing copy and CSS, not statistics code; a test checks every theme's placeholders against the contract in `gitstalgia/themes/__init__.py`.
+Themes are directories under `gitstalgia/themes/`: a `theme.toml` (metadata and vocabulary), a `theme.css` (skin) and an optional `theme.js` (hooks for charts, decorations and the share painter). The default theme's `theme.toml` holds the default copy; other themes override the lines they re-voice, templated (`{commits}`, `{fixes|fire|fires}`) from numbers the model already carries. Adding a theme is writing copy and CSS, not statistics code; a test checks every theme's placeholders against the contract in `gitstalgia/themes/__init__.py`. [docs/THEMES.md](docs/THEMES.md) documents the files, the vocabulary placeholders, the JavaScript hooks and the page context they receive.
 
 ## What's in the story
 

@@ -13,18 +13,11 @@ window.gitstalgiaTheme = (() => {
   }
 
   function heatmap(byDay, peakDate, ctx) {
-    const { el, parseDate, RANGE, plural } = ctx;
-    const start = parseDate(RANGE.start), end = parseDate(RANGE.end), startCol = (start.getDay() + 6) % 7;
-    const vals = Object.values(byDay), max = Math.max(1, ...vals);
+    const { el, plural, dayGrid } = ctx;
+    const { startCol, max, cells } = dayGrid(byDay);
     const rows = Array.from({ length: 7 }, () => []);
     for (let i = 0; i < startCol; i++) rows[i].push(null);
-    let col = 0;
-    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      const v = byDay[key] || 0, row = (d.getDay() + 6) % 7;
-      rows[row].push({ key, v });
-      if (row === 6) col++;
-    }
+    cells.forEach((c, i) => rows[(i + startCol) % 7].push(c));
     const pre = el("pre", { class: "ascii-heat", role: "img", "aria-label": "Commits per day" });
     rows.forEach((cells, r) => {
       cells.forEach(c => {
@@ -46,9 +39,8 @@ window.gitstalgiaTheme = (() => {
   }
 
   function shareCanvas(p, ctx) {
-    const { archetypeOf, shareStats, wrapText, cssVar, strip } = ctx;
-    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const x = c.getContext("2d"), fg = "#39ff88", bright = "#d6ffcc", dim = "rgba(57,255,136,.6)";
+    const { archetypeOf, shareStats, wrapText, cssVar, strip, newCanvas } = ctx;
+    const { c, x, W, H } = newCanvas(), fg = "#39ff88", bright = "#d6ffcc", dim = "rgba(57,255,136,.6)";
     const mono = cssVar("--mono", "Menlo, monospace");
     x.fillStyle = "#04110a"; x.fillRect(0, 0, W, H);
     for (let y = 0; y < H; y += 4) { x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(0, y, W, 1); }

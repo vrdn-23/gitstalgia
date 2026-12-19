@@ -4,7 +4,7 @@
      me    : personal slides → share card
    Themes (see gitstalgia/themes/) change three things here:
      voice  : every string goes through V(key, vars); the vocabulary arrives in #gitstalgia-theme
-     stage  : one of four layout engines (stories, scroll, terminal, windows) presents the same slides
+     stage  : one of four layout engines (template/engines/*.js) presents the same slides
      hooks  : window.gitstalgiaTheme may replace the hero number, charts, share card and PNG painter
    Navigation: tap zones (stories), ← → Space, swipe. Deep links: #repo&s=N, #me=<name>&s=N, #pick */
 (async () => {
@@ -51,6 +51,7 @@
   const shortDate = s => parseDate(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" }).replace(/ /g, " ");
   const hour12 = h => h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? h + "am" : (h - 12) + "pm";
   const firstName = n => (n || "").trim().split(/\s+/)[0] || n;
+  const initials = n => (n || "").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
   const plural = (n, one, many) => n === 1 ? one : (many || one + "s");
   const lenClass = s => { const L = String(s).length; return L <= 4 ? "" : L <= 5 ? "len-5" : L <= 7 ? "len-7" : L <= 9 ? "len-9" : L <= 14 ? "len-14" : "len-99"; };
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -189,22 +190,25 @@
     return el("div", { class: "viz" }, wrap);
   }
 
-  function baseHeatmap(byDay, peakDate) {
-    const start = parseDate(RANGE.start), end = parseDate(RANGE.end);
-    const startCol = (start.getDay() + 6) % 7; // Monday-first
-    const grid = el("div", { class: "heat", role: "img", "aria-label": "Commits per day" });
-    const months = el("div", { class: "heat-months" });
-    const vals = Object.values(byDay); const max = Math.max(1, ...vals);
-    const lvl = v => !v ? "" : v >= max * .75 ? "l4" : v >= max * .4 ? "l3" : v > 1 || max <= 2 ? "l2" : "l1";
-    for (let i = 0; i < startCol; i++) grid.append(el("i", { class: "hidden" }));
-    const cells = [];
+  /* the day cells of the range, Monday-first: {startCol, max, cells:[{key, v, first, month}]} (themes draw their own heatmaps from it) */
+  function dayGrid(byDay) {
+    const start = parseDate(RANGE.start), end = parseDate(RANGE.end), cells = [];
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      const v = byDay[key] || 0;
-      cells.push(el("i", { class: lvl(v) + (key === peakDate ? " peak" : ""), title: `${key}: ${v} ${plural(v, "commit")}` }));
-      if (d.getDate() === 1) months.append(el("span", { style: `grid-column:${Math.floor((cells.length - 1 + startCol) / 7) + 1}` }, MONTHS_S[d.getMonth()][0]));
+      cells.push({ key, v: byDay[key] || 0, first: d.getDate() === 1, month: d.getMonth() });
     }
-    grid.append(...cells);
+    return { startCol: (start.getDay() + 6) % 7, max: Math.max(1, ...Object.values(byDay)), cells };
+  }
+  function baseHeatmap(byDay, peakDate) {
+    const { startCol, max, cells } = dayGrid(byDay);
+    const grid = el("div", { class: "heat", role: "img", "aria-label": "Commits per day" });
+    const months = el("div", { class: "heat-months" });
+    const lvl = v => !v ? "" : v >= max * .75 ? "l4" : v >= max * .4 ? "l3" : v > 1 || max <= 2 ? "l2" : "l1";
+    for (let i = 0; i < startCol; i++) grid.append(el("i", { class: "hidden" }));
+    cells.forEach(({ key, v, first, month }, i) => {
+      grid.append(el("i", { class: lvl(v) + (key === peakDate ? " peak" : ""), title: `${key}: ${v} ${plural(v, "commit")}` }));
+      if (first) months.append(el("span", { style: `grid-column:${Math.floor((i + startCol) / 7) + 1}` }, MONTHS_S[month][0]));
+    });
     const cols = Math.ceil((cells.length + startCol) / 7);
     grid.style.gridAutoFlow = "column"; grid.style.gridTemplateRows = "repeat(7, 1fr)"; grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
     months.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
@@ -215,9 +219,9 @@
   const ref = (label, r, showSubject) => el("div", { class: "ref" }, el("div", { class: "d" }, `${label} · ${shortDate(r.date)}`), showSubject && r.subject ? el("div", { class: "s clamp2" }, r.subject) : null);
 
   /* ---------- theme hook context ---------- */
-  const CTX = { el, svg, fmt, compact, pct, esc, V, Vt, tpl, plural, firstName, parseDate, shortDate, longDate, hour12,
+  const CTX = { el, svg, fmt, compact, pct, esc, V, Vt, tpl, plural, firstName, initials, parseDate, shortDate, longDate, hour12,
     MONTHS, MONTHS_S, DAYS, MONTH_IDX, RANGE, FULL, PERIOD, YEAR, NAME, REDUCED, META, REPO, PEOPLE, THEME,
-    archetypeOf, personaOf, lenClass, heroText, stackedShares, board, cloud, tiles, ref };
+    archetypeOf, personaOf, lenClass, heroText, stackedShares, board, cloud, tiles, ref, dayGrid };
   const hook = (name, fallback) => (...args) => {
     if (typeof HOOKS[name] !== "function") return fallback(...args);
     try { return HOOKS[name](...args, CTX, fallback); }
@@ -623,9 +627,18 @@
     for (let sz = size; sz >= minSize; sz -= 2) { ctx.font = `${weight} ${sz}px ${family}`; if (ctx.measureText(String(text)).width <= maxW) return sz; }
     return minSize;
   }
+  /* a share-card canvas (1080×1350) and its 2d context */
+  function newCanvas() {
+    const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+    return { c, x: c.getContext("2d"), W: c.width, H: c.height };
+  }
+  /* deterministic speckle: `count` dots of `fill`, seeded so the PNG is reproducible */
+  function noise(x, W, H, count, seed, fill) {
+    x.fillStyle = fill;
+    for (let i = 0; i < count; i++) { seed = (seed * 16807) % 2147483647; const px = seed % W; seed = (seed * 16807) % 2147483647; x.fillRect(px, seed % H, 2, 2); }
+  }
   function baseShareCanvas(p) {
-    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const ctx = c.getContext("2d");
+    const { c, x: ctx, W, H } = newCanvas();
     const bg1 = cssVar("--share-bg1", "#5a2fd0"), bg2 = cssVar("--share-bg2", "#1f6bff"), fg = cssVar("--share-fg", "#f6f3ff");
     const accent = cssVar("--share-accent", "#ffd166"), family = cssVar("--share-font", cssVar("--font", "system-ui, sans-serif"));
     const grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, bg1); grad.addColorStop(1, bg2);
@@ -660,7 +673,7 @@
     ctx.fillText(Vt("share.brand").toUpperCase(), pad, H - 90); ctx.letterSpacing = "0px"; dim(1);
     return c;
   }
-  Object.assign(CTX, { wrapText, fitText, cssVar, baseShareCanvas, strip });
+  Object.assign(CTX, { wrapText, fitText, cssVar, newCanvas, noise, baseShareCanvas, strip });
   const renderShareCanvas = p => hook("shareCanvas", baseShareCanvas)(p);
   function downloadPng(p) {
     renderShareCanvas(p).toBlob(blob => {
@@ -702,141 +715,10 @@
     return box;
   }
 
-  /* ---------- layout engines ----------
-     Each engine places slides; the player owns decks, routing and chrome. show() returns the slide node it displayed. */
-  const stories = {
-    tapNav: true,
-    mount() {},
-    reset(pl) { pl.stage.replaceChildren(); },
-    show(pl, i) {
-      const node = pl.build(i);
-      pl.card.dataset.theme = node.dataset.theme; document.documentElement.dataset.theme = node.dataset.theme;
-      for (const old of [...pl.stage.children]) {
-        if (REDUCED || old.classList.contains("leave")) { old.remove(); continue; }
-        old.classList.add("leave");
-        setTimeout(() => old.remove(), 300);
-      }
-      node.classList.add("enter");
-      pl.stage.append(node);
-      pl.reveal(node);
-      return node;
-    },
-  };
-
-  const scroll = {
-    tapNav: false,
-    mount(pl) {
-      // reveal a slide when any part of it is on screen (works for slides taller than the stage too)
-      pl.observer = new IntersectionObserver(entries => {
-        for (const e of entries) if (e.isIntersecting) {
-          const i = Number(e.target.dataset.i);
-          if (pl.scrolling && i !== pl.scrollTarget) continue;   // a smooth jump passes slides without revealing them
-          pl.reveal(e.target);
-        }
-      }, { root: pl.stage, threshold: 0 });
-      // the current slide is the one at the top edge of the stage (a reading position), pinned to the first/last at the ends
-      const current = () => {
-        const st = pl.stage, nodes = pl.nodes || [];
-        if (!nodes.length) return -1;
-        if (st.scrollTop <= 2) return 0;
-        if (st.scrollTop + st.clientHeight >= st.scrollHeight - 2) return nodes.length - 1;
-        const probe = st.scrollTop + Math.min(60, st.clientHeight * .1);
-        return Math.max(0, nodes.findIndex(n => probe < n.offsetTop + n.offsetHeight));
-      };
-      let raf = 0;
-      pl.stage.addEventListener("scroll", () => {
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => {
-          const i = current();
-          if (pl.scrolling) { if (i === pl.scrollTarget) pl.scrolling = false; return; }   // a jump is over when it arrives
-          if (i >= 0 && i !== pl.i) pl.setCurrent(i);
-        });
-      }, { passive: true });
-    },
-    reset(pl) {
-      pl.observer.disconnect();
-      pl.stage.replaceChildren(...pl.deck.map((_, i) => pl.build(i)));
-      pl.nodes = [...pl.stage.children];
-      pl.nodes.forEach(n => pl.observer.observe(n));
-      pl.stage.scrollTop = 0;
-      document.documentElement.dataset.theme = pl.nodes[0] ? pl.nodes[0].dataset.theme : "";
-    },
-    show(pl, i, dir, silent) {
-      const target = pl.nodes[i], instant = REDUCED || silent;
-      pl.scrolling = true; pl.scrollTarget = i; clearTimeout(pl._scrollT);
-      target.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
-      pl._scrollT = setTimeout(() => { pl.scrolling = false; }, instant ? 50 : 1500);  // fallback where scrollend is missing
-      pl.reveal(target);
-      return target;
-    },
-  };
-
-  const terminal = {
-    tapNav: false,
-    mount(pl) { pl.blocks = []; pl.user = (PEOPLE[0] ? "you" : "guest"); },
-    reset(pl) { pl.stage.replaceChildren(); pl.blocks = []; },
-    show(pl, i, dir, silent) {
-      // the screen always shows blocks 0..i: append missing ones (only the last types), drop the ones past i
-      while (pl.blocks.length > i + 1) pl.blocks.pop().remove();
-      for (let k = pl.blocks.length; k <= i; k++) {
-        const n = pl.build(k), slide = pl.deck[k];
-        const block = el("section", { class: "block", "data-theme": n.dataset.theme },
-          el("div", { class: "prompt", "aria-hidden": "true" }, el("span", { class: "ps1" }, `${pl.user}@git`), el("span", { class: "sep" }, ":~$ "), el("span", { class: "cmd" }, `gitstalgia ${slide.id}`), el("span", { class: "cursor" })),
-          n);
-        n.classList.add("out");
-        pl.stage.append(block); pl.blocks.push(block);
-        const animate = k === i && !REDUCED && !silent;
-        if (animate) {
-          const cmd = block.querySelector(".cmd"), full = cmd.textContent; cmd.textContent = "";
-          n.classList.add("typing");
-          let j = 0; const t = setInterval(() => { cmd.textContent = full.slice(0, ++j); if (j >= full.length) { clearInterval(t); n.classList.remove("typing"); pl.reveal(n); pl.stage.scrollTop = pl.stage.scrollHeight; } }, 22);
-        } else pl.reveal(n);
-      }
-      pl.stage.querySelectorAll(".block .cursor").forEach((c, k, all) => c.classList.toggle("on", k === all.length - 1));
-      const node = pl.blocks[i].querySelector(".slide");
-      document.documentElement.dataset.theme = node.dataset.theme;
-      requestAnimationFrame(() => { pl.stage.scrollTop = pl.stage.scrollHeight; });
-      return node;
-    },
-  };
-
-  const windows = {
-    tapNav: false,
-    mount(pl) {
-      pl.wins = [];
-      pl.taskbar = el("div", { class: "taskbar ui" },
-        el("button", { class: "start", type: "button", "aria-haspopup": "true", onclick: e => { e.stopPropagation(); pl.toggleMenu(); } }, Vt("nav.menu")),
-        el("div", { class: "tasks" }),
-        el("div", { class: "tray" }, META.generated_at));
-      pl.card.append(pl.taskbar);
-    },
-    reset(pl) { pl.stage.replaceChildren(); pl.wins = []; this.tasks(pl); },
-    tasks(pl) {
-      pl.taskbar.querySelector(".tasks").replaceChildren(...pl.wins.map(w => el("button", { type: "button", class: w.i === pl.i ? "on" : "", onclick: () => pl.go(w.i) }, w.title)));
-    },
-    show(pl, i) {
-      for (const w of pl.wins.filter(w => w.i > i)) { w.node.remove(); }
-      pl.wins = pl.wins.filter(w => w.i <= i);
-      let win = pl.wins.find(w => w.i === i);
-      if (!win) {
-        const node = pl.build(i), n = pl.deck.length, eb = node.querySelector(".eyebrow");
-        const title = eb ? eb.textContent : pl.deck[i].id;
-        const frame = el("section", { class: "win", "data-theme": node.dataset.theme, style: `--k:${pl.wins.length % 5}` },
-          el("div", { class: "titlebar ui" }, el("span", { class: "t" }, `${title} — ${Vt("nav.slide", { i: i + 1, n })}`),
-            // closing window i closes it and everything stacked above it
-            el("button", { class: "x", type: "button", "aria-label": "Close", onclick: () => pl.go(i - 1) }, "×")),
-          el("div", { class: "body" }, node));
-        pl.stage.append(frame); win = { i, node: frame, slide: node, title }; pl.wins.push(win);
-        while (pl.wins.length > 4) pl.wins.shift().node.remove();
-      }
-      pl.wins.forEach(w => { w.node.classList.toggle("behind", w !== win); w.node.style.zIndex = w === win ? 10 : 1 + w.i % 8; });
-      document.documentElement.dataset.theme = win.slide.dataset.theme;
-      pl.reveal(win.slide);
-      this.tasks(pl);
-      return win.slide;
-    },
-  };
-  const ENGINES = { stories, scroll, terminal, windows };
+  /* ---------- layout engine ----------
+     The theme's engine (template/engines/<name>.js) is inlined before this script and registers itself on
+     window.gitstalgiaEngines as a factory taking the page context. */
+  const ENGINES = window.gitstalgiaEngines || {};
 
   /* ---------- player ---------- */
   class Player {
@@ -847,7 +729,7 @@
       this.announcer = document.getElementById("announcer");
       this.menu = document.querySelector(".menu");
       this.deck = []; this.i = -1; this.mode = "repo"; this.person = null;
-      this.engine = ENGINES[THEME.engine] || stories;
+      this.engine = (ENGINES[THEME.engine] || Object.values(ENGINES)[0])(CTX);
       this.progressStyle = THEME.progress || "segments";
       this.engine.mount(this);
       const INTERACTIVE = "button, a, input, textarea, select, label, .ui, .menu, .topbar, .picker, .taskbar, .titlebar";

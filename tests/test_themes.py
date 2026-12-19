@@ -145,3 +145,16 @@ def test_render_single_pass_markers_in_user_text():
     html = render_html(tiny_model(meta={"name": "__TITLE__ ${x} /*__JS__*/", "year": 2026}))
     assert "<title>__TITLE__ ${x} /*__JS__*/ 2026</title>" in html
     assert html.count("/*__JS__*/") == 1  # the one inside the title, not an unfilled marker
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+def test_every_engine_has_a_file_that_cannot_break_out_of_its_tag(engine):
+    js = (TEMPLATE_DIR / "engines" / f"{engine}.js").read_text(encoding="utf-8")
+    assert f"gitstalgiaEngines ??= {{}}).{engine} =" in js
+    assert "</script" not in js.lower()
+
+
+def test_render_inlines_only_the_themes_engine():
+    html = render_html(tiny_model(), theme=load_theme("broadsheet"))
+    assert "gitstalgiaEngines ??= {}).scroll =" in html
+    assert ").stories =" not in html and "/*__ENGINE_JS__*/" not in html

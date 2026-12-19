@@ -7,9 +7,8 @@ window.gitstalgiaTheme = (() => {
     if (!sunken) { x.fillStyle = "#000"; x.fillRect(X + W, Y + 2, 2, H); x.fillRect(X + 2, Y + H, W, 2); }
   }
   function shareCanvas(p, ctx) {
-    const { archetypeOf, shareStats, wrapText, cssVar, strip } = ctx;
-    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const x = c.getContext("2d"), font = cssVar("--font", "Tahoma, sans-serif");
+    const { archetypeOf, shareStats, wrapText, cssVar, strip, newCanvas } = ctx;
+    const { c, x, W, H } = newCanvas(), font = cssVar("--font", "Tahoma, sans-serif");
     x.fillStyle = "#008080"; x.fillRect(0, 0, W, H);
     // window
     const wx = 70, wy = 220, ww = W - 140, wh = 900;

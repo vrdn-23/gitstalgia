@@ -33,7 +33,7 @@ gitstalgia = "gitstalgia.cli:main"
 packages = ["gitstalgia", "gitstalgia.themes"]
 
 [tool.setuptools.package-data]
-gitstalgia = ["template/*", "themes/*/theme.*"]
+gitstalgia = ["template/*", "template/engines/*", "themes/*/theme.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

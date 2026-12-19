@@ -18,9 +18,8 @@ window.gitstalgiaTheme = (() => {
       el("div", { class: "brand" }, Vt("share.brand")));
   }
   function shareCanvas(p, ctx) {
-    const { archetypeOf, shareStats, wrapText, cssVar, strip } = ctx;
-    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const x = c.getContext("2d"), font = cssVar("--font", "Georgia, serif"), ink = "#1b1038", gold = "#b08d2e", dim = "#8a6a14";
+    const { archetypeOf, shareStats, wrapText, cssVar, strip, newCanvas } = ctx;
+    const { c, x, W, H } = newCanvas(), font = cssVar("--font", "Georgia, serif"), ink = "#1b1038", gold = "#b08d2e", dim = "#8a6a14";
     x.fillStyle = "#1b1038"; x.fillRect(0, 0, W, H);
     const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#f1e7d0"); g.addColorStop(1, "#e9dcbf");
     const rr = (X, Y, Wd, Ht, r) => { x.beginPath(); x.roundRect(X, Y, Wd, Ht, r); };
