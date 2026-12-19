@@ -67,8 +67,8 @@ class Classifier:
     def from_patterns(cls, bots: Iterable[str], ai: Iterable[str], exclude: Iterable[str]) -> Classifier:
         return cls(_compile(bots), _compile(ai), _compile(exclude))
 
-    def is_bot(self, name: str, email: str) -> bool:
-        return _matches_any(self.bots, name, email)
+    def is_bot(self, *values: str) -> bool:
+        return _matches_any(self.bots, *values)
 
     def is_excluded(self, *values: str) -> bool:
         return _matches_any(self.exclude, *values)
@@ -198,8 +198,8 @@ def resolve_people(
     for p in persons:
         if rules.is_excluded(*p.names, *p.emails):
             continue
-        emails = p.emails or {""}
-        p.is_bot = any(rules.ai_label(n, e) or rules.is_bot(n, e) for n in p.names for e in emails)
+        emails = p.emails or {""}  # an alias-only person may have no email yet
+        p.is_bot = rules.is_bot(*p.names, *p.emails) or any(rules.ai_label(n, e) for n in p.names for e in emails)
         people[p.name] = p
         for k in p.keys():
             lookup[k] = p

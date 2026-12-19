@@ -13,9 +13,9 @@ from gitstalgia.model import build_model
 def _model(**cfg_over):
     commits = sample_commits()
     cfg = load_config(None, {"year": 2026, "name": "Sample", **cfg_over})
-    people, lookup = resolve_people(commits, cfg.aliases, cfg.classifier())
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.rules)
     first = {"ana@x.com": datetime.fromisoformat("2024-01-01T00:00:00+00:00")}
-    return build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, rules=cfg.classifier(), merges=0,
+    return build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, merges=0,
                        tags=[], first_seen=first, history_complete=True)
 
 
@@ -75,8 +75,8 @@ def test_model_scrubs_emails_from_trailer_names_and_author_names():
            [FileChange(2, 0, "src/a.py")], body="Co-authored-by: Pat Lee pat.lee@amd.com\nReviewed-by: <rev@x.com>"),
     ]
     cfg = load_config(None, {"year": 2026, "name": "Sample"})
-    people, lookup = resolve_people(commits, cfg.aliases, cfg.classifier())
-    m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, rules=cfg.classifier(), merges=0,
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.rules)
+    m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, merges=0,
                     tags=[], first_seen={}, history_complete=False)
     leaks = [s for s in _strings(m) if EMAIL_RE.search(s)]
     assert leaks == []
@@ -87,8 +87,8 @@ def test_model_excludes_people_with_no_commits():
     commits = sample_commits() + [mk("Ana", "ana@x.com", "2026-03-03T10:00:00+00:00", "feat: approved",
                                      [FileChange(1, 0, "src/a.py")], body="Approved by: https://github.com/revonly")]
     cfg = load_config(None, {"year": 2026, "name": "Sample", "aliases": {"Reviewer Only": ["github:revonly"]}})
-    people, lookup = resolve_people(commits, cfg.aliases, cfg.classifier())
-    m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, rules=cfg.classifier(), merges=0,
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.rules)
+    m = build_model(cfg, Path("/tmp/sample"), commits=commits, people=people, lookup=lookup, merges=0,
                     tags=[], first_seen={}, history_complete=False)
     assert all(p["commits"] > 0 for p in m["people"])
 

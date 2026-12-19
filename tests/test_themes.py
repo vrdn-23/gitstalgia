@@ -21,6 +21,8 @@ from gitstalgia.themes import (
 
 NAMES = [t.name for t in list_themes()]
 PLACEHOLDER = re.compile(r"\{!?([a-z_]+)(?:\|[^}]*)?\}")
+RAW = re.compile(r"\{!([a-z_]+)")
+MARKERS = ("__TITLE__", "__SKIN__", "__ENGINE__", "/*__CSS__*/", "/*__JS__*/", "/*__ENGINE_JS__*/", "__DATA_BLOCK__")
 
 
 def test_list_themes_default_first_then_alphabetical():
@@ -37,11 +39,9 @@ def test_theme_is_well_formed(name):
     assert t.progress in {"segments", "route", "dots", "none"}
     if name != "wrapped":
         assert len(t.css) > 500, "a theme needs a real skin"
-        assert set(t.vocab["archetypes"]) == set(ARCHETYPE_IDS)
-        assert set(t.vocab["personas"]) == set(PERSONA_IDS)
-        for group in ("archetypes", "personas"):
-            for entry in t.vocab[group].values():
-                assert entry["title"] and entry["blurb"]
+        assert set(t.archetypes) == set(ARCHETYPE_IDS) and set(t.personas) == set(PERSONA_IDS)
+        for entry in [*t.archetypes.values(), *t.personas.values()]:
+            assert entry["title"] and entry["blurb"]
         # every palette the theme rotates through is defined in its CSS
         for p in [*t.palettes, *t.fixed.values()]:
             assert f'[data-theme="{p}"]' in t.css, f"{name}: palette {p} missing from theme.css"
@@ -51,25 +51,24 @@ def test_theme_is_well_formed(name):
 def test_vocab_keys_and_placeholders_are_known(name):
     t = load_theme(name)
     for key, value in t.vocab.items():
-        if key in ("archetypes", "personas"):
-            allowed = (ARCHETYPE_VARS if key == "archetypes" else PERSONA_VARS) | COMMON_VARS
-            for aid, entry in value.items():
-                for field in ("title", "blurb"):
-                    used = set(PLACEHOLDER.findall(entry[field]))
-                    assert used <= allowed, f"{name}: {key}.{aid}.{field} uses {used - allowed}"
-            continue
         assert key in VOCAB_VARS, f"{name}: unknown vocab key {key}"
         assert isinstance(value, str)
         used = set(PLACEHOLDER.findall(value))
         allowed = VOCAB_VARS[key] | COMMON_VARS
         assert used <= allowed, f"{name}: {key} uses {used - allowed}"
+    for group, allowed in (("archetypes", ARCHETYPE_VARS), ("personas", PERSONA_VARS)):
+        for aid, entry in getattr(t, group).items():
+            for field in ("title", "blurb"):
+                used = set(PLACEHOLDER.findall(entry[field]))
+                assert used <= allowed | COMMON_VARS, f"{name}: {group}.{aid}.{field} uses {used - allowed}"
+                assert not RAW.findall(entry[field]), f"{name}: {group}.{aid}.{field} must not insert raw HTML"
 
 
 def test_wrapped_vocab_is_the_contract():
     """The default theme's vocabulary defines every key; VOCAB_VARS says which placeholders each may use."""
     wrapped = load_theme("wrapped").vocab
     assert set(wrapped) == set(VOCAB_VARS)
-    assert set(re.findall(r"\{!([a-z_]+)", " ".join(wrapped.values()))) == HTML_VARS
+    assert set(RAW.findall(" ".join(wrapped.values()))) == HTML_VARS
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -102,14 +101,9 @@ def test_render_theme_block_is_script_safe():
 @pytest.mark.parametrize("name", NAMES)
 def test_raw_placeholders_only_for_html_vars(name):
     t = load_theme(name)
-    raw = re.compile(r"\{!([a-z_]+)")
     escaped = re.compile(r"\{([a-z_]+)(?:\|[^}]*)?\}")
     for key, value in t.vocab.items():
-        if key in ("archetypes", "personas"):
-            for entry in value.values():
-                assert not raw.findall(entry["title"] + entry["blurb"]), f"{name}: {key} must not insert raw HTML"
-            continue
-        for v in raw.findall(value):
+        for v in RAW.findall(value):
             assert v in HTML_VARS, f"{name}: {key} inserts {v!r} raw, but it is user text"
         for v in escaped.findall(value):
             assert v not in HTML_VARS, f"{name}: {key} escapes {v!r}, which carries HTML"
@@ -118,9 +112,9 @@ def test_raw_placeholders_only_for_html_vars(name):
 @pytest.mark.parametrize("name", NAMES)
 def test_theme_assets_cannot_break_out_of_their_tags(name):
     t = load_theme(name)
-    assert "</script" not in t.js.lower() and "</style" not in t.css.lower()
-    for marker in ("__TITLE__", "__SKIN__", "__ENGINE__", "/*__CSS__*/", "/*__JS__*/", "__DATA_BLOCK__"):
-        assert marker not in t.js and marker not in t.css, f"{name}: asset contains {marker}"
+    assert "</script" not in (t.js + t.engine_js).lower() and "</style" not in t.css.lower()
+    for marker in MARKERS:
+        assert marker not in t.js + t.engine_js + t.css, f"{name}: asset contains {marker}"
 
 
 @pytest.mark.parametrize("bad", ["../wrapped", "Wrapped", "", 7])
@@ -146,11 +140,11 @@ def test_render_single_pass_markers_in_user_text():
     assert html.count("/*__JS__*/") == 1  # the one inside the title, not an unfilled marker
 
 
-@pytest.mark.parametrize("engine", ENGINES)
-def test_every_engine_has_a_file_that_cannot_break_out_of_its_tag(engine):
-    js = (TEMPLATE_DIR / "engines" / f"{engine}.js").read_text(encoding="utf-8")
-    assert f"gitstalgiaEngines ??= {{}}).{engine} =" in js
-    assert "</script" not in js.lower()
+def test_engines_are_discovered_from_their_files_and_register_themselves():
+    assert ENGINES == ("scroll", "stories", "terminal", "windows")
+    for engine in ENGINES:
+        js = (TEMPLATE_DIR / "engines" / f"{engine}.js").read_text(encoding="utf-8")
+        assert f"gitstalgiaEngines ??= {{}}).{engine} =" in js
 
 
 def test_render_inlines_only_the_themes_engine():

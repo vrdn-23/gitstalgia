@@ -82,46 +82,45 @@ def test_group_by_email_most_frequent_name():
 
 
 @pytest.mark.parametrize(
-    "commits, aliases, expected_people, merged",
+    "commits, aliases, expected_people, who, merged",
     [
         pytest.param(
             [c("Jane Doe", "jane@new.com"), c("jdoe", "jane@old.com"), c("Bo", "bo@x.com")],
             {"Jane Doe": ["jane@old.com", "github:janedoe"]},
-            {"Jane Doe", "Bo"}, {"jane@new.com", "jane@old.com", "github:janedoe", "jdoe"},
+            {"Jane Doe", "Bo"}, "Jane Doe", {"jane@new.com", "jane@old.com", "github:janedoe", "jdoe"},
             id="emails-and-handle",
         ),
         pytest.param(
             [c("Jane Doe", "jane@new.com"), c("J. Doe", "other@corp.com")],
             {"Jane Doe": ["J. Doe"]},
-            {"Jane Doe"}, {"jane@new.com", "other@corp.com", "j. doe"},
+            {"Jane Doe"}, "Jane Doe", {"jane@new.com", "other@corp.com", "j. doe"},
             id="by-name-without-email",
         ),
         pytest.param(
             [c("Jane Doe", "jane@new.com"), c("janedoe", "123+janedoe@users.noreply.github.com")],
             {"Jane Doe": ["github:janedoe"]},
-            {"Jane Doe"}, {"github:janedoe", "123+janedoe@users.noreply.github.com"},
+            {"Jane Doe"}, "Jane Doe", {"github:janedoe", "123+janedoe@users.noreply.github.com"},
             id="noreply-handle-merges",
         ),
         pytest.param(
             [c("Wei Li", "wei.li@amd.com"), c("Wei Li", "wli@nvidia.com")],
             {"Wei Li (AMD)": ["wei.li@amd.com"]},
-            {"Wei Li (AMD)", "Wei Li"}, {"wei.li@amd.com"},
+            {"Wei Li (AMD)", "Wei Li"}, "Wei Li (AMD)", {"wei.li@amd.com"},
             id="alias-splits-same-name-people",
         ),
         pytest.param(
             [c("Nikita Shulga", "2453524+malfet@users.noreply.github.com")],
             {},
-            {"Nikita Shulga"}, {"github:malfet", "2453524+malfet@users.noreply.github.com"},
+            {"Nikita Shulga"}, "Nikita Shulga", {"github:malfet", "2453524+malfet@users.noreply.github.com"},
             id="noreply-email-yields-handle",
         ),
     ],
 )
-def test_aliases(commits, aliases, expected_people, merged):
+def test_aliases(commits, aliases, expected_people, who, merged):
     people, lookup = resolve_people(commits, aliases, DEFAULT_CLASSIFIER)
     assert set(people) == expected_people
-    first = people[next(iter(aliases))] if aliases else people[next(iter(expected_people))]
-    assert all(lookup[k] is first for k in merged), {k: lookup.get(k) for k in merged}
-    assert merged <= first.keys()
+    assert all(lookup[k] is people[who] for k in merged), {k: lookup.get(k) for k in merged}
+    assert merged <= people[who].keys()
 
 
 def test_exclude_removes_person_and_bots_are_flagged():

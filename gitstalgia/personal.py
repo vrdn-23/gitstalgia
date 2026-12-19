@@ -8,7 +8,6 @@ slice, so the whole personal pass is linear in commits, not people × commits.
 from __future__ import annotations
 
 import math
-import statistics
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -25,6 +24,7 @@ from gitstalgia.stats import (
     is_bot_name,
     language_shares,
     longest_streak,
+    median_lines,
     person_for,
     pr_number,
     resolve_trailer_name,
@@ -94,7 +94,6 @@ def person_stats(
     buckets = time_buckets(mine)
     by_day = buckets["by_day"]
     total = len(mine)
-    sizes = [c.lines for c in mine]
     repo_total = max(repo.get("commits", 0), 1)
     rng = repo.get("range", {})
     seen = first_seen_for(person, first_seen)
@@ -120,7 +119,7 @@ def person_stats(
         **buckets,
         "favorite_hour": max(range(24), key=lambda h: (buckets["by_hour"][h], -h)) if total else None,
         "favorite_weekday": max(range(7), key=lambda d: (buckets["by_weekday"][d], -d)) if total else None,
-        "median_lines": int(statistics.median(sizes)) if sizes else 0,
+        "median_lines": median_lines(mine),
         "types": type_counts(mine),
         "top_words": [list(w) for w in top_words((c.subject for c in mine), 5)],
         "languages": language_shares(mine, 5),

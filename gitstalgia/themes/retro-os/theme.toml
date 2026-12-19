@@ -120,55 +120,55 @@ share = "dialog"
 "nav.menu" = "Start"
 "nav.slide" = "{i} of {n}"
 
-[vocab.archetypes.engine]
+[archetypes.engine]
 title = "The Kernel"
 blurb = "{commits} commits. {share}% of everything here runs through you. Ring 0, always resident."
-[vocab.archetypes.firefighter]
+[archetypes.firefighter]
 title = "Patch Tuesday"
 blurb = "You shipped {fixes} {fixes|hotfix|hotfixes}. Please do not turn off your computer."
-[vocab.archetypes.gardener]
+[archetypes.gardener]
 title = "The Scheduled Task"
 blurb = "{commits} commits across {active_days} {active_days|day|days}. Runs daily. Never asks."
-[vocab.archetypes.architect]
+[archetypes.architect]
 title = "The Service Pack"
 blurb = "Your typical commit moved {median} lines. Big installs, long progress bars."
-[vocab.archetypes.marathoner]
+[archetypes.marathoner]
 title = "The Uptime Record"
 blurb = "{streak} days without a reboot. The screen saver never got a chance."
-[vocab.archetypes.polyglot]
+[archetypes.polyglot]
 title = "The Driver Pack"
 blurb = "{langs} {langs|file type|file types} in one year. You have a driver for everything."
-[vocab.archetypes.librarian]
+[archetypes.librarian]
 title = "The Help File"
 blurb = "{docs_tests} commits on docs and tests. F1 works because of you."
-[vocab.archetypes.reviewer]
+[archetypes.reviewer]
 title = "The Checksum"
 blurb = "{reviews} reviews. Nothing installs until you have verified it."
-[vocab.archetypes.steady]
+[archetypes.steady]
 title = "The Background Process"
 blurb = "{commits} commits across {months} {months|month|months}. Always running, never in the way."
-[vocab.archetypes.newcomer]
+[archetypes.newcomer]
 title = "New Hardware Found"
 blurb = "Just plugged in and already {commits} commits. Drivers installed successfully."
-[vocab.archetypes.cameo]
+[archetypes.cameo]
 title = "The Shortcut"
 blurb = "{commits} {commits|commit|commits}. A small icon on the desktop, pointing somewhere useful."
 
-[vocab.personas.night_owl]
+[personas.night_owl]
 title = "Scheduled for 2:00 AM"
 blurb = "{pct}% of your commits were saved between 10 PM and 5 AM."
-[vocab.personas.early_bird]
+[personas.early_bird]
 title = "Run at Startup"
 blurb = "{pct}% of your commits were in before 9 AM."
-[vocab.personas.weekend_warrior]
+[personas.weekend_warrior]
 title = "Weekend Defrag"
 blurb = "{pct}% of your commits happened on a weekend."
-[vocab.personas.lunch_breaker]
+[personas.lunch_breaker]
 title = "Screen Saver at Noon"
 blurb = "{pct}% of your commits were saved at lunchtime."
-[vocab.personas.nine_to_five]
+[personas.nine_to_five]
 title = "Business Hours"
 blurb = "{pct}% of your commits kept office hours. Power plan: Balanced."
-[vocab.personas.all_hours]
+[personas.all_hours]
 title = "Always On"
 blurb = "No sleep mode. You committed whenever the machine was awake."

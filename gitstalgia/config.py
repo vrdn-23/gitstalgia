@@ -4,9 +4,11 @@ from __future__ import annotations
 import tomllib
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import cached_property
 from pathlib import Path
 
 from gitstalgia.identity import DEFAULT_AI_PATTERNS, DEFAULT_BOT_PATTERNS, Classifier
+from gitstalgia.themes import DEFAULT_THEME
 
 PATH_MODES = ("none", "dirs")
 DEFAULT_TAG_PATTERN = r"^v?\d+(\.\d+)+"  # v1.2, 2.3.0rc1 — not viable/strict/…, ciflow/…, nightly
@@ -50,9 +52,13 @@ def resolve_range(
     return start, end
 
 
+def is_calendar_year(start: date, end: date) -> bool:
+    return start.year == end.year and (start.month, start.day, end.month, end.day) == (1, 1, 12, 31)
+
+
 def period_label(start: date, end: date) -> str:
     """"2026" for a calendar year, "1 Apr – 30 Sep 2026" within a year, else both years."""
-    if (start.month, start.day, end.month, end.day) == (1, 1, 12, 31) and start.year == end.year:
+    if is_calendar_year(start, end):
         return str(start.year)
     if start.year == end.year:
         return f"{start.day} {start:%b} – {end.day} {end:%b} {end.year}"
@@ -67,7 +73,7 @@ class Config:
     branch: str = "HEAD"
     out: str | None = None
     tag_pattern: str = DEFAULT_TAG_PATTERN
-    theme: str = "wrapped"
+    theme: str = DEFAULT_THEME
     show_emails: bool = False
     show_messages: bool = True
     paths: str = "dirs"
@@ -86,13 +92,14 @@ class Config:
 
     @property
     def full_year(self) -> bool:
-        return period_label(self.since, self.until) == str(self.since.year)
+        return is_calendar_year(self.since, self.until)
 
     @property
     def period_label(self) -> str:
         return period_label(self.since, self.until)
 
-    def classifier(self) -> Classifier:
+    @cached_property
+    def rules(self) -> Classifier:
         return Classifier.from_patterns(self.bots, self.ai, self.exclude)
 
 

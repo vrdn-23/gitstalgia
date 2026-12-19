@@ -50,11 +50,14 @@ class Commit:
     subject: str
     body: str
     files: list[FileChange] = field(default_factory=list)
-    trailers: dict[str, list[str]] = field(default_factory=dict)  # parsed from body unless given
+    _trailers: dict[str, list[str]] | None = field(default=None, init=False, repr=False, compare=False)
 
-    def __post_init__(self) -> None:
-        if not self.trailers and self.body:
-            self.trailers = extract_trailers(self.body)
+    @property
+    def trailers(self) -> dict[str, list[str]]:
+        """Parsed trailers (Co-authored-by, Reviewed-by, …), computed on first use."""
+        if self._trailers is None:
+            self._trailers = extract_trailers(self.body)
+        return self._trailers
 
     @property
     def lines(self) -> int:

@@ -106,55 +106,55 @@ share = "ivory"
 "menu.replay" = "Read {first} again"
 "nav.slide" = "Card {i} of {n}"
 
-[vocab.archetypes.engine]
+[archetypes.engine]
 title = "The Sun"
 blurb = "{commits} commits. {share}% of all the light in this repository came from you. Everything else grows in it."
-[vocab.archetypes.firefighter]
+[archetypes.firefighter]
 title = "Strength"
 blurb = "You closed the jaws of {fixes} {fixes|lion|lions}. Calm hands, every time."
-[vocab.archetypes.gardener]
+[archetypes.gardener]
 title = "The Empress"
 blurb = "{commits} commits over {active_days} {active_days|day|days}. Patient growth, tended daily."
-[vocab.archetypes.architect]
+[archetypes.architect]
 title = "The Magician"
 blurb = "Your typical working moved {median} lines. As above, so below."
-[vocab.archetypes.marathoner]
+[archetypes.marathoner]
 title = "The Chariot"
 blurb = "{streak} days in unbroken motion. The reins never slackened."
-[vocab.archetypes.polyglot]
+[archetypes.polyglot]
 title = "The Wheel of Fortune"
 blurb = "{langs} {langs|suit|suits} in one year. The wheel turns and you are fluent in every quarter."
-[vocab.archetypes.librarian]
+[archetypes.librarian]
 title = "The High Priestess"
 blurb = "{docs_tests} commits on docs and tests. Keeper of what is written and what is proven."
-[vocab.archetypes.reviewer]
+[archetypes.reviewer]
 title = "Justice"
 blurb = "{reviews} judgements. The scales, the sword, the second look."
-[vocab.archetypes.steady]
+[archetypes.steady]
 title = "Temperance"
 blurb = "{commits} commits across {months} {months|month|months}. Balance, poured steadily."
-[vocab.archetypes.newcomer]
+[archetypes.newcomer]
 title = "The Fool"
 blurb = "A first step off the cliff, and already {commits} commits in flight."
-[vocab.archetypes.cameo]
+[archetypes.cameo]
 title = "The Hermit"
 blurb = "{commits} {commits|commit|commits}. A lantern raised once, then back into the dark."
 
-[vocab.personas.night_owl]
+[personas.night_owl]
 title = "Ruled by the Moon"
 blurb = "{pct}% of your commits were made between 10pm and 5am."
-[vocab.personas.early_bird]
+[personas.early_bird]
 title = "Ruled by the Sun"
 blurb = "{pct}% of your commits were in before 9am."
-[vocab.personas.weekend_warrior]
+[personas.weekend_warrior]
 title = "Ruled by the Star"
 blurb = "{pct}% of your commits fell on a weekend."
-[vocab.personas.lunch_breaker]
+[personas.lunch_breaker]
 title = "Ruled by Temperance"
 blurb = "{pct}% of your commits landed at lunchtime."
-[vocab.personas.nine_to_five]
+[personas.nine_to_five]
 title = "Ruled by the Emperor"
 blurb = "{pct}% of your commits kept office hours. Order and structure."
-[vocab.personas.all_hours]
+[personas.all_hours]
 title = "Ruled by the Wheel"
 blurb = "No pattern. The wheel turns when it turns."

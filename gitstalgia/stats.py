@@ -102,7 +102,7 @@ def is_bot_name(name: str, lookup: dict[str, Person], rules: Classifier) -> bool
     p = lookup.get(name.lower())
     if p is not None:
         return p.is_bot
-    return rules.is_bot(name, "")
+    return rules.is_bot(name)
 
 
 def offset_label(d: datetime) -> str:
@@ -160,9 +160,8 @@ def biggest_commit(commits: Iterable[Commit]) -> Commit | None:
     return max(candidates, key=lambda c: c.lines, default=None)
 
 
-def size_stats(commits: list[Commit]) -> dict:
-    sizes = [c.lines for c in commits]
-    return {"median_lines": int(statistics.median(sizes)) if sizes else 0}
+def median_lines(commits: list[Commit]) -> int:
+    return int(statistics.median([c.lines for c in commits])) if commits else 0
 
 
 def coauthor_pairs(
@@ -307,7 +306,7 @@ def repo_stats(
         "types": types,
         "reverts": types["revert"],
         "words": [list(w) for w in top_words((c.subject for c in humans), 30)],
-        "sizes": size_stats(humans),
+        "sizes": {"median_lines": median_lines(humans)},
         "languages": language_shares(humans, 8),
     }
     out["lines"]["net"] = out["lines"]["added"] - out["lines"]["removed"]

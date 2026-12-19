@@ -134,55 +134,55 @@ share = "phosphor"
 "toast.notfound" = "no such user. try again."
 "nav.slide" = "[{i}/{n}]"
 
-[vocab.archetypes.engine]
+[archetypes.engine]
 title = "init (PID 1)"
 blurb = "{commits} commits. {share}% of everything here was spawned by you. Everything else is a child process."
-[vocab.archetypes.firefighter]
+[archetypes.firefighter]
 title = "kill -9"
 blurb = "You terminated {fixes} {fixes|bug|bugs}. The watchdog that never times out."
-[vocab.archetypes.gardener]
+[archetypes.gardener]
 title = "cron"
 blurb = "{commits} commits on {active_days} {active_days|day|days}. Small jobs, on schedule, forever."
-[vocab.archetypes.architect]
+[archetypes.architect]
 title = "make"
 blurb = "Your median commit moved {median} lines. Big targets, full rebuilds."
-[vocab.archetypes.marathoner]
+[archetypes.marathoner]
 title = "uptime"
 blurb = "{streak} days without a reboot. Load average: high."
-[vocab.archetypes.polyglot]
+[archetypes.polyglot]
 title = "/usr/bin/env"
 blurb = "{langs} {langs|interpreter|interpreters} in one year. Whatever the shebang says, you run it."
-[vocab.archetypes.librarian]
+[archetypes.librarian]
 title = "man"
 blurb = "{docs_tests} commits on docs and tests. RTFM exists because you wrote it."
-[vocab.archetypes.reviewer]
+[archetypes.reviewer]
 title = "diff"
 blurb = "{reviews} reviews. You read every hunk before it merges."
-[vocab.archetypes.steady]
+[archetypes.steady]
 title = "tail -f"
 blurb = "{commits} commits across {months} {months|month|months}. A steady stream, never a flood."
-[vocab.archetypes.newcomer]
+[archetypes.newcomer]
 title = "git clone"
 blurb = "Fresh checkout, already {commits} commits in. Welcome to the box."
-[vocab.archetypes.cameo]
+[archetypes.cameo]
 title = "touch"
 blurb = "{commits} {commits|commit|commits}. Updated the timestamp, moved on."
 
-[vocab.personas.night_owl]
+[personas.night_owl]
 title = "@midnight"
 blurb = "{pct}% of your commits ran between 22:00 and 04:59."
-[vocab.personas.early_bird]
+[personas.early_bird]
 title = "@reboot"
 blurb = "{pct}% of your commits were in before 09:00. First job of the day."
-[vocab.personas.weekend_warrior]
+[personas.weekend_warrior]
 title = "@weekly"
 blurb = "{pct}% of your commits landed on Saturday or Sunday."
-[vocab.personas.lunch_breaker]
+[personas.lunch_breaker]
 title = "0 12-13 * * *"
 blurb = "{pct}% of your commits ran at lunchtime."
-[vocab.personas.nine_to_five]
+[personas.nine_to_five]
 title = "0 9-17 * * 1-5"
 blurb = "{pct}% of your commits kept office hours. A well-behaved process."
-[vocab.personas.all_hours]
+[personas.all_hours]
 title = "* * * * *"
 blurb = "No schedule. You run whenever the queue has work."

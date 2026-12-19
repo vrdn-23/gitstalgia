@@ -107,55 +107,55 @@ share = "newsprint"
 "menu.replay" = "Reread {first}'s edition"
 "nav.slide" = "Page {i} of {n}"
 
-[vocab.archetypes.engine]
+[archetypes.engine]
 title = "The Editor-in-Chief"
 blurb = "{commits} commits. {share}% of everything that ran came through you. The paper has your name on it."
-[vocab.archetypes.firefighter]
+[archetypes.firefighter]
 title = "The Corrections Desk"
 blurb = "You issued {fixes} {fixes|correction|corrections}. The record stands thanks to you."
-[vocab.archetypes.gardener]
+[archetypes.gardener]
 title = "The Daily Columnist"
 blurb = "{commits} commits over {active_days} {active_days|day|days}. A column every day, never missed."
-[vocab.archetypes.architect]
+[archetypes.architect]
 title = "The Feature Writer"
 blurb = "Your typical piece ran {median} lines. Long-form, well researched, above the fold."
-[vocab.archetypes.marathoner]
+[archetypes.marathoner]
 title = "The Beat Reporter"
 blurb = "{streak} days on the beat without a break. Always first on the scene."
-[vocab.archetypes.polyglot]
+[archetypes.polyglot]
 title = "The Foreign Correspondent"
 blurb = "{langs} {langs|language|languages} in one year. Filed from every bureau."
-[vocab.archetypes.librarian]
+[archetypes.librarian]
 title = "The Copy Desk"
 blurb = "{docs_tests} commits on docs and tests. Nothing goes to print until you've read it."
-[vocab.archetypes.reviewer]
+[archetypes.reviewer]
 title = "The Fact-Checker"
 blurb = "{reviews} reviews. Every claim verified before it ran."
-[vocab.archetypes.steady]
+[archetypes.steady]
 title = "The Staff Writer"
 blurb = "{commits} commits across {months} {months|month|months}. Reliable copy, every edition."
-[vocab.archetypes.newcomer]
+[archetypes.newcomer]
 title = "The Cub Reporter"
 blurb = "First year on staff and already {commits} commits in print."
-[vocab.archetypes.cameo]
+[archetypes.cameo]
 title = "Letter to the Editor"
 blurb = "{commits} {commits|commit|commits}. Short, pointed, published."
 
-[vocab.personas.night_owl]
+[personas.night_owl]
 title = "Late Edition"
 blurb = "{pct}% of your commits went to press between 10pm and 5am."
-[vocab.personas.early_bird]
+[personas.early_bird]
 title = "Morning Edition"
 blurb = "{pct}% of your commits were filed before 9am."
-[vocab.personas.weekend_warrior]
+[personas.weekend_warrior]
 title = "Sunday Edition"
 blurb = "{pct}% of your commits ran on a weekend."
-[vocab.personas.lunch_breaker]
+[personas.lunch_breaker]
 title = "Midday Extra"
 blurb = "{pct}% of your commits were filed at lunchtime."
-[vocab.personas.nine_to_five]
+[personas.nine_to_five]
 title = "Press Hours"
 blurb = "{pct}% of your commits kept to office hours. The newsroom clock."
-[vocab.personas.all_hours]
+[personas.all_hours]
 title = "Rolling Coverage"
 blurb = "No fixed edition. You filed whenever the story broke."

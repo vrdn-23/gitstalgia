@@ -26,8 +26,6 @@ from gitstalgia.themes import DEFAULT_THEME, Theme, ThemeNotFound, list_themes, 
 
 EXIT_OK, EXIT_NOT_A_REPO, EXIT_NO_COMMITS, EXIT_USAGE = 0, 1, 2, 3
 
-Say = Callable[[str], None]
-
 
 class NoCommits(Exception):
     """The repository has no commits in the requested range."""
@@ -86,7 +84,7 @@ def config_for(args: argparse.Namespace, repo: Path) -> Config:
     )
 
 
-def analyse(cfg: Config, repo: Path, say: Say) -> dict:
+def analyse(cfg: Config, repo: Path, say: Callable[[str], None]) -> dict:
     """Read the repository and compute the model. Raises NotARepo, RuntimeError (git failed) or NoCommits."""
     t0 = time.perf_counter()
     say(f"Reading commits for {cfg.period_label} from {repo} ({cfg.branch})…")
@@ -99,14 +97,13 @@ def analyse(cfg: Config, repo: Path, say: Say) -> dict:
     seen = first_seen(repo, cfg.branch)
     history_complete = not is_shallow(repo)
 
-    rules = cfg.classifier()
-    people, lookup = resolve_people(commits, cfg.aliases, rules)
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.rules)
     n_bots = sum(1 for p in people.values() if p.is_bot)
     say(f"  {len(people) - n_bots:,} people, {n_bots} bots")
     if not history_complete:
         say("  shallow clone: newcomer stats skipped")
     model = build_model(
-        cfg, repo, commits=commits, people=people, lookup=lookup, rules=rules,
+        cfg, repo, commits=commits, people=people, lookup=lookup,
         merges=merges, tags=tags, first_seen=seen, history_complete=history_complete,
     )
     say(f"  stats computed in {time.perf_counter() - t0:.1f}s")
@@ -140,30 +137,26 @@ def main(argv: list[str] | None = None) -> int:
             for t in list_themes():
                 print(f"{t.name:<16} {t.title:<16} {t.tagline}")
             return EXIT_OK
-        cfg: Config | None = None
         if args.from_json:
             model = json.loads(Path(args.from_json).read_text(encoding="utf-8"))
-            theme = load_theme(args.theme or DEFAULT_THEME)
+            theme, out = load_theme(args.theme or DEFAULT_THEME), args.out
         else:
             repo = Path(args.repo).expanduser().resolve()
             cfg = config_for(args, repo)
-            theme = load_theme(cfg.theme)
+            theme, out = load_theme(cfg.theme), cfg.out
+            model = analyse(cfg, repo, say)
     except ThemeNotFound as e:
         return fail(str(e), EXIT_USAGE)
     except (ValueError, OSError) as e:
         return fail(f"bad config: {e}", EXIT_USAGE)
+    except NotARepo as e:
+        return fail(f"{repo} is not a git repository ({e})", EXIT_NOT_A_REPO)
+    except RuntimeError as e:
+        return fail(str(e), EXIT_NOT_A_REPO)
+    except NoCommits as e:
+        return fail(str(e), EXIT_NO_COMMITS)
 
-    if cfg is not None:
-        try:
-            model = analyse(cfg, repo, say)
-        except NotARepo as e:
-            return fail(f"{repo} is not a git repository ({e})", EXIT_NOT_A_REPO)
-        except RuntimeError as e:
-            return fail(str(e), EXIT_NOT_A_REPO)
-        except NoCommits as e:
-            return fail(str(e), EXIT_NO_COMMITS)
-
-    out_path = Path(cfg.out) if cfg and cfg.out else Path(args.out) if args.out else default_out_path(model)
+    out_path = Path(out) if out else default_out_path(model)
     size = write_page(model, theme, out_path, compress=not args.no_compress)
     say(f"Wrote {out_path} ({_human_size(size)}, theme {theme.name})")
     if args.json_out:

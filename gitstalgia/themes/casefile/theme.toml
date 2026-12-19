@@ -109,55 +109,55 @@ share = "paper"
 "menu.replay" = "Reopen {first}'s file"
 "nav.slide" = "Page {i} of {n}"
 
-[vocab.archetypes.engine]
+[archetypes.engine]
 title = "The Mastermind"
 blurb = "{commits} commits. {share}% of everything in this file leads back to you."
-[vocab.archetypes.firefighter]
+[archetypes.firefighter]
 title = "The Cleaner"
 blurb = "{fixes} {fixes|mess|messes} cleaned up, no questions asked."
-[vocab.archetypes.gardener]
+[archetypes.gardener]
 title = "The Beat Cop"
 blurb = "{commits} commits over {active_days} {active_days|day|days}. Walked the same beat every day."
-[vocab.archetypes.architect]
+[archetypes.architect]
 title = "The Planner"
 blurb = "Your typical commit moved {median} lines. Every job planned to the last detail."
-[vocab.archetypes.marathoner]
+[archetypes.marathoner]
 title = "The Stakeout"
 blurb = "{streak} days without leaving the car. Patience is the whole method."
-[vocab.archetypes.polyglot]
+[archetypes.polyglot]
 title = "The Forger"
 blurb = "{langs} {langs|language|languages} in one year. Every hand is yours."
-[vocab.archetypes.librarian]
+[archetypes.librarian]
 title = "The Archivist"
 blurb = "{docs_tests} commits on docs and tests. Nothing gets lost on your watch."
-[vocab.archetypes.reviewer]
+[archetypes.reviewer]
 title = "The Detective"
 blurb = "{reviews} reviews. You read every statement twice and found the holes."
-[vocab.archetypes.steady]
+[archetypes.steady]
 title = "The Regular"
 blurb = "{commits} commits across {months} {months|month|months}. Same diner, same booth, same time."
-[vocab.archetypes.newcomer]
+[archetypes.newcomer]
 title = "The New Recruit"
 blurb = "First year on the force and already {commits} commits on file."
-[vocab.archetypes.cameo]
+[archetypes.cameo]
 title = "The Witness"
 blurb = "{commits} {commits|commit|commits}. Saw something, said something, left."
 
-[vocab.personas.night_owl]
+[personas.night_owl]
 title = "Night Shift Sleuth"
 blurb = "{pct}% of your commits happened between 10pm and 5am."
-[vocab.personas.early_bird]
+[personas.early_bird]
 title = "Dawn Raid"
 blurb = "{pct}% of your commits were in before 9am."
-[vocab.personas.weekend_warrior]
+[personas.weekend_warrior]
 title = "Weekend Stakeout"
 blurb = "{pct}% of your commits happened on a weekend."
-[vocab.personas.lunch_breaker]
+[personas.lunch_breaker]
 title = "Diner Regular"
 blurb = "{pct}% of your commits landed at lunchtime."
-[vocab.personas.nine_to_five]
+[personas.nine_to_five]
 title = "By the Book"
 blurb = "{pct}% of your commits kept office hours. Procedure followed."
-[vocab.personas.all_hours]
+[personas.all_hours]
 title = "Irregular Hours"
 blurb = "No pattern. The subject keeps unpredictable hours."

@@ -48,7 +48,6 @@ def render_html(model: dict, theme: Theme | None = None, compress: bool = True) 
     page = (TEMPLATE_DIR / "index.html").read_text(encoding="utf-8")
     css = (TEMPLATE_DIR / "app.css").read_text(encoding="utf-8")
     js = (TEMPLATE_DIR / "app.js").read_text(encoding="utf-8")
-    engine_js = (TEMPLATE_DIR / "engines" / f"{theme.engine}.js").read_text(encoding="utf-8")
     meta = model.get("meta", {})
     title = html.escape(f"{meta.get('name', 'repo')} {meta.get('year', '')}".strip())
     parts = page.split("__DATA_BLOCK__")
@@ -57,7 +56,7 @@ def render_html(model: dict, theme: Theme | None = None, compress: bool = True) 
 
     table = {
         "/*__CSS__*/": css, "/*__THEME_CSS__*/": theme.css, "/*__JS__*/": js, "/*__THEME_JS__*/": theme.js,
-        "/*__ENGINE_JS__*/": engine_js,
+        "/*__ENGINE_JS__*/": theme.engine_js,
         "__SKIN__": html.escape(theme.name), "__ENGINE__": html.escape(theme.engine), "__TITLE__": title,
     }
     marker = re.compile("|".join(re.escape(k) for k in table))

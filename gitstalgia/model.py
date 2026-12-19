@@ -8,7 +8,7 @@ from pathlib import Path
 from gitstalgia import __version__
 from gitstalgia.config import Config
 from gitstalgia.gitlog import Commit
-from gitstalgia.identity import Classifier, Person
+from gitstalgia.identity import Person
 from gitstalgia.personal import build_index, person_stats, rank_people
 from gitstalgia.stats import repo_stats
 
@@ -45,7 +45,6 @@ def build_model(
     commits: list[Commit],
     people: dict[str, Person],
     lookup: dict[str, Person],
-    rules: Classifier,
     merges: int,
     tags: list[tuple[str, datetime]],
     first_seen: dict[str, datetime],
@@ -54,10 +53,10 @@ def build_model(
     repo = repo_stats(
         commits, people, lookup, start=cfg.since, end=cfg.until,
         merges=merges, tags=tags, first_seen=first_seen,
-        history_complete=history_complete, paths_mode=cfg.paths, rules=rules,
+        history_complete=history_complete, paths_mode=cfg.paths, rules=cfg.rules,
     )
 
-    index = build_index(commits, lookup, rules)
+    index = build_index(commits, lookup, cfg.rules)
     humans = [p for p in people.values() if not p.is_bot and p in index and index[p].commits]
     entries = [person_stats(p, index, repo, first_seen, history_complete) for p in humans]
     entries.sort(key=lambda e: (-e["commits"], e["name"].lower()))

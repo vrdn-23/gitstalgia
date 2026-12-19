@@ -1,9 +1,10 @@
 """Themes: a skin (CSS), a voice (vocabulary) and a stage (layout engine + JS hooks).
 
 Each theme is a directory ``gitstalgia/themes/<slug>/`` holding ``theme.toml``
-(metadata and vocabulary), ``theme.css`` and an optional ``theme.js``. The default
-theme (``wrapped``) defines every vocabulary key; other themes override the ones they
-re-voice. ``VOCAB_VARS`` is the contract listing which placeholders each key may use.
+(metadata, vocabulary, archetype and persona copy), ``theme.css`` and an optional
+``theme.js``. The default theme (``wrapped``) defines every vocabulary key; other themes
+override the ones they re-voice. ``VOCAB_VARS`` is the contract listing which
+placeholders each key may use. Layout engines are the files in ``template/engines/``.
 """
 from __future__ import annotations
 
@@ -16,7 +17,8 @@ THEMES_DIR = Path(__file__).parent
 TEMPLATE_DIR = THEMES_DIR.parent / "template"
 DEFAULT_THEME = "wrapped"
 DEFAULT_VOCAB_TOML = THEMES_DIR / DEFAULT_THEME / "theme.toml"
-ENGINES = ("stories", "scroll", "terminal", "windows")
+ENGINES_DIR = TEMPLATE_DIR / "engines"
+ENGINES = tuple(sorted(p.stem for p in ENGINES_DIR.glob("*.js")))
 PROGRESS_STYLES = ("segments", "route", "dots", "none")
 
 # Placeholders every vocabulary string may use.
@@ -115,15 +117,19 @@ class Theme:
     palettes: list[str] = field(default_factory=list)
     fixed: dict[str, str] = field(default_factory=dict)
     progress: str = "segments"
-    vocab: dict = field(default_factory=dict)
+    vocab: dict[str, str] = field(default_factory=dict)
+    archetypes: dict[str, dict[str, str]] = field(default_factory=dict)  # id → {title, blurb}
+    personas: dict[str, dict[str, str]] = field(default_factory=dict)
     css: str = ""
     js: str = ""
+    engine_js: str = ""
 
     def client_config(self) -> dict:
         """What the page's JavaScript needs to know about the theme."""
         return {
             "name": self.name, "title": self.title, "engine": self.engine, "palettes": self.palettes,
             "fixed": self.fixed, "progress": self.progress, "vocab": self.vocab,
+            "archetypes": self.archetypes, "personas": self.personas,
         }
 
 
@@ -140,7 +146,7 @@ def _read_toml(path: Path) -> dict:
 @cache
 def default_vocab() -> dict[str, str]:
     """The default voice: every flat vocabulary key, from the wrapped theme."""
-    return {k: v for k, v in _read_toml(DEFAULT_VOCAB_TOML).get("vocab", {}).items() if isinstance(v, str)}
+    return dict(_read_toml(DEFAULT_VOCAB_TOML).get("vocab", {}))
 
 
 def load_theme(name: str = DEFAULT_THEME) -> Theme:
@@ -158,7 +164,7 @@ def load_theme(name: str = DEFAULT_THEME) -> Theme:
         raise ValueError(f"theme {name}: progress must be one of {', '.join(PROGRESS_STYLES)}; got {progress!r}")
     vocab = dict(data.get("vocab", {}))
     for key in vocab:
-        if key not in VOCAB_VARS and key not in ("archetypes", "personas"):
+        if key not in VOCAB_VARS:
             raise ValueError(f"theme {name}: unknown vocab key {key!r}")
     css_path, js_path = folder / "theme.css", folder / "theme.js"
     return Theme(
@@ -170,8 +176,11 @@ def load_theme(name: str = DEFAULT_THEME) -> Theme:
         fixed=dict(meta.get("fixed", {})),
         progress=progress,
         vocab={**default_vocab(), **vocab},
+        archetypes=dict(data.get("archetypes", {})),
+        personas=dict(data.get("personas", {})),
         css=css_path.read_text(encoding="utf-8") if css_path.is_file() else "",
         js=js_path.read_text(encoding="utf-8") if js_path.is_file() else "",
+        engine_js=(ENGINES_DIR / f"{engine}.js").read_text(encoding="utf-8"),
     )
 
 

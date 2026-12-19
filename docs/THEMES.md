@@ -36,7 +36,7 @@ cover = "cabinet"                # keys: cover, picker, outro, hello, archetype,
 [vocab]
 "cover.play" = "Press start"
 
-[vocab.archetypes.engine]        # one table per archetype id and per persona id
+[archetypes.engine]              # one table per archetype id; [personas.<id>] likewise
 title = "The Final Boss"
 blurb = "{commits} commits. {share}% of the whole game."
 ```
@@ -84,8 +84,8 @@ arguments, then the page context `ctx`, then the default implementation `fallbac
 | `shareCard` | `(person, ctx, fallback) → HTMLElement` | the on-page share card (`id="sharecard"`) |
 | `shareCanvas` | `(person, ctx, fallback) → HTMLCanvasElement` | the 1080×1350 PNG painter |
 
-Layout engines are not hooks: they are files under `gitstalgia/template/engines/` and a theme
-picks one by name.
+Layout engines are not hooks: they are the files under `gitstalgia/template/engines/` (the file name
+is the engine name) and a theme picks one in `theme.toml`. Only the chosen engine is inlined into the page.
 
 ### The context
 

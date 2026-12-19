@@ -82,7 +82,7 @@
   const Vt = (key, vars) => strip(V(key, vars));   // text-only (buttons, labels, placeholders)
   /* a theme may rename an archetype or persona and re-template its blurb from the model's vars */
   const voiced = (entry, group) => {
-    const o = VOCAB[group] && VOCAB[group][entry.id];
+    const o = THEME[group] && THEME[group][entry.id];
     if (o && entry.vars) return { id: entry.id, title: strip(tpl(o.title, entry.vars)), blurb: tpl(o.blurb, entry.vars) };
     return { id: entry.id, title: entry.title, blurb: esc(entry.blurb) };   // models saved before 0.2 carry no vars: keep their English copy
   };
@@ -718,7 +718,6 @@
   /* ---------- layout engine ----------
      The theme's engine (template/engines/<name>.js) is inlined before this script and registers itself on
      window.gitstalgiaEngines as a factory taking the page context. */
-  const ENGINES = window.gitstalgiaEngines || {};
 
   /* ---------- player ---------- */
   class Player {
@@ -729,7 +728,7 @@
       this.announcer = document.getElementById("announcer");
       this.menu = document.querySelector(".menu");
       this.deck = []; this.i = -1; this.mode = "repo"; this.person = null;
-      this.engine = (ENGINES[THEME.engine] || Object.values(ENGINES)[0])(CTX);
+      this.engine = window.gitstalgiaEngines[THEME.engine](CTX);
       this.progressStyle = THEME.progress || "segments";
       this.engine.mount(this);
       const INTERACTIVE = "button, a, input, textarea, select, label, .ui, .menu, .topbar, .picker, .taskbar, .titlebar";

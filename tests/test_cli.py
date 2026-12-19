@@ -148,9 +148,8 @@ def test_cli_from_json_renders_models_without_vars(six_commit_repo, tmp_path):
     for p in model["people"]:
         p["archetype"].pop("vars")
         p["time_persona"].pop("vars")
-    j.write_text(json.dumps(model))
     out = tmp_path / "b.html"
-    assert main(["--from-json", str(j), "--theme", "arcade", "--out", str(out), "--quiet"]) == EXIT_OK
+    assert main(["--from-json", _json(tmp_path, model), "--theme", "arcade", "--out", str(out), "--quiet"]) == EXIT_OK
     _, data = _embedded(out)
     assert data["people"] == model["people"]
 
