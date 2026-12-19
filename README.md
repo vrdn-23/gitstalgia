@@ -91,7 +91,6 @@ Gitstalgia is deterministic and entirely local. The same repository state always
 | top-level directory names | yes | `paths = "none"` |
 | release tag names | yes | `tag_pattern` |
 | email addresses | **no** — every string is scrubbed; a name that is only an email keeps its local part | `show_emails = true` |
-| file paths | no | `paths = "files"` |
 | source code, diffs, file contents | never | — |
 
 The name picker can still match a typed email: the page stores a 32-bit FNV-1a hash of each address, computed in Python and matched in JavaScript. A hash that short confirms a guess but cannot be reversed.
@@ -160,7 +159,7 @@ tag_pattern = '^v?\d+(\.\d+)+'   # which tags count as releases
 [privacy]
 show_emails = false              # emails are never embedded unless true
 show_messages = true             # commit subjects on a few slides
-paths = "dirs"                   # none | dirs | files
+paths = "dirs"                   # none | dirs
 
 [authors]
 bots = ['\[bot\]', '\bbot\b', 'mergebot', 'dependabot', 'renovate', 'github-actions']   # regex on name or email

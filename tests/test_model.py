@@ -43,7 +43,6 @@ def test_model_shape():
 def test_model_hides_subjects_when_messages_off():
     m = _model(show_messages=False)
     assert "subject" not in m["repo"]["busiest_day"]
-    assert "subject" not in m["repo"]["sizes"]["biggest"]
     assert "words" not in m["repo"]
     for p in m["people"]:
         assert p["first_commit"] == {"date": p["first_commit"]["date"]}

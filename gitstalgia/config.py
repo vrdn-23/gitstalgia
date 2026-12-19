@@ -8,7 +8,7 @@ from pathlib import Path
 
 from gitstalgia.identity import DEFAULT_AI_PATTERNS, DEFAULT_BOT_PATTERNS, Classifier
 
-PATH_MODES = ("none", "dirs", "files")
+PATH_MODES = ("none", "dirs")
 DEFAULT_TAG_PATTERN = r"^v?\d+(\.\d+)+"  # v1.2, 2.3.0rc1 — not viable/strict/…, ciflow/…, nightly
 MAX_RANGE_DAYS = 366
 

@@ -32,7 +32,7 @@ def test_time_persona_thresholds():
 
 def base_person(**over):
     p = {"commits": 20, "types": {"fix": 2, "feat": 5, "docs": 1, "test": 1, "revert": 0, "other": 11},
-         "median_lines": 30, "one_liners": 1, "active_days": 15, "reviews_given": 0,
+         "median_lines": 30, "active_days": 15, "reviews_given": 0,
          "longest_streak": {"days": 3}, "languages": [{"name": "Python", "share": 0.9}, {"name": "Docs", "share": 0.1}],
          "is_newcomer": False}
     p.update(over)

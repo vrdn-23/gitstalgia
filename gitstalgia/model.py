@@ -70,8 +70,6 @@ def build_model(
 
     if not cfg.show_messages:
         repo["busiest_day"] = _strip_subject(repo.get("busiest_day"))
-        if repo.get("sizes"):
-            repo["sizes"]["biggest"] = _strip_subject(repo["sizes"].get("biggest"))
         repo.pop("words", None)
         for e in entries:
             for key in ("first_commit", "last_commit", "biggest_commit"):

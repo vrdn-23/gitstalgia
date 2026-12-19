@@ -22,7 +22,6 @@ from gitstalgia.stats import (
     day_key,
     directory_shares,
     first_seen_for,
-    hot_files,
     is_bot_name,
     language_shares,
     longest_streak,
@@ -122,7 +121,6 @@ def person_stats(
         "favorite_hour": max(range(24), key=lambda h: (buckets["by_hour"][h], -h)) if total else None,
         "favorite_weekday": max(range(7), key=lambda d: (buckets["by_weekday"][d], -d)) if total else None,
         "median_lines": int(statistics.median(sizes)) if sizes else 0,
-        "one_liners": sum(1 for s in sizes if s == 1),
         "types": type_counts(mine),
         "top_words": [list(w) for w in top_words((c.subject for c in mine), 5)],
         "languages": language_shares(mine, 5),
@@ -138,8 +136,6 @@ def person_stats(
     p["lines"]["net"] = p["lines"]["added"] - p["lines"]["removed"]
     if "directories" in repo:
         p["directories"] = directory_shares(mine, 5)
-    if "hot_files" in repo:
-        p["hot_files"] = hot_files(mine, 5)
     p["time_persona"] = time_persona(p["by_hour"], p["by_weekday"], total)
     p["archetype"] = archetype(p, repo)
     return p

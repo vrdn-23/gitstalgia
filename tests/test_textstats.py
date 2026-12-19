@@ -2,7 +2,6 @@ from gitstalgia.langs import language_of, top_dir
 from gitstalgia.textstats import (
     classify_type,
     extract_trailers,
-    has_emoji,
     pr_number,
     top_words,
     trailer_identity,
@@ -89,11 +88,6 @@ def test_top_words_strips_tags_numbers_and_stopwords():
     assert "the" not in words and "for" not in words and "when" not in words
     assert "bugfix" not in words and "12" not in words and "2.0" not in words
     assert "fix" in words and "add" in words and "update" in words
-
-
-def test_has_emoji():
-    assert has_emoji("🎉 release")
-    assert not has_emoji("plain text (#12)")
 
 
 def test_language_of_and_top_dir():

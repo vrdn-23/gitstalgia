@@ -173,3 +173,10 @@ def test_cli_bad_theme_type_in_toml_reports_cleanly(tmp_path, capsys):
     (repo / "gitstalgia.toml").write_text("[gitstalgia]\ntheme = 7\n")
     assert main([str(repo), "--year", "2026", "--out", str(tmp_path / "x.html")]) == 1
     assert "unknown theme" in capsys.readouterr().err
+
+
+def test_cli_rejects_paths_files_mode(tmp_path, capsys):
+    (tmp_path / "gitstalgia.toml").write_text('[privacy]\npaths = "files"\n')
+    assert main([str(tmp_path), "--year", "2026", "--quiet"]) != 0
+    err = capsys.readouterr().err
+    assert "privacy.paths" in err and "Traceback" not in err

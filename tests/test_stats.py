@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from gitstalgia.gitlog import Commit, FileChange
 from gitstalgia.identity import DEFAULT_CLASSIFIER, resolve_people
-from gitstalgia.stats import busiest_day, longest_streak, repo_stats, time_buckets
+from gitstalgia.stats import longest_streak, repo_stats, time_buckets
 
 
 def mk(name, email, when, subject="work", files=None, body=""):
@@ -46,11 +46,6 @@ def test_longest_streak_and_empty():
     assert longest_streak(["2026-02-02"]) == {"days": 1, "start": "2026-02-02", "end": "2026-02-02"}
 
 
-def test_busiest_day():
-    assert busiest_day({"2026-01-07": 2, "2026-01-05": 1}) == {"date": "2026-01-07", "commits": 2}
-    assert busiest_day({}) is None
-
-
 def _repo():
     commits = sample_commits()
     people, lookup = resolve_people(commits, {}, DEFAULT_CLASSIFIER)
@@ -61,6 +56,14 @@ def _repo():
     return repo_stats(commits, people, lookup, start=date(2026, 1, 1), end=date(2026, 12, 31), merges=2,
                       tags=[("v1.0", datetime.fromisoformat("2026-03-01T00:00:00+00:00"))],
                       first_seen=first, history_complete=True, paths_mode="dirs", rules=DEFAULT_CLASSIFIER)
+
+
+def test_repo_stats_without_history_has_no_newcomers():
+    commits = sample_commits()
+    people, lookup = resolve_people(commits, {}, DEFAULT_CLASSIFIER)
+    r = repo_stats(commits, people, lookup, start=date(2026, 1, 1), end=date(2026, 12, 31), merges=0, tags=[],
+                   first_seen={}, history_complete=False, paths_mode="none", rules=DEFAULT_CLASSIFIER)
+    assert "newcomers" not in r and "directories" not in r
 
 
 def test_repo_stats_shares_and_top5():
@@ -79,7 +82,6 @@ def test_repo_stats_shares_and_top5():
     assert r["ai_assist"] == {"commits": 1, "share": round(1 / 9, 3), "top": [{"name": "Claude", "commits": 1}]}
     assert r["types"]["fix"] == 2 and r["types"]["feat"] == 2 and r["types"]["docs"] == 2
     assert r["types"]["revert"] == 1 and r["reverts"] == 1
-    assert r["emoji_commits"] == 1
     assert r["holiday_commits"] == {"new_year": 1, "christmas": 1}
     assert r["newcomers"]["count"] == 2 and set(r["newcomers"]["names"]) == {"Bo", "Cy"}
     assert r["tags"] == [{"name": "v1.0", "date": "2026-03-01"}]
@@ -93,8 +95,7 @@ def test_repo_stats_shares_and_top5():
     assert r["languages"][0]["name"] in {"Python", "Docs", "CUDA"}
     assert sum(lang["share"] for lang in r["languages"]) > 0.99
     assert [d["name"] for d in r["directories"]][:1] in (["src"], ["csrc"], ["docs"])
-    assert r["sizes"]["one_liners"] == 1
-    assert r["sizes"]["biggest"]["lines"] == 100 and r["sizes"]["biggest"]["author"] == "Ana"
+    assert r["sizes"] == {"median_lines": 14}
     assert dict(r["words"])["guide"] == 2
 
 
@@ -106,11 +107,3 @@ def test_directories_depth_escalation():
     r = repo_stats(commits, people, lookup, start=date(2026, 1, 1), end=date(2026, 12, 31), merges=0, tags=[], first_seen={}, history_complete=False, paths_mode="dirs", rules=DEFAULT_CLASSIFIER)
     names = [d["name"] for d in r["directories"]]
     assert "vllm/core" in names and "tests" in names and "vllm" not in names
-
-
-def test_paths_none_omits_directories():
-    commits = sample_commits()
-    people, lookup = resolve_people(commits, {}, DEFAULT_CLASSIFIER)
-    r = repo_stats(commits, people, lookup, start=date(2026, 1, 1), end=date(2026, 12, 31), merges=0, tags=[], first_seen={}, history_complete=False, paths_mode="none", rules=DEFAULT_CLASSIFIER)
-    assert "directories" not in r and "hot_files" not in r
-    assert "newcomers" not in r  # history incomplete

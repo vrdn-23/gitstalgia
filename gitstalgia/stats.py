@@ -6,7 +6,6 @@ import statistics
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
-from typing import Any
 
 from gitstalgia.gitlog import Commit
 from gitstalgia.identity import Classifier, Person
@@ -14,7 +13,6 @@ from gitstalgia.langs import language_of, top_dir
 from gitstalgia.textstats import (
     TYPES,
     classify_type,
-    has_emoji,
     pr_number,
     top_words,
     trailer_identity,
@@ -150,14 +148,6 @@ def directory_shares(commits: list[Commit], n: int) -> list[dict]:
     return [{"name": k, "share": round(v / total, 3)} for k, v in ranked[:n]]
 
 
-def hot_files(commits: Iterable[Commit], n: int) -> list[dict]:
-    touches: Counter[str] = Counter()
-    for c in commits:
-        for p in {f.path for f in c.files}:
-            touches[p] += 1
-    return [{"path": p, "commits": k} for p, k in touches.most_common(n)]
-
-
 def type_counts(commits: Iterable[Commit]) -> dict[str, int]:
     counts = {t: 0 for t in TYPES}
     for c in commits:
@@ -172,12 +162,7 @@ def biggest_commit(commits: Iterable[Commit]) -> Commit | None:
 
 def size_stats(commits: list[Commit]) -> dict:
     sizes = [c.lines for c in commits]
-    median = int(statistics.median(sizes)) if sizes else 0
-    big = biggest_commit(commits)
-    out: dict[str, Any] = {"median_lines": median, "one_liners": sum(1 for s in sizes if s == 1), "biggest": None}
-    if big is not None:
-        out["biggest"] = {"lines": big.lines, "subject": big.subject, "author": big.name, "date": day_key(big)}
-    return out
+    return {"median_lines": int(statistics.median(sizes)) if sizes else 0}
 
 
 def coauthor_pairs(
@@ -322,7 +307,6 @@ def repo_stats(
         "types": types,
         "reverts": types["revert"],
         "words": [list(w) for w in top_words((c.subject for c in humans), 30)],
-        "emoji_commits": sum(1 for c in humans if has_emoji(c.subject)),
         "sizes": size_stats(humans),
         "languages": language_shares(humans, 8),
     }
@@ -330,8 +314,6 @@ def repo_stats(
 
     if paths_mode != "none":
         out["directories"] = directory_shares(humans, 8)
-    if paths_mode == "files":
-        out["hot_files"] = hot_files(humans, 5)
 
     if history_complete:
         newcomers = []

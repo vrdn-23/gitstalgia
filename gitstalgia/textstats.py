@@ -15,10 +15,6 @@ _PR_ANYWHERE_RE = re.compile(r"\(#\d+\)")
 _WORD_RE = re.compile(r"[a-z][a-z0-9_'-]*", re.IGNORECASE)
 _TRAILER_RE = re.compile(r"^(?P<key>[A-Za-z][A-Za-z -]*?)\s*:\s*(?P<value>.+?)\s*$")
 _GITHUB_URL_RE = re.compile(r"https?://github\.com/([A-Za-z0-9-]+)")
-_EMOJI_RE = re.compile(
-    "[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF\U00002B50\U00002705\U0000274C]"
-)
-
 _CONVENTIONAL_MAP = {
     "feat": "feat", "feature": "feat",
     "fix": "fix", "bugfix": "fix", "hotfix": "fix",
@@ -147,6 +143,3 @@ def top_words(subjects: Iterable[str], n: int) -> list[tuple[str, int]]:
         counter.update(set(words_of(s)))
     return counter.most_common(n)
 
-
-def has_emoji(s: str) -> bool:
-    return bool(_EMOJI_RE.search(s))
