@@ -22,3 +22,71 @@ def test_make_repo_fixture_dates(tmp_path):
         ["git", "-C", str(repo), "log", "--reverse", "--format=%aI"], capture_output=True, text=True, check=True
     ).stdout.split()
     assert out == ["2026-02-03T09:15:00+01:00", "2026-07-04T23:45:00-07:00"]
+
+
+def _six_commit_repo(tmp_path):
+    return make_repo(
+        tmp_path / "repo",
+        [
+            commit("Ana", "ana@x.com", "2026-01-05T09:00:00+01:00", "feat: start (#1)", {"src/app.py": "a\n"}),
+            commit("Ana", "ana@x.com", "2026-02-06T22:30:00+01:00", "fix: late (#2)", {"src/app.py": "a\nb\n"}),
+            commit("Bo", "bo@x.com", "2026-03-07T02:00:00-08:00", "[Perf] kernels", {"csrc/k.cu": "k\n"}),
+            commit("Bo", "bo@x.com", "2026-04-08T12:00:00-08:00", "docs: guide", {"docs/g.md": "g\n"}),
+            commit("Ana", "ana@x.com", "2026-05-09T15:00:00+01:00", "chore: tidy", {"src/app.py": "a\nb\nc\n"}),
+            commit("dependabot[bot]", "49699333+dependabot[bot]@users.noreply.github.com", "2026-06-10T04:00:00+00:00",
+                   "chore(deps): bump", {"requirements.txt": "x==1\n"}),
+        ],
+    )
+
+
+def _embedded(path):
+    import json, re
+    html = path.read_text()
+    m = re.search(r'id="gitstalgia-data">(.*?)</script>', html, re.S)
+    return html, json.loads(m.group(1))
+
+
+def test_cli_end_to_end_writes_html(tmp_path, capsys):
+    repo = _six_commit_repo(tmp_path)
+    out = tmp_path / "out.html"
+    assert main([str(repo), "--year", "2026", "--out", str(out)]) == 0
+    html, data = _embedded(out)
+    assert "<script src" not in html
+    assert data["repo"]["commits"] == 5
+    assert data["repo"]["bots"]["commits"] == 1
+    assert [p["name"] for p in data["people"]] == ["Ana", "Bo"]
+    assert data["meta"]["name"] == "repo"
+    assert "Wrote" in capsys.readouterr().err
+
+
+def test_cli_no_commits_in_year(tmp_path, capsys):
+    repo = _six_commit_repo(tmp_path)
+    out = tmp_path / "out.html"
+    assert main([str(repo), "--year", "2019", "--out", str(out), "--quiet"]) == 2
+    assert not out.exists()
+    assert "No commits found in 2019 on HEAD" in capsys.readouterr().err
+
+
+def test_cli_not_a_repo(tmp_path, capsys):
+    assert main([str(tmp_path), "--year", "2026"]) == 1
+    assert "not a git repository" in capsys.readouterr().err.lower()
+
+
+def test_cli_json_dump_and_default_out_name(tmp_path, monkeypatch):
+    repo = _six_commit_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    assert main([str(repo), "--year", "2026", "--name", "My Repo!", "--json", "model.json", "--quiet"]) == 0
+    assert (tmp_path / "my-repo-2026.html").exists()
+    import json
+    model = json.loads((tmp_path / "model.json").read_text())
+    assert model["meta"]["name"] == "My Repo!"
+
+
+def test_cli_reads_repo_local_toml(tmp_path, monkeypatch):
+    repo = _six_commit_repo(tmp_path)
+    (repo / "gitstalgia.toml").write_text('[gitstalgia]\nname = "Configured"\nyear = 2026\n[privacy]\nshow_messages = false\n')
+    monkeypatch.chdir(tmp_path)
+    assert main([str(repo), "--quiet"]) == 0
+    _, data = _embedded(tmp_path / "configured-2026.html")
+    assert data["meta"]["name"] == "Configured"
+    assert "subject" not in data["repo"]["busiest_day"]

@@ -2,9 +2,27 @@
 from __future__ import annotations
 
 import argparse
+import json
+import re
 import sys
+import time
+from pathlib import Path
 
 from gitstalgia import __version__
+from gitstalgia.config import Config, load_config
+from gitstalgia.gitlog import (
+    NotARepo,
+    first_seen,
+    is_shallow,
+    merge_count,
+    read_commits,
+    tags_in_year,
+)
+from gitstalgia.identity import resolve_people
+from gitstalgia.model import build_model
+from gitstalgia.render import render_html
+
+EXIT_OK, EXIT_NOT_A_REPO, EXIT_NO_COMMITS = 0, 1, 2
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -24,10 +42,69 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def slugify(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return slug or "repo"
+
+
+def _human_size(n: int) -> str:
+    return f"{n / 1_000_000:.1f} MB" if n >= 1_000_000 else f"{n / 1000:.0f} KB"
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.version:
         print(f"gitstalgia {__version__}")
-        return 0
-    print("not implemented yet", file=sys.stderr)
-    return 1
+        return EXIT_OK
+
+    def say(msg: str) -> None:
+        if not args.quiet:
+            print(msg, file=sys.stderr)
+
+    repo = Path(args.repo).expanduser().resolve()
+    config_path = Path(args.config) if args.config else (repo / "gitstalgia.toml" if (repo / "gitstalgia.toml").is_file() else None)
+    try:
+        cfg: Config = load_config(
+            config_path, {"year": args.year, "name": args.name, "out": args.out, "branch": args.branch}
+        )
+    except (ValueError, OSError) as e:
+        print(f"gitstalgia: bad config: {e}", file=sys.stderr)
+        return EXIT_NOT_A_REPO
+
+    t0 = time.perf_counter()
+    try:
+        say(f"Reading {cfg.year} commits from {repo} ({cfg.branch})…")
+        commits = read_commits(repo, cfg.year, cfg.branch)
+        if not commits:
+            print(f"gitstalgia: No commits found in {cfg.year} on {cfg.branch}", file=sys.stderr)
+            return EXIT_NO_COMMITS
+        say(f"  {len(commits):,} commits in {time.perf_counter() - t0:.1f}s")
+        merges = merge_count(repo, cfg.year, cfg.branch)
+        tags = tags_in_year(repo, cfg.year)
+        seen = first_seen(repo, cfg.branch)
+        history_complete = not is_shallow(repo)
+    except NotARepo as e:
+        print(f"gitstalgia: {repo} is not a git repository ({e})", file=sys.stderr)
+        return EXIT_NOT_A_REPO
+
+    people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude)
+    say(f"  {sum(1 for p in people.values() if not p.is_bot):,} people, {sum(1 for p in people.values() if p.is_bot)} bots")
+    if not history_complete:
+        say("  shallow clone: newcomer stats skipped")
+
+    model = build_model(
+        cfg, repo, commits=commits, people=people, lookup=lookup,
+        merges=merges, tags=tags, first_seen=seen, history_complete=history_complete,
+    )
+    say(f"  stats computed in {time.perf_counter() - t0:.1f}s")
+
+    out_path = Path(cfg.out) if cfg.out else Path(f"{slugify(model['meta']['name'])}-{cfg.year}.html")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    html = render_html(model)
+    out_path.write_text(html, encoding="utf-8")
+    say(f"Wrote {out_path} ({_human_size(len(html.encode('utf-8')))})")
+
+    if args.json_out:
+        Path(args.json_out).write_text(json.dumps(model, ensure_ascii=False, indent=1), encoding="utf-8")
+        say(f"Wrote {args.json_out}")
+    return EXIT_OK
