@@ -7,12 +7,18 @@
 Point Gitstalgia at any local git repository and get back **one self-contained HTML file** that plays like a year-end "wrapped": full-screen story slides, one big number per slide, bold colour, a little humour, and a shareable card at the end. Everyone on the team can open the same file, type their name, and get **their own chapter**: how their year looked in that repo.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/repo-00-cover.png" width="180" alt="Cover slide">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/repo-05-clocks.png" width="180" alt="Around the clock slide">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/repo-09-ai.png" width="180" alt="AI co-pilots slide">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/me-rhythm.png" width="180" alt="Personal rhythm slide">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/me-share.png" width="180" alt="Share card">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/broadsheet-cover.png" width="160" alt="the Broadsheet masthead">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/wrapped-headline.png" width="160" alt="the headline in the default theme">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/terminal-clocks.png" width="160" alt="the Terminal's hour histogram">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/retro-os-rhythm.png" width="160" alt="Retro OS windows cascading">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/mission-control-shoutouts.png" width="160" alt="Mission Control's GO/NO-GO poll">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/casefile-picker.png" width="160" alt="the Case File name picker">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/arcade-glance.png" width="160" alt="pixel digits and heatmap in Arcade">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/tarot-archetype.png" width="160" alt="a Tarot archetype">
+  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/one-piece-share.png" width="160" alt="the One Piece wanted poster">
 </p>
+
+Left to right: the Broadsheet masthead, the headline in the default theme, the Terminal's hour histogram, Retro OS windows cascading, Mission Control's GO/NO-GO poll, the Case File name picker, pixel digits and heatmap in Arcade, a Tarot archetype, the One Piece wanted poster. Every theme gets every slide; each picture here is a different slide in a different theme.
 
 Everything comes from `git log`. No GitHub API, no network, no accounts, no AI. The output never contains source code: only counts, dates, author names, commit subjects (optional) and directory names (optional).
 
@@ -98,18 +104,6 @@ One caveat: this is the same information as your `git log`. For a private reposi
 
 A theme changes three things at once: the **skin** (palette, type, textures), the **voice** (every line of copy, including the names and blurbs of all eleven archetypes and six time personas) and the **stage** (how the slides are presented). The statistics never change, and every theme passes the same browser test: buttons, name picker, both decks, share card, keyboard, deep links.
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/wrapped.png" width="270" alt="Wrapped (default)">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/one-piece.png" width="270" alt="One Piece">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/terminal.png" width="270" alt="Terminal">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/broadsheet.png" width="270" alt="Broadsheet">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/arcade.png" width="270" alt="Arcade">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/mission-control.png" width="270" alt="Mission Control">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/casefile.png" width="270" alt="Case File">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/tarot.png" width="270" alt="Tarot">
-  <img src="https://raw.githubusercontent.com/vrdn-23/gitstalgia/main/docs/screenshots/themes/retro-os.png" width="270" alt="Retro OS">
-</p>
-
 | `--theme` | Stage | The year as… | Archetypes become… |
 |---|---|---|---|
 | `wrapped` (default) | story cards | a year-end wrapped | The Engine, The Firefighter, The Gardener… |
@@ -122,7 +116,7 @@ A theme changes three things at once: the **skin** (palette, type, textures), th
 | `tarot` | story cards, 3D flip | a reading: indigo and gold, framed cards | the Major Arcana: The Sun, Strength, The Fool, Justice… |
 | `retro-os` | cascading windows | a 90s desktop: dialog windows, a taskbar, a Log On screen, one blue screen | The Kernel, Patch Tuesday, The Help File, The Checksum… |
 
-The share image follows the theme too: a wanted poster, a terminal screen, a tarot card, a mission patch, a dialog box, a hi-score table.
+The share image follows the theme too: a wanted poster, a terminal screen, a tarot card, a mission patch, a dialog box, a hi-score table. The pictures at the top of this page show one slide from each.
 
 Themes are directories under `gitstalgia/themes/`: a `theme.toml` (metadata and vocabulary), a `theme.css` (skin) and an optional `theme.js` (hooks for charts, decorations and the share painter). The vocabulary is templated (`{commits}`, `{fixes|fire|fires}`) from numbers the model already carries, so adding a theme is writing copy and CSS, not statistics code; a test checks every theme's placeholders against the contract in `gitstalgia/themes/__init__.py`.
 
