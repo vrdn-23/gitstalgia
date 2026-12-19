@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from typing import Iterable
 
 from gitstalgia.gitlog import Commit
-from gitstalgia.identity import Person
+from gitstalgia.identity import DEFAULT_AI_PATTERNS, Person, ai_label
 from gitstalgia.langs import language_of, top_dir
 from gitstalgia.textstats import (
     TYPES,
@@ -25,6 +25,17 @@ NIGHT_HOURS = {0, 1, 2, 3, 4}
 # Commits touching more than this are vendored dumps or mass reformatting, not "the biggest commit".
 BIGGEST_MAX_FILES = 1000
 BIGGEST_MAX_LINES = 200_000
+
+
+_TRAILERS: dict[str, dict[str, list[str]]] = {}
+
+
+def trailers_of(c: Commit) -> dict[str, list[str]]:
+    """Parsed trailers, memoised per commit (repo and personal passes both need them)."""
+    t = _TRAILERS.get(c.sha)
+    if t is None:
+        t = _TRAILERS[c.sha] = extract_trailers(c.body)
+    return t
 
 
 def day_key(c: Commit) -> str:
@@ -166,24 +177,44 @@ def size_stats(commits: list[Commit]) -> dict:
     return out
 
 
-def coauthor_pairs(commits: Iterable[Commit], lookup: dict[str, Person], n: int) -> list[dict]:
+def coauthor_pairs(
+    commits: Iterable[Commit], lookup: dict[str, Person], n: int, ai_patterns: list[str]
+) -> tuple[list[dict], dict]:
+    """Human co-author pairs, plus the AI-assistant summary gathered on the same pass."""
     pairs: Counter[tuple[str, str]] = Counter()
+    ai_by_label: Counter[str] = Counter()
+    ai_commits = 0
+    total = 0
     for c in commits:
+        total += 1
         author = person_for(c, lookup)
         if author is None:
             continue
-        for value in extract_trailers(c.body).get("co-authored-by", []):
+        had_ai = False
+        for value in trailers_of(c).get("co-authored-by", []):
             other = resolve_trailer_name(value, lookup)
+            label = ai_label(other, ai_patterns)
+            if label:
+                had_ai = True
+                ai_by_label[label] += 1
+                continue
             if other == author.name or is_bot_name(other, lookup):
                 continue
             pairs[tuple(sorted((author.name, other)))] += 1
-    return [{"names": list(k), "commits": v} for k, v in pairs.most_common(n)]
+        if had_ai:
+            ai_commits += 1
+    ai = {
+        "commits": ai_commits,
+        "share": round(ai_commits / total, 3) if total else 0,
+        "top": [{"name": k, "commits": v} for k, v in ai_by_label.most_common(5)],
+    }
+    return [{"names": list(k), "commits": v} for k, v in pairs.most_common(n)], ai
 
 
 def review_counts(commits: Iterable[Commit], lookup: dict[str, Person]) -> Counter[str]:
     reviews: Counter[str] = Counter()
     for c in commits:
-        t = extract_trailers(c.body)
+        t = trailers_of(c)
         for value in t.get("reviewed-by", []) + t.get("approved-by", []):
             name = resolve_trailer_name(value, lookup)
             if not is_bot_name(name, lookup):
@@ -207,7 +238,9 @@ def repo_stats(
     first_seen: dict[str, datetime],
     history_complete: bool,
     paths_mode: str,
+    ai_patterns: list[str] | None = None,
 ) -> dict:
+    ai_patterns = DEFAULT_AI_PATTERNS if ai_patterns is None else ai_patterns
     humans: list[Commit] = []
     bot_commits = 0
     per_person: Counter[str] = Counter()
@@ -238,6 +271,7 @@ def repo_stats(
         span_hours = int(span_hours)
 
     reviews = review_counts(humans, lookup)
+    pairs, ai_assist = coauthor_pairs(humans, lookup, 3, ai_patterns)
     paths: set[str] = set()
     for c in humans:
         paths.update(f.path for f in c.files)
@@ -274,7 +308,8 @@ def repo_stats(
             {"name": n, "commits": k, "share": round(k / total, 3)} for n, k in per_person.most_common(5)
         ],
         "top_reviewers": [{"name": n, "reviews": k} for n, k in reviews.most_common(5)],
-        "top_coauthor_pairs": coauthor_pairs(humans, lookup, 3),
+        "top_coauthor_pairs": pairs,
+        "ai_assist": ai_assist,
         "types": types,
         "reverts": types["revert"],
         "words": [list(w) for w in top_words((c.subject for c in humans), 30)],

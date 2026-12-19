@@ -21,6 +21,29 @@ DEFAULT_BOT_PATTERNS: list[str] = [
 ]
 
 
+# Co-author identities that are AI assistants, not people. Each entry is
+# (regex, display label); a None label keeps the raw name (e.g. "vllm-agent").
+DEFAULT_AI_PATTERNS: list[str] = [
+    r"\bclaude\b", r"\bcopilot\b", r"\bcodex\b", r"\bchatgpt\b", r"\bopenai\b", r"\bcursor\b",
+    r"\bdevin\b", r"\bgemini\b", r"\baider\b", r"\bwindsurf\b", r"\bjules\b", r"-agent\b", r"\bagent\b",
+]
+_AI_LABELS: list[tuple[str, str]] = [
+    (r"\bclaude\b", "Claude"), (r"\bcopilot\b", "Copilot"), (r"\bcodex\b|\bchatgpt\b|\bopenai\b", "Codex"),
+    (r"\bcursor\b", "Cursor"), (r"\bdevin\b", "Devin"), (r"\bgemini\b|\bjules\b", "Gemini"),
+    (r"\baider\b", "Aider"), (r"\bwindsurf\b", "Windsurf"),
+]
+
+
+def ai_label(name: str, patterns: list[str]) -> str | None:
+    """Return a grouped label when ``name`` is an AI assistant, else None."""
+    if not _matches_any(_compile(patterns), name):
+        return None
+    for pat, label in _AI_LABELS:
+        if re.search(pat, name, re.IGNORECASE):
+            return label
+    return name
+
+
 def fnv1a32(s: str) -> str:
     """FNV-1a 32-bit of the UTF-8 bytes of ``s`` as 8 lowercase hex chars.
 

@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from gitstalgia.gitlog import Commit
-from gitstalgia.identity import DEFAULT_BOT_PATTERNS, fnv1a32, is_bot, resolve_people
+from gitstalgia.identity import DEFAULT_AI_PATTERNS, DEFAULT_BOT_PATTERNS, ai_label, fnv1a32, is_bot, resolve_people
 
 
 def c(name, email, subject="x", when="2026-01-01T10:00:00+00:00"):
@@ -65,3 +65,13 @@ def test_exclude_removes_person_and_bots_are_flagged():
     assert "Secret" not in people and "ghost@x.com" not in lookup
     assert people["dependabot[bot]"].is_bot is True
     assert people["Ana"].is_bot is False
+
+
+def test_ai_label_groups_assistants():
+    assert ai_label("Claude Opus 5.5", DEFAULT_AI_PATTERNS) == "Claude"
+    assert ai_label("Claude", DEFAULT_AI_PATTERNS) == "Claude"
+    assert ai_label("Copilot", DEFAULT_AI_PATTERNS) == "Copilot"
+    assert ai_label("OpenAI Codex", DEFAULT_AI_PATTERNS) == "Codex"
+    assert ai_label("vllm-agent", DEFAULT_AI_PATTERNS) == "vllm-agent"
+    assert ai_label("Nick Hill", DEFAULT_AI_PATTERNS) is None
+    assert ai_label("Claudette Martin", DEFAULT_AI_PATTERNS) is None

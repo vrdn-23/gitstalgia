@@ -8,7 +8,7 @@ from gitstalgia import __version__
 from gitstalgia.config import Config
 from gitstalgia.gitlog import Commit
 from gitstalgia.identity import Person
-from gitstalgia.personal import person_stats, rank_people
+from gitstalgia.personal import build_index, person_stats, rank_people
 from gitstalgia.stats import person_for, repo_stats
 
 
@@ -33,12 +33,12 @@ def build_model(
     repo = repo_stats(
         cfg.year, commits, people, lookup,
         merges=merges, tags=tags, first_seen=first_seen,
-        history_complete=history_complete, paths_mode=cfg.paths,
+        history_complete=history_complete, paths_mode=cfg.paths, ai_patterns=cfg.ai,
     )
 
-    active = {id(person_for(c, lookup)) for c in commits}
-    humans = [p for p in people.values() if not p.is_bot and id(p) in active]
-    entries = [person_stats(p, commits, lookup, repo, first_seen, history_complete) for p in humans]
+    index = build_index(commits, lookup, cfg.ai)
+    humans = [p for p in people.values() if not p.is_bot and id(p) in index]
+    entries = [person_stats(p, index, repo, first_seen, history_complete) for p in humans]
     entries.sort(key=lambda e: (-e["commits"], e["name"].lower()))
     rank_people(entries)
 

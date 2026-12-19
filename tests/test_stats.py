@@ -25,7 +25,8 @@ def sample_commits():
         mk("Cy", "cy@x.com", "2026-12-25T10:00:00+09:00", "chore: holiday bump", [FileChange(1, 1, "pyproject.toml")]),
         mk("dependabot[bot]", "dep@github.com", "2026-07-01T04:00:00+00:00", "chore(deps): bump x",
            [FileChange(2, 2, "requirements.txt")]),
-        mk("Cy", "cy@x.com", "2026-01-01T00:30:00+09:00", "feat: new year 🎉", [FileChange(8, 0, "src/ny.py")]),
+        mk("Cy", "cy@x.com", "2026-01-01T00:30:00+09:00", "feat: new year 🎉", [FileChange(8, 0, "src/ny.py")],
+           body="Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>"),
     ]
 
 
@@ -73,7 +74,8 @@ def test_repo_stats_shares_and_top5():
     assert r["top_committers"][0] == {"name": "Cy", "commits": 4, "share": round(4 / 9, 3)}
     assert [p["name"] for p in r["top_committers"]] == ["Cy", "Ana", "Bo"]
     assert r["top_reviewers"] == [{"name": "Cy", "reviews": 1}]
-    assert r["top_coauthor_pairs"] == [{"names": ["Ana", "Bo"], "commits": 1}]
+    assert r["top_coauthor_pairs"] == [{"names": ["Ana", "Bo"], "commits": 1}]  # AI co-authors excluded
+    assert r["ai_assist"] == {"commits": 1, "share": round(1 / 9, 3), "top": [{"name": "Claude", "commits": 1}]}
     assert r["types"]["fix"] == 2 and r["types"]["feat"] == 2 and r["types"]["docs"] == 2
     assert r["types"]["revert"] == 1 and r["reverts"] == 1
     assert r["emoji_commits"] == 1

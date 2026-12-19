@@ -1,20 +1,26 @@
-"""Per-person statistics for the personal chapter."""
+"""Per-person statistics for the personal chapter.
+
+``build_index`` walks the year's commits once and records, per person, their
+own commits plus the credit they received on other people's commits
+(co-authorship, reviews). ``person_stats`` then only touches that person's
+slice, so the whole personal pass is linear in commits, not people × commits.
+"""
 from __future__ import annotations
 
 import math
 import statistics
-from collections import Counter
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from gitstalgia.gitlog import Commit
-from gitstalgia.identity import Person, fnv1a32
+from gitstalgia.identity import DEFAULT_AI_PATTERNS, Person, ai_label, fnv1a32
 from gitstalgia.personas import archetype, time_persona
 from gitstalgia.stats import (
     biggest_commit,
     busiest_day,
     day_key,
     directory_shares,
-    extract_trailers,
     first_seen_for,
     hot_files,
     is_bot_name,
@@ -25,8 +31,54 @@ from gitstalgia.stats import (
     resolve_trailer_name,
     time_buckets,
     top_words,
+    trailers_of,
     type_counts,
 )
+
+
+@dataclass
+class PersonIndex:
+    commits: list[Commit] = field(default_factory=list)
+    coauthors: Counter = field(default_factory=Counter)  # human co-authors, either direction
+    reviews_given: int = 0
+    ai_assisted: int = 0  # own commits with an AI co-author
+
+
+def build_index(
+    commits: list[Commit], lookup: dict[str, Person], ai_patterns: list[str] | None = None
+) -> dict[int, PersonIndex]:
+    """One pass over all commits → ``{id(person): PersonIndex}``."""
+    ai_patterns = DEFAULT_AI_PATTERNS if ai_patterns is None else ai_patterns
+    idx: dict[int, PersonIndex] = defaultdict(PersonIndex)
+    by_name: dict[str, Person] = {}
+    for p in lookup.values():
+        by_name.setdefault(p.name, p)
+    for c in commits:
+        author = person_for(c, lookup)
+        if author is None or author.is_bot:
+            continue
+        me = idx[id(author)]
+        me.commits.append(c)
+        t = trailers_of(c)
+        had_ai = False
+        for v in t.get("co-authored-by", []):
+            other = resolve_trailer_name(v, lookup)
+            if ai_label(other, ai_patterns):
+                had_ai = True
+                continue
+            if other == author.name or is_bot_name(other, lookup):
+                continue
+            me.coauthors[other] += 1
+            op = by_name.get(other)
+            if op is not None:
+                idx[id(op)].coauthors[author.name] += 1
+        if had_ai:
+            me.ai_assisted += 1
+        for v in t.get("reviewed-by", []) + t.get("approved-by", []):
+            reviewer = by_name.get(resolve_trailer_name(v, lookup))
+            if reviewer is not None and reviewer is not author and not reviewer.is_bot:
+                idx[id(reviewer)].reviews_given += 1
+    return idx
 
 
 def _commit_ref(c: Commit) -> dict:
@@ -35,37 +87,18 @@ def _commit_ref(c: Commit) -> dict:
 
 def person_stats(
     person: Person,
-    commits: list[Commit],
-    lookup: dict[str, Person],
+    index: dict[int, PersonIndex],
     repo: dict,
     first_seen: dict[str, datetime],
     history_complete: bool,
 ) -> dict:
-    """Stats for one person. ``commits`` is the whole year's list; co-author and
-    review credit come from other people's commits."""
-    mine = [c for c in commits if person_for(c, lookup) is person]
+    me = index.get(id(person), PersonIndex())
+    mine = me.commits
     mine_chrono = sorted(mine, key=lambda c: c.authored)
     buckets = time_buckets(mine)
     by_day = buckets["by_day"]
     total = len(mine)
     sizes = [c.lines for c in mine]
-
-    coauthors: Counter[str] = Counter()
-    reviews_given = 0
-    for c in commits:
-        t = extract_trailers(c.body)
-        author = person_for(c, lookup)
-        co_names = [resolve_trailer_name(v, lookup) for v in t.get("co-authored-by", [])]
-        if author is person:
-            for n in co_names:
-                if n != person.name and not is_bot_name(n, lookup):
-                    coauthors[n] += 1
-        elif author is not None and person.name in co_names and not author.is_bot:
-            coauthors[author.name] += 1
-        for v in t.get("reviewed-by", []) + t.get("approved-by", []):
-            if resolve_trailer_name(v, lookup) == person.name and author is not person:
-                reviews_given += 1
-
     repo_total = max(repo.get("commits", 0), 1)
     seen = first_seen_for(person, first_seen)
     big = biggest_commit(mine)
@@ -82,7 +115,8 @@ def person_stats(
         },
         "files": len(paths),
         "prs": sum(1 for c in mine if pr_number(c.subject) is not None),
-        "reviews_given": reviews_given,
+        "reviews_given": me.reviews_given,
+        "ai_assisted": me.ai_assisted,
         "active_days": len(by_day),
         "longest_streak": longest_streak(by_day),
         "busiest_day": busiest_day(by_day),
@@ -94,11 +128,13 @@ def person_stats(
         "types": type_counts(mine),
         "top_words": [list(w) for w in top_words((c.subject for c in mine), 5)],
         "languages": language_shares(mine, 5),
-        "coauthors": [{"name": n, "commits": k} for n, k in coauthors.most_common(3)],
+        "coauthors": [{"name": n, "commits": k} for n, k in me.coauthors.most_common(3)],
         "first_commit": _commit_ref(mine_chrono[0]) if mine_chrono else None,
         "last_commit": _commit_ref(mine_chrono[-1]) if mine_chrono else None,
         "biggest_commit": {"lines": big.lines, "subject": big.subject, "date": day_key(big)} if big else None,
-        "is_newcomer": bool(history_complete and seen is not None and mine_chrono and seen.year == mine_chrono[0].authored.year),
+        "is_newcomer": bool(
+            history_complete and seen is not None and mine_chrono and seen.year == mine_chrono[0].authored.year
+        ),
     }
     p["lines"]["net"] = p["lines"]["added"] - p["lines"]["removed"]
     if "directories" in repo:

@@ -68,3 +68,17 @@ def test_archetype_marathoner_and_polyglot():
 def test_archetype_always_returns_something():
     a = archetype(base_person(commits=1, types={"other": 1}, active_days=1, longest_streak={"days": 1}, languages=[]), base_repo())
     assert a["id"] and a["title"] and a["blurb"]
+
+
+def test_archetype_cameo_for_one_or_two_commits():
+    a = archetype(base_person(commits=1, types={"fix": 1}), base_repo())
+    assert a["id"] == "cameo"
+    assert archetype(base_person(commits=2, types={"fix": 2}), base_repo())["id"] == "cameo"
+    assert archetype(base_person(commits=3, types={"fix": 3}), base_repo())["id"] == "firefighter"
+
+
+def test_archetype_engine_for_outsized_share():
+    # mean is 1000/50 = 20 commits; 40x the mean saturates → engine beats gardener
+    a = archetype(base_person(commits=800, active_days=200, median_lines=10), base_repo())
+    assert a["id"] == "engine" and "800" in a["blurb"]
+    assert archetype(base_person(commits=100, active_days=200, median_lines=10), base_repo())["id"] == "gardener"

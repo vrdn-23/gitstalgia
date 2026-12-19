@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from gitstalgia.identity import DEFAULT_BOT_PATTERNS, resolve_people
-from gitstalgia.personal import person_stats, rank_people
+from gitstalgia.personal import build_index, person_stats, rank_people
 from gitstalgia.stats import repo_stats
 
 from test_stats import sample_commits
@@ -20,7 +20,7 @@ def _setup():
 
 def test_person_stats_ana():
     commits, people, lookup, repo, first = _setup()
-    p = person_stats(people["Ana"], commits, lookup, repo, first, history_complete=True)
+    p = person_stats(people["Ana"], build_index(commits, lookup), repo, first, history_complete=True)
     assert p["name"] == "Ana"
     assert p["email_hashes"] == ["6ffd6c2d"] or len(p["email_hashes"]) == 1
     assert p["commits"] == 3
@@ -42,6 +42,7 @@ def test_person_stats_ana():
     assert p["biggest_commit"] == {"lines": 100, "subject": "feat: start", "date": "2026-01-05"}
     assert p["coauthors"] == [{"name": "Bo", "commits": 1}]  # Bo's commit credited Ana as co-author
     assert p["reviews_given"] == 0
+    assert p["ai_assisted"] == 0
     assert p["is_newcomer"] is False
     assert p["time_persona"]["id"] == "night_owl"
     assert "archetype" in p and p["archetype"]["id"]
@@ -51,7 +52,7 @@ def test_person_stats_ana():
 def test_person_single_commit():
     commits, people, lookup, repo, first = _setup()
     bo_commits = [c for c in commits if c.email == "bo@x.com"][:1]
-    p = person_stats(people["Bo"], bo_commits, lookup, repo, first, history_complete=True)
+    p = person_stats(people["Bo"], build_index(bo_commits, lookup), repo, first, history_complete=True)
     assert p["commits"] == 1
     assert p["longest_streak"]["days"] == 1
     assert p["active_days"] == 1
@@ -69,3 +70,10 @@ def test_rank_ties_and_percentile():
     assert entries[0]["percentile"] == 25
     assert entries[1]["percentile"] == 50 and entries[2]["percentile"] == 50
     assert entries[3]["percentile"] == 100
+
+
+def test_person_ai_assisted_count_and_cy_coauthors_exclude_ai():
+    commits, people, lookup, repo, first = _setup()
+    p = person_stats(people["Cy"], build_index(commits, lookup), repo, first, history_complete=True)
+    assert p["ai_assisted"] == 1
+    assert p["coauthors"] == []

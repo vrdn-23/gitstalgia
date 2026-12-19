@@ -58,13 +58,19 @@ def archetype(p: dict, repo: dict) -> dict:
     langs = [l for l in p.get("languages", []) if l["share"] >= 0.10 and l["name"] != "Other"]
     months_active = sum(1 for m in p.get("by_month", []) if m) or 1
 
+    if p.get("commits", 0) <= 2:
+        n = p.get("commits", 0)
+        return {"id": "cameo", "title": "The Cameo",
+                "blurb": "One commit. Made it count." if n == 1 else "Two commits. Short, sweet, shipped."}
     if p.get("is_newcomer") and p.get("commits", 0) >= 10:
         return {"id": "newcomer", "title": "The Newcomer",
                 "blurb": f"Your first year here, and already {p['commits']} commits in."}
 
+    mean_commits = max(repo.get("commits", 0) / max(repo.get("authors", 1), 1), 1)
     scores = [
+        ("engine", _clamp(commits / (mean_commits * 40))),
         ("firefighter", _clamp((fixes / commits) / 0.6)),
-        ("gardener", 0.5 * _clamp(active_days / 80) + 0.5 * _clamp((repo_median / max(median, 1)) / 3)),
+        ("gardener", min(_clamp(active_days / 60), _clamp(repo_median / max(median, 1)))),
         ("architect", _clamp(median / (repo_median * 4))),
         ("marathoner", _clamp(streak / 30)),
         ("polyglot", _clamp((len(langs) - 1) / 4)),
@@ -75,7 +81,9 @@ def archetype(p: dict, repo: dict) -> dict:
     if best < 0.3:
         best_id = "steady"
 
+    share = commits / max(repo.get("commits", 1), 1)
     blurbs = {
+        "engine": ("The Engine", f"{commits} commits. {share:.1%} of everything that happened here, from one person."),
         "firefighter": ("The Firefighter", f"You put out {fixes} fires this year."),
         "gardener": ("The Gardener", f"{p.get('commits', 0)} commits across {active_days} days. Small, steady, constant tending."),
         "architect": ("The Architect", f"Your typical commit moved {median} lines. You think in blueprints."),

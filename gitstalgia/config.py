@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from gitstalgia.identity import DEFAULT_BOT_PATTERNS
+from gitstalgia.identity import DEFAULT_AI_PATTERNS, DEFAULT_BOT_PATTERNS
 
 PATH_MODES = ("none", "dirs", "files")
 
@@ -22,6 +22,7 @@ class Config:
     paths: str = "dirs"
     bots: list[str] = field(default_factory=lambda: list(DEFAULT_BOT_PATTERNS))
     exclude: list[str] = field(default_factory=list)
+    ai: list[str] = field(default_factory=lambda: list(DEFAULT_AI_PATTERNS))
     aliases: dict[str, list[str]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -42,7 +43,7 @@ def _from_toml(path: Path) -> dict:
     for key in ("show_emails", "show_messages", "paths"):
         if key in privacy:
             out[key] = privacy[key]
-    for key in ("bots", "exclude", "aliases"):
+    for key in ("bots", "exclude", "ai", "aliases"):
         if key in authors:
             out[key] = authors[key]
     return out
