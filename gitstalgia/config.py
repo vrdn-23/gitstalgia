@@ -9,6 +9,7 @@ from pathlib import Path
 from gitstalgia.identity import DEFAULT_AI_PATTERNS, DEFAULT_BOT_PATTERNS
 
 PATH_MODES = ("none", "dirs", "files")
+DEFAULT_TAG_PATTERN = r"^v?\d+(\.\d+)+"  # v1.2, 2.3.0rc1 — not viable/strict/…, ciflow/…, nightly
 
 
 def _parse_date(v, what: str) -> date:
@@ -37,7 +38,7 @@ class Config:
     name: str | None = None
     branch: str = "HEAD"
     out: str | None = None
-    tag_pattern: str = r"^v?\d+(\.\d+)+"
+    tag_pattern: str = DEFAULT_TAG_PATTERN
     theme: str = "wrapped"
     show_emails: bool = False
     show_messages: bool = True

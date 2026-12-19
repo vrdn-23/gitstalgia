@@ -14,12 +14,17 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from gitstalgia.textstats import extract_trailers
+
 RECORD = "\x1e"  # start of a commit record
 FIELD = "\x1f"  # between header fields
 END_BODY = "\x1d"  # end of the body; numstat lines follow
 LOG_FORMAT = f"{RECORD}%H{FIELD}%aN{FIELD}%aE{FIELD}%aI{FIELD}%cI{FIELD}%P{FIELD}%s{FIELD}%b{END_BODY}"
 NUMSTAT_RE = re.compile(r"^(\d+|-)\t(\d+|-)\t(.+)$")
 BRACE_RENAME_RE = re.compile(r"\{([^{}]*) => ([^{}]*)\}")
+C_ESCAPE_RE = re.compile(rb"\\([0-7]{3}|.)")
+C_ESCAPES = {b"a": b"\a", b"b": b"\b", b"t": b"\t", b"n": b"\n", b"v": b"\v", b"f": b"\f", b"r": b"\r",
+             b'"': b'"', b"\\": b"\\"}
 
 
 class NotARepo(Exception):
@@ -45,6 +50,11 @@ class Commit:
     subject: str
     body: str
     files: list[FileChange] = field(default_factory=list)
+    trailers: dict[str, list[str]] = field(default_factory=dict)  # parsed from body unless given
+
+    def __post_init__(self) -> None:
+        if not self.trailers and self.body:
+            self.trailers = extract_trailers(self.body)
 
     @property
     def lines(self) -> int:
@@ -60,27 +70,31 @@ def _env() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k not in skip}
 
 
-def _git(repo: Path, *args: str) -> str:
+def _spawn(repo: Path, args: tuple[str, ...]) -> subprocess.Popen[str]:
     try:
-        proc = subprocess.run(
-            ["git", "-C", str(repo), *args], capture_output=True, text=True, errors="replace", check=False, env=_env()
+        return subprocess.Popen(
+            ["git", "-C", str(repo), *args],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", env=_env(),
         )
     except FileNotFoundError as e:  # git not installed
         raise NotARepo("git executable not found on PATH") from e
-    if proc.returncode != 0:
-        msg = proc.stderr.strip()
-        if "not a git repository" in msg.lower() or "cannot change to" in msg.lower():
-            raise NotARepo(msg)
-        raise RuntimeError(f"git {' '.join(args[:2])} failed: {msg}")
-    return proc.stdout
 
 
-def ensure_repo(repo: Path) -> None:
-    _git(repo, "rev-parse", "--git-dir")
+def _raise_for(rc: int, stderr: str, what: str) -> None:
+    if rc == 0:
+        return
+    msg = stderr.strip()
+    low = msg.lower()
+    if "not a git repository" in low or "cannot change to" in low:
+        raise NotARepo(msg)
+    raise RuntimeError(f"git {what} failed: {msg}")
 
 
-def year_range(year: int) -> tuple[date, date]:
-    return date(year, 1, 1), date(year, 12, 31)
+def _git(repo: Path, *args: str) -> str:
+    proc = _spawn(repo, args)
+    out, err = proc.communicate()
+    _raise_for(proc.returncode, err, " ".join(args[:2]))
+    return out
 
 
 def window(start: date, end: date) -> tuple[str, str]:
@@ -107,14 +121,23 @@ def resolve_rename(path: str) -> str:
 
 
 def _unquote(path: str) -> str:
-    """git C-quotes paths with unusual characters: "caf\\303\\251.py"."""
-    if len(path) >= 2 and path[0] == '"' and path[-1] == '"':
-        try:
-            inner = path[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape")
-            return inner.encode("latin-1").decode("utf-8")
-        except (UnicodeDecodeError, UnicodeEncodeError):
-            return path[1:-1]
-    return path
+    """git C-quotes paths with unusual characters: "caf\\303\\251.py" (octal UTF-8 bytes and \\t-style escapes)."""
+    if not (len(path) >= 2 and path[0] == '"' and path[-1] == '"'):
+        return path
+    inner = path[1:-1]
+
+    def one(m: re.Match[bytes]) -> bytes:
+        esc = m.group(1)
+        if len(esc) == 3:
+            return bytes([int(esc, 8)])
+        if esc in C_ESCAPES:
+            return C_ESCAPES[esc]
+        raise ValueError(esc)
+
+    try:
+        return C_ESCAPE_RE.sub(one, inner.encode("utf-8")).decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return inner
 
 
 def _parse_record(raw: str) -> Commit | None:
@@ -172,35 +195,22 @@ def _iter_records(stream) -> Iterator[str]:
         yield buf[1:]
 
 
-def read_commits(repo: Path, year: int, branch: str = "HEAD") -> list[Commit]:
-    """All non-merge commits on ``branch`` authored (author-local time) in ``year``, newest first."""
-    return read_commits_between(repo, *year_range(year), branch)
-
-
 def read_commits_between(repo: Path, start: date, end: date, branch: str = "HEAD") -> list[Commit]:
     """Non-merge commits authored (author-local date) between ``start`` and ``end`` inclusive, newest first."""
-    ensure_repo(repo)
     since, until = window(start, end)
-    cmd = [
-        "git", "-C", str(repo), "log", branch, "--no-merges", "--use-mailmap", "--numstat",
+    proc = _spawn(repo, (
+        "log", branch, "--no-merges", "--use-mailmap", "--numstat",
         f"--since={since}", f"--until={until}", f"--format={LOG_FORMAT}",
-    ]
-    proc = subprocess.Popen(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", env=_env()
-    )
-    assert proc.stdout is not None
+    ))
+    assert proc.stdout is not None and proc.stderr is not None
     commits: list[Commit] = []
     for raw in _iter_records(proc.stdout):
         c = _parse_record(raw)
         if c is not None and start <= c.authored.date() <= end:
             commits.append(c)
     proc.stdout.close()
-    err = proc.stderr.read() if proc.stderr else ""
-    rc = proc.wait()
-    if rc != 0:
-        if "not a git repository" in err.lower():
-            raise NotARepo(err.strip())
-        raise RuntimeError(f"git log failed: {err.strip()}")
+    err = proc.stderr.read()
+    _raise_for(proc.wait(), err, "log")
     return commits
 
 
@@ -222,15 +232,8 @@ def first_seen(repo: Path, branch: str = "HEAD") -> dict[str, datetime]:
     return seen
 
 
-RELEASE_TAG_RE = r"^v?\d+(\.\d+)+"  # v1.2, 2.3.0rc1 — not viable/strict/…, ciflow/…, nightly
-
-
-def tags_in_year(repo: Path, year: int, pattern: str = RELEASE_TAG_RE) -> list[tuple[str, datetime]]:
-    """Tags created in ``year`` whose name matches ``pattern`` (release-looking by default)."""
-    return tags_between(repo, *year_range(year), pattern)
-
-
-def tags_between(repo: Path, start: date, end: date, pattern: str = RELEASE_TAG_RE) -> list[tuple[str, datetime]]:
+def tags_between(repo: Path, start: date, end: date, pattern: str) -> list[tuple[str, datetime]]:
+    """Tags created between ``start`` and ``end`` whose name matches ``pattern``, oldest first."""
     out = _git(repo, "for-each-ref", f"--format=%(refname:short){FIELD}%(creatordate:iso-strict)", "refs/tags")
     rx = re.compile(pattern)
     tags: list[tuple[str, datetime]] = []
@@ -250,12 +253,8 @@ def tags_between(repo: Path, start: date, end: date, pattern: str = RELEASE_TAG_
     return tags
 
 
-def merge_count(repo: Path, year: int, branch: str = "HEAD") -> int:
-    """Merge commits authored (author-local time) in ``year``."""
-    return merge_count_between(repo, *year_range(year), branch)
-
-
 def merge_count_between(repo: Path, start: date, end: date, branch: str = "HEAD") -> int:
+    """Merge commits authored (author-local date) in the range."""
     since, until = window(start, end)
     out = _git(repo, "log", branch, "--merges", f"--since={since}", f"--until={until}", "--format=%aI")
     n = 0
@@ -270,7 +269,3 @@ def merge_count_between(repo: Path, start: date, end: date, branch: str = "HEAD"
 
 def is_shallow(repo: Path) -> bool:
     return _git(repo, "rev-parse", "--is-shallow-repository").strip() == "true"
-
-
-def all_time_commit_count(repo: Path, branch: str = "HEAD") -> int:
-    return int(_git(repo, "rev-list", "--count", branch).strip() or 0)

@@ -32,7 +32,6 @@ from gitstalgia.stats import (
     time_buckets,
     top_words,
     trailer_identity,
-    trailers_of,
     type_counts,
 )
 
@@ -63,7 +62,7 @@ def build_index(
             continue
         me = idx[id(author)]
         me.commits.append(c)
-        t = trailers_of(c)
+        t = c.trailers
         had_ai = False
         for v in t.get("co-authored-by", []):
             other = resolve_trailer_name(v, lookup)

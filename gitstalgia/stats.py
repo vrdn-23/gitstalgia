@@ -13,7 +13,6 @@ from gitstalgia.langs import language_of, top_dir
 from gitstalgia.textstats import (
     TYPES,
     classify_type,
-    extract_trailers,
     has_emoji,
     pr_number,
     top_words,
@@ -25,17 +24,6 @@ NIGHT_HOURS = {22, 23, 0, 1, 2, 3, 4}  # same window as the Night Owl persona
 # Commits touching more than this are vendored dumps or mass reformatting, not "the biggest commit".
 BIGGEST_MAX_FILES = 1000
 BIGGEST_MAX_LINES = 200_000
-
-
-_TRAILERS: dict[str, dict[str, list[str]]] = {}
-
-
-def trailers_of(c: Commit) -> dict[str, list[str]]:
-    """Parsed trailers, memoised per commit (repo and personal passes both need them)."""
-    t = _TRAILERS.get(c.sha)
-    if t is None:
-        t = _TRAILERS[c.sha] = extract_trailers(c.body)
-    return t
 
 
 def months_in_range(start: date, end: date) -> list[int]:
@@ -205,7 +193,7 @@ def coauthor_pairs(
         if author is None:
             continue
         had_ai = False
-        for value in trailers_of(c).get("co-authored-by", []):
+        for value in c.trailers.get("co-authored-by", []):
             other = resolve_trailer_name(value, lookup)
             label = ai_label(other, ai_patterns, trailer_identity(value)[1])
             if label:
@@ -230,7 +218,7 @@ def review_counts(
 ) -> Counter[str]:
     reviews: Counter[str] = Counter()
     for c in commits:
-        t = trailers_of(c)
+        t = c.trailers
         for value in t.get("reviewed-by", []) + t.get("approved-by", []):
             name = resolve_trailer_name(value, lookup)
             if not is_bot_name(name, lookup, bot_patterns):
