@@ -1,10 +1,10 @@
 from datetime import datetime
 
+from test_stats import sample_commits
+
 from gitstalgia.identity import DEFAULT_BOT_PATTERNS, resolve_people
 from gitstalgia.personal import build_index, person_stats, rank_people
 from gitstalgia.stats import repo_stats
-
-from test_stats import sample_commits
 
 
 def _setup():

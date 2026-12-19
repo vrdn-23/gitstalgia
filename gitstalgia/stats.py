@@ -4,8 +4,8 @@ from __future__ import annotations
 import calendar
 import statistics
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from datetime import date, datetime, timedelta
-from typing import Iterable
 
 from gitstalgia.gitlog import Commit
 from gitstalgia.identity import DEFAULT_AI_PATTERNS, DEFAULT_BOT_PATTERNS, Person, ai_label, is_bot
@@ -215,7 +215,9 @@ def coauthor_pairs(
     return [{"names": list(k), "commits": v} for k, v in pairs.most_common(n)], ai
 
 
-def review_counts(commits: Iterable[Commit], lookup: dict[str, Person], bot_patterns: list[str] | None = None) -> Counter[str]:
+def review_counts(
+    commits: Iterable[Commit], lookup: dict[str, Person], bot_patterns: list[str] | None = None
+) -> Counter[str]:
     reviews: Counter[str] = Counter()
     for c in commits:
         t = trailers_of(c)
@@ -287,7 +289,10 @@ def repo_stats(
         "commits": total,
         "merges": merges,
         "authors": len(per_person),
-        "bots": {"commits": bot_commits, "share": round(bot_commits / (total + bot_commits), 3) if total + bot_commits else 0},
+        "bots": {
+            "commits": bot_commits,
+            "share": round(bot_commits / (total + bot_commits), 3) if total + bot_commits else 0,
+        },
         "lines": {
             "added": sum(f.added for c in humans for f in c.files),
             "removed": sum(f.removed for c in humans for f in c.files),
@@ -332,7 +337,7 @@ def repo_stats(
 
     if history_complete:
         newcomers = []
-        for name, k in per_person.most_common():
+        for name, _count in per_person.most_common():
             person = people.get(name)
             if person is None:
                 continue

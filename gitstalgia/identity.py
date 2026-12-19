@@ -40,7 +40,8 @@ DEFAULT_AI_PATTERNS: list[str] = [rx for rx, _ in _AI_LABELS]
 # Email domains that identify an assistant regardless of the name it signs with.
 AI_DOMAINS: dict[str, str] = {
     "anthropic.com": "Claude", "openai.com": "Codex", "cursor.com": "Cursor", "cursor.sh": "Cursor",
-    "cognition.ai": "Devin", "devin.ai": "Devin", "aider.chat": "Aider", "codeium.com": "Windsurf", "windsurf.com": "Windsurf",
+    "cognition.ai": "Devin", "devin.ai": "Devin", "aider.chat": "Aider",
+    "codeium.com": "Windsurf", "windsurf.com": "Windsurf",
 }
 
 
@@ -92,7 +93,7 @@ class Person:
     handles: set[str] = field(default_factory=set)
     is_bot: bool = False
 
-    def absorb(self, other: "Person") -> None:
+    def absorb(self, other: Person) -> None:
         self.emails |= other.emails
         self.names |= other.names
         self.handles |= other.handles

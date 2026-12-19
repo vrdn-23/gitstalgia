@@ -91,7 +91,7 @@ def test_repo_stats_shares_and_top5():
     assert r["night_share"] == round(4 / 9, 3)  # 22:30, 23:10, 02:00 and 00:30
     assert r["quietest_month"] == "February"  # ties resolve to first zero month? Feb has 0 → Feb
     assert r["languages"][0]["name"] in {"Python", "Docs", "CUDA"}
-    assert sum(l["share"] for l in r["languages"]) > 0.99
+    assert sum(lang["share"] for lang in r["languages"]) > 0.99
     assert [d["name"] for d in r["directories"]][:1] in (["src"], ["csrc"], ["docs"])
     assert r["sizes"]["one_liners"] == 1
     assert r["sizes"]["biggest"]["lines"] == 100 and r["sizes"]["biggest"]["author"] == "Ana"
@@ -100,7 +100,7 @@ def test_repo_stats_shares_and_top5():
 
 def test_directories_depth_escalation():
     commits = [mk("A", "a@x.com", f"2026-01-{d:02d}T10:00:00+00:00", "w", [FileChange(10, 0, f"vllm/{sub}/x.py")])
-               for d, sub in zip(range(1, 11), ["core", "core", "core", "model", "model", "attn", "attn", "ops", "ops", "ops"])]
+               for d, sub in zip(range(1, 11), ["core", "core", "core", "model", "model", "attn", "attn", "ops", "ops", "ops"], strict=True)]
     commits.append(mk("A", "a@x.com", "2026-02-01T10:00:00+00:00", "w", [FileChange(5, 0, "tests/t.py")]))
     people, lookup = resolve_people(commits, {}, [], [])
     r = repo_stats(2026, commits, people, lookup, merges=0, tags=[], first_seen={}, history_complete=False, paths_mode="dirs")

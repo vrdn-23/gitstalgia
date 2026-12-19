@@ -1,6 +1,8 @@
 """Render the single-file HTML: template + inlined CSS/JS + embedded JSON model."""
 from __future__ import annotations
 
+import base64
+import gzip
 import html
 import json
 from pathlib import Path
@@ -19,15 +21,30 @@ def embed_json(model: dict) -> str:
     )
 
 
-def render_html(model: dict) -> str:
+def data_block(model: dict, compress: bool = True) -> str:
+    """The <script> element that carries the model.
+
+    Compressed (default): gzip + base64, decoded in the browser with
+    DecompressionStream. Roughly 8× smaller for big repos, and base64 cannot
+    contain ``<`` so no escaping is needed. Plain: JSON with ``</`` escaped."""
+    if compress:
+        raw = json.dumps(model, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        b64 = base64.b64encode(gzip.compress(raw, compresslevel=9)).decode("ascii")
+        attrs = 'type="application/octet-stream" id="gitstalgia-data" data-encoding="gzip+base64"'
+        return f"<script {attrs}>{b64}</script>"
+    return f'<script type="application/json" id="gitstalgia-data">{embed_json(model)}</script>'
+
+
+def render_html(model: dict, compress: bool = True) -> str:
     page = (TEMPLATE_DIR / "index.html").read_text(encoding="utf-8")
     css = (TEMPLATE_DIR / "app.css").read_text(encoding="utf-8")
     js = (TEMPLATE_DIR / "app.js").read_text(encoding="utf-8")
     meta = model.get("meta", {})
     title = html.escape(f"{meta.get('name', 'repo')} {meta.get('year', '')}".strip())
-    return (
-        page.replace("__TITLE__", title)
-        .replace("/*__CSS__*/", css)
-        .replace("/*__JS__*/", js)
-        .replace("__DATA__", embed_json(model))
-    )
+    parts = page.split("__DATA_BLOCK__")
+    assert len(parts) == 2, "template must contain exactly one __DATA_BLOCK__ marker"
+    head, tail = parts
+    def fill(t: str) -> str:  # assets first, title last: user text can never expand a marker
+        return t.replace("/*__CSS__*/", css).replace("/*__JS__*/", js).replace("__TITLE__", title)
+
+    return fill(head) + data_block(model, compress) + fill(tail)

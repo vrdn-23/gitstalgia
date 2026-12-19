@@ -25,7 +25,8 @@ EXT_TO_LANG: dict[str, str] = {
 }
 NAME_TO_LANG: dict[str, str] = {
     "cmakelists.txt": "CMake", "makefile": "Make", "dockerfile": "Docker", "justfile": "Make",
-    "containerfile": "Docker", "build": "Bazel", "workspace": "Bazel", "build.bazel": "Bazel", "workspace.bazel": "Bazel",
+    "containerfile": "Docker",
+    "build": "Bazel", "workspace": "Bazel", "build.bazel": "Bazel", "workspace.bazel": "Bazel",
 }
 
 

@@ -10,8 +10,7 @@ from gitstalgia.config import Config
 from gitstalgia.gitlog import Commit
 from gitstalgia.identity import Person
 from gitstalgia.personal import build_index, person_stats, rank_people
-from gitstalgia.stats import person_for, repo_stats
-
+from gitstalgia.stats import repo_stats
 
 EMAIL_RE = re.compile(r"<?[\w.+-]+@[\w-]+\.[\w.-]+>?")
 

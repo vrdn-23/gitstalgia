@@ -3,12 +3,11 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+from test_stats import sample_commits
 
 from gitstalgia.config import Config, load_config
 from gitstalgia.identity import DEFAULT_BOT_PATTERNS, resolve_people
 from gitstalgia.model import build_model
-
-from test_stats import sample_commits
 
 
 def test_load_config_defaults_and_overrides(tmp_path):
@@ -102,8 +101,9 @@ def test_model_paths_none_strips_directories():
 
 
 def test_model_scrubs_emails_from_trailer_names_and_author_names():
-    from gitstalgia.gitlog import FileChange
     from test_stats import mk
+
+    from gitstalgia.gitlog import FileChange
     commits = sample_commits() + [
         mk("first.last@amd.com", "first.last@amd.com", "2026-02-02T10:00:00+00:00", "feat: raw email author",
            [FileChange(2, 0, "src/a.py")], body="Co-authored-by: Pat Lee pat.lee@amd.com\nReviewed-by: <rev@x.com>"),
@@ -118,8 +118,9 @@ def test_model_scrubs_emails_from_trailer_names_and_author_names():
 
 
 def test_model_excludes_people_with_no_commits():
-    from gitstalgia.gitlog import FileChange
     from test_stats import mk
+
+    from gitstalgia.gitlog import FileChange
     commits = sample_commits() + [mk("Ana", "ana@x.com", "2026-03-03T10:00:00+00:00", "feat: approved",
                                      [FileChange(1, 0, "src/a.py")], body="Approved by: https://github.com/revonly")]
     cfg = Config(year=2026, name="Sample", aliases={"Reviewer Only": ["github:revonly"]})

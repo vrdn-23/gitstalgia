@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import re
 import subprocess
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Iterator
 
 RECORD = "\x1e"  # start of a commit record
 FIELD = "\x1f"  # between header fields
@@ -94,7 +94,8 @@ def _unquote(path: str) -> str:
     """git C-quotes paths with unusual characters: "caf\\303\\251.py"."""
     if len(path) >= 2 and path[0] == '"' and path[-1] == '"':
         try:
-            return path[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape").encode("latin-1").decode("utf-8")
+            inner = path[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape")
+            return inner.encode("latin-1").decode("utf-8")
         except (UnicodeDecodeError, UnicodeEncodeError):
             return path[1:-1]
     return path

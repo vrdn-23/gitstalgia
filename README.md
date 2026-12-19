@@ -4,16 +4,89 @@
 
 Point Gitstalgia at any local git repository and get back **one self-contained HTML file** that plays like a year-end "wrapped": full-screen story slides, one big number per slide, bold colour, a little humour, and a shareable card at the end. Everyone on the team can open the same file, type their name, and get **their own chapter**: how their year looked in that repo.
 
-```
-gitstalgia ~/src/vllm --name vLLM
-# → vllm-2026.html
+<p align="center">
+  <img src="docs/screenshots/repo-00-cover.png" width="180" alt="Cover slide">
+  <img src="docs/screenshots/repo-05-clocks.png" width="180" alt="Around the clock slide">
+  <img src="docs/screenshots/repo-09-ai.png" width="180" alt="AI co-pilots slide">
+  <img src="docs/screenshots/me-04-rhythm.png" width="180" alt="Personal rhythm slide">
+  <img src="docs/screenshots/me-11-share.png" width="180" alt="Share card">
+</p>
+
+Everything comes from `git log`. No GitHub API, no network, no accounts, no AI. The output never contains source code: only counts, dates, author names, commit subjects (optional) and directory names (optional).
+
+Live examples, generated from public repos: [vLLM](examples/vllm-2026.html) · [PyTorch](examples/pytorch-2026.html) · [text-embeddings-inference](examples/text-embeddings-inference-2026.html) (download and open locally; GitHub does not render HTML).
+
+## Run it in five steps
+
+You need Python 3.11+ and `git`. Nothing else is installed at runtime.
+
+```bash
+# 1. Get Gitstalgia
+git clone https://github.com/vrdn-23/gitstalgia.git
+cd gitstalgia
+
+# 2. (Optional) a virtualenv, or use pipx: pipx install .
+python3 -m venv .venv && source .venv/bin/activate
+pip install .
+
+# 3. Point it at any repo on your disk
+gitstalgia ~/src/my-repo --name "My Repo"
+#   Reading 2026 commits from /Users/you/src/my-repo (HEAD)…
+#     1,204 commits in 0.8s
+#     38 people, 2 bots
+#   Wrote my-repo-2026.html (412 KB)
+
+# 4. Open the file
+open my-repo-2026.html          # macOS; or double-click it anywhere
+
+# 5. Share it
+#    Send the HTML file itself (chat, email, a shared drive). Nothing else is needed.
 ```
 
-Everything comes from `git log`. No GitHub API, no network, no accounts. The output never contains source code: only counts, dates, author names, commit subjects (optional) and directory names (optional).
+Without installing: `python -m gitstalgia ~/src/my-repo` from a checkout.
+
+In the page: tap or click to advance (left third goes back), swipe on a phone, `←` `→` or space on a keyboard. "Find my chapter" opens a name picker: type a name or email, pick yourself, and your chapter plays, ending in a share card you can copy as text or download as a 1080×1350 PNG. Deep links work: `my-repo-2026.html#me=Jane%20Doe` opens straight into Jane's chapter; `#repo` skips the cover.
+
+Useful flags:
+
+```
+gitstalgia PATH [--year 2025] [--name "Display name"] [--out file.html] [--branch main]
+                [--config gitstalgia.toml] [--json model.json] [--no-compress] [--quiet]
+gitstalgia --from-json model.json --out file.html     # re-render a saved model without touching git
+```
+
+Exit code 1 means not a git repository (or git failed), 2 means no commits in that year.
+
+## How it runs, and why your code stays put
+
+Gitstalgia is deterministic and entirely local. The same repository state always produces the same file (only the "generated on" date changes).
+
+**What it reads.** Four git commands, run as subprocesses: `git log --numstat` for the year's commits, `git log` once more for each author's first-ever commit date, `git for-each-ref` for tags, and `git rev-parse` to detect a shallow clone. `--numstat` returns per-file *line counts* (`12 3 src/app.py`), never the lines themselves. File contents and diffs are never read, so your source code is never loaded into memory, let alone written anywhere.
+
+**What it does not do.** There is no network code in the package: no HTTP client, no API calls, no language model, no telemetry, no fonts or scripts fetched from a CDN. You can verify this yourself: `grep -rn "urllib\|http\|socket" gitstalgia/` returns nothing. The test suite asserts the output contains no `<script src`, no external stylesheets and no `fetch(`.
+
+**What ends up in the HTML.** A compressed JSON model of statistics, plus inline CSS and JavaScript. Concretely, and all of it optional through the config below:
+
+| Data | In the file by default? | Switch |
+|---|---|---|
+| counts, dates, hours, streaks, percentages | yes | — |
+| contributor display names (as in `git log`) | yes | `[authors] exclude`, `[authors.aliases]` |
+| commit subject lines (first/last/biggest commit, word cloud) | yes | `show_messages = false` |
+| top-level directory names | yes | `paths = "none"` |
+| release tag names | yes | `tag_pattern` |
+| email addresses | **no** — every string is scrubbed; a name that is only an email keeps its local part | `show_emails = true` |
+| file paths | no | `paths = "files"` |
+| source code, diffs, file contents | never | — |
+
+The name picker can still match a typed email: the page stores a 32-bit FNV-1a hash of each address, computed in Python and matched in JavaScript. A hash that short confirms a guess but cannot be reversed.
+
+**Opening the file.** It works from `file://` with no server. Copy text, copy link and download image use the clipboard and a local canvas. Picking a name writes only the URL hash. If you can read the HTML, you have seen everything it knows.
+
+One caveat: this is the same information as your `git log`. For a private repository, share the HTML the way you would share that log.
 
 ## What's in the story
 
-**The repo's year** (up to 14 slides, empty ones are skipped)
+**The repo's year** (slides whose stat is empty are skipped)
 
 | Slide | What it shows |
 |---|---|
@@ -21,41 +94,19 @@ Everything comes from `git log`. No GitHub API, no network, no accounts. The out
 | The rhythm | commits per month, busiest and quietest month |
 | The big day | the single busiest day and what landed |
 | The streak | longest run of consecutive days with a commit |
-| Around the clock | commits by hour, night share, weekend share, time-zone spread |
+| Around the clock | commits by hour (each author's local time), night share, weekend share, time-zone spread |
 | The vocabulary | the most used words in commit subjects, fix/feature/revert mix |
 | The languages | share of changed lines by file type |
 | The hotspots | the directories that saw the most change |
-| The co-pilots | commits that list an AI assistant as co-author (Claude, Copilot, Codex, …) |
+| The co-pilots | commits that list an AI assistant as co-author (Claude, Copilot, Codex, Cursor, …) |
 | The robots | share of commits from bots |
-| New faces | first-time contributors (needs a full clone) |
-| Shoutouts | top committers, top reviewers (from `Reviewed-by` / `Approved-by` trailers), duo of the year |
+| New faces | first-time contributors (needs a full, non-shallow clone) |
+| Shoutouts | top committers, top reviewers (from `Reviewed-by` / `Approved by` trailers), duo of the year |
 | Shipped | release tags created in the year |
 
-**Your chapter** (up to 12 slides) — commits and rank, lines and biggest commit, a year heatmap, your rhythm (Night Owl, Early Bird, Weekend Warrior, …), longest streak, languages, vocabulary, your co-authors and reviews, first and last commit, your **archetype** (The Firefighter, The Architect, The Gardener, The Marathoner, The Polyglot, The Librarian, The Reviewer, The Engine, The Newcomer, The Cameo, The Steady Hand), and a share card you can copy as text or download as a 1080×1350 PNG.
+**Your chapter**: commits and rank, lines and biggest commit, a year heatmap, your rhythm (Night Owl, Early Bird, Weekend Warrior, Lunch Breaker, Nine-to-Fiver, All Hours), longest streak, languages, vocabulary, your co-authors and reviews, first and last commit, your **archetype** (The Engine, The Firefighter, The Gardener, The Architect, The Marathoner, The Polyglot, The Librarian, The Reviewer, The Newcomer, The Cameo, The Steady Hand), and a share card.
 
-Navigation: tap left/right, swipe, `←` `→` / space. Deep links work: `file.html#me=Jane%20Doe` opens straight into Jane's chapter, `#repo` skips the cover.
-
-## Install
-
-Python 3.11+ and `git` are the only requirements. No third-party packages at runtime.
-
-```bash
-pipx install git+https://github.com/<you>/gitstalgia      # or:
-pip install .                                               # from a checkout
-python -m gitstalgia --help                                 # or run without installing
-```
-
-## Usage
-
-```bash
-gitstalgia PATH [--year 2026] [--name "Display name"] [--out file.html]
-                [--config gitstalgia.toml] [--branch main] [--json model.json] [--quiet]
-gitstalgia --from-json model.json --out file.html   # re-render without touching git
-```
-
-Progress goes to stderr; exit code 1 means not a git repo, 2 means no commits in that year.
-
-Runtime: ~15 s for vLLM (15k commits in 2026), ~40 s for PyTorch (19k commits). Output: 100 KB–5 MB depending on contributor count.
+Reviewer data comes from trailers that merge tooling writes into commit messages (`Approved by: https://github.com/handle` on PyTorch, `Reviewed-by:` in Gerrit/kernel-style projects). Repos whose reviews live only in the GitHub UI simply don't get that slide.
 
 ## Configuration
 
@@ -64,41 +115,49 @@ Put a `gitstalgia.toml` in the repo (picked up automatically) or pass `--config`
 ```toml
 [gitstalgia]
 year = 2026
-name = "vLLM"               # default: directory name
+name = "vLLM"                    # default: directory name
 branch = "HEAD"
 out = "vllm-2026.html"
 tag_pattern = '^v?\d+(\.\d+)+'   # which tags count as releases
 
 [privacy]
-show_emails = false         # emails are never embedded unless true
-show_messages = true        # commit subjects on a few slides (first/last/biggest commit, words)
-paths = "dirs"              # none | dirs | files — what of file paths may appear
+show_emails = false              # emails are never embedded unless true
+show_messages = true             # commit subjects on a few slides
+paths = "dirs"                   # none | dirs | files
 
 [authors]
-bots = ['\[bot\]', '\bbot\b', 'mergebot', 'dependabot', 'renovate', 'github-actions']   # regex, name or email
-exclude = []                # remove people entirely
-ai = ['\bclaude\b', '\bcopilot\b', '\bcodex\b', '-agent\b']   # co-authors counted as AI assistants
+bots = ['\[bot\]', '\bbot\b', 'mergebot', 'dependabot', 'renovate', 'github-actions']   # regex on name or email
+exclude = []                     # remove people entirely
+ai = ['^claude(\s+(opus|sonnet|haiku|code|\d).*)?$', '^(github\s+)?copilot$', '-agent$']  # assistants
 
-[authors.aliases]           # merge identities: display name → emails, other names, GitHub handles
+[authors.aliases]                # merge identities: display name → emails, other names, GitHub handles
 "Jane Doe" = ["jane@old-employer.com", "jdoe", "github:janedoe"]
 ```
 
-Identities are also merged automatically: `.mailmap` is honoured, identical display names are folded together (an alias with a distinct display name splits them again), and `12345+handle@users.noreply.github.com` emails give the GitHub handle so `Approved by: https://github.com/handle` trailers credit the right person. Commits *authored* by an AI assistant count as bot commits; assistants listed as co-authors feed "The co-pilots" slide.
+Identities are also merged automatically: `.mailmap` is honoured, identical display names are folded together (an alias with a distinct display name splits them again), and `12345+handle@users.noreply.github.com` emails give the GitHub handle so `Approved by` trailers credit the right person. Commits *authored* by an AI assistant count as bot commits; assistants listed as co-authors feed "The co-pilots" slide.
 
-## Privacy
+## Performance
 
-- The HTML embeds a JSON model of statistics, never file contents or diffs.
-- Emails are not embedded by default: every string in the model is scrubbed of email addresses (a name that is only an email keeps its local part). The name picker matches a typed email against an FNV-1a hash.
-- `show_messages = false` removes every commit subject; `paths = "none"` removes directory names.
-- The file is static. Opening it, picking a name or downloading the card sends nothing anywhere.
+| Repo | Commits in 2026 | Contributors | Time | Output |
+|---|---|---|---|---|
+| text-embeddings-inference | 102 | 53 | 0.2 s | 60 KB |
+| vLLM | 15,443 | 2,642 | ~15 s | ~0.6 MB |
+| PyTorch | 16,633 (+2,014 bot) | 1,641 | ~40 s | ~0.5 MB |
+
+Most of the time is `git log --numstat` itself. The model is gzip-compressed inside the page and inflated by the browser (`--no-compress` writes plain JSON, about 8× larger, if you want to grep the file or support a pre-2023 browser).
 
 ## Development
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e '.[dev]'
-.venv/bin/pytest
+.venv/bin/pytest          # 70+ tests; each builds a real git repo in a temp dir
+.venv/bin/ruff check gitstalgia tests
 ```
 
-Two Playwright scripts (`npm i playwright && npx playwright install chromium`, run them from a folder where `playwright` resolves) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives a generated page by real clicks and typing (buttons, picker, taps, rapid taps, share card, keyboard, malformed hashes) with animations on.
+Two Playwright scripts (`npm i playwright && npx playwright install chromium`, run from a folder where `playwright` resolves) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives a generated page with real clicks and typing (buttons, picker, taps, rapid taps, share card, keyboard, malformed hashes).
 
-Design notes live in `docs/superpowers/specs/`, the implementation plan in `docs/superpowers/plans/`.
+Contributions welcome. Good first ideas: more archetypes, a `--since/--until` range instead of a calendar year, multi-repo roll-ups.
+
+## License
+
+MIT

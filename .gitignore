@@ -11,3 +11,4 @@ build/
 !examples/*.html
 *.json.tmp
 .DS_Store
+docs/superpowers/

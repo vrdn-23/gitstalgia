@@ -3,9 +3,22 @@
      repo  : cover → repo slides → picker → outro
      me    : personal slides → share card
    Navigation: tap zones, ← → Space, swipe. Deep links: #repo&s=N, #me=<name>&s=N */
-(() => {
+(async () => {
   "use strict";
-  const DATA = JSON.parse(document.getElementById("gitstalgia-data").textContent);
+  async function loadModel() {
+    const node = document.getElementById("gitstalgia-data");
+    let text = node.textContent;
+    if (node.dataset.encoding === "gzip+base64") {
+      if (typeof DecompressionStream === "undefined") {
+        document.body.innerHTML = '<p style="font:600 18px/1.4 system-ui;color:#f6f3ff;padding:32px;max-width:40ch">This page needs a browser from 2023 or later (Chrome 80+, Safari 16.4+, Firefox 113+). Or regenerate it with <code>--no-compress</code>.</p>';
+        throw new Error("DecompressionStream unavailable");
+      }
+      const bytes = Uint8Array.from(atob(text.trim()), ch => ch.charCodeAt(0));
+      text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    }
+    return JSON.parse(text);
+  }
+  const DATA = await loadModel();
   const META = DATA.meta, REPO = DATA.repo, PEOPLE = DATA.people || [];
   const YEAR = META.year, NAME = META.name;
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;

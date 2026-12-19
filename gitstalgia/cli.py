@@ -36,8 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", help="output HTML path (default: <name>-<year>.html)")
     p.add_argument("--config", help="path to a gitstalgia.toml (default: <repo>/gitstalgia.toml if present)")
     p.add_argument("--json", dest="json_out", help="also write the computed model as JSON to this path")
-    p.add_argument("--from-json", dest="from_json", help="skip git: render the HTML from a model written earlier with --json")
+    p.add_argument("--from-json", dest="from_json",
+                   help="skip git: render the HTML from a model written earlier with --json")
     p.add_argument("--branch", help="ref to walk (default: HEAD)")
+    p.add_argument("--no-compress", dest="no_compress", action="store_true",
+                   help="embed the model as plain JSON instead of gzip+base64 (bigger, but greppable)")
     p.add_argument("--quiet", action="store_true", help="suppress progress output")
     p.add_argument("--version", action="store_true", help="print version and exit")
     return p
@@ -68,15 +71,17 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError) as e:
             print(f"gitstalgia: cannot read {args.from_json}: {e}", file=sys.stderr)
             return EXIT_NOT_A_REPO
-        out_path = Path(args.out) if args.out else Path(f"{slugify(model['meta']['name'])}-{model['meta']['year']}.html")
-        html = render_html(model)
+        meta = model["meta"]
+        out_path = Path(args.out) if args.out else Path(f"{slugify(meta['name'])}-{meta['year']}.html")
+        html = render_html(model, compress=not args.no_compress)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(html, encoding="utf-8")
         say(f"Wrote {out_path} ({_human_size(len(html.encode('utf-8')))})")
         return EXIT_OK
 
     repo = Path(args.repo).expanduser().resolve()
-    config_path = Path(args.config) if args.config else (repo / "gitstalgia.toml" if (repo / "gitstalgia.toml").is_file() else None)
+    local_toml = repo / "gitstalgia.toml"
+    config_path = Path(args.config) if args.config else (local_toml if local_toml.is_file() else None)
     try:
         cfg: Config = load_config(
             config_path, {"year": args.year, "name": args.name, "out": args.out, "branch": args.branch}
@@ -105,7 +110,8 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_NOT_A_REPO
 
     people, lookup = resolve_people(commits, cfg.aliases, cfg.bots, cfg.exclude, cfg.ai)
-    say(f"  {sum(1 for p in people.values() if not p.is_bot):,} people, {sum(1 for p in people.values() if p.is_bot)} bots")
+    n_bots = sum(1 for p in people.values() if p.is_bot)
+    say(f"  {len(people) - n_bots:,} people, {n_bots} bots")
     if not history_complete:
         say("  shallow clone: newcomer stats skipped")
 
@@ -117,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
 
     out_path = Path(cfg.out) if cfg.out else Path(f"{slugify(model['meta']['name'])}-{cfg.year}.html")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    html = render_html(model)
+    html = render_html(model, compress=not args.no_compress)
     out_path.write_text(html, encoding="utf-8")
     say(f"Wrote {out_path} ({_human_size(len(html.encode('utf-8')))})")
 

@@ -59,7 +59,7 @@ def archetype(p: dict, repo: dict) -> dict:
     active_days = p.get("active_days", 0)
     reviews = p.get("reviews_given", 0)
     streak = p.get("longest_streak", {}).get("days", 0)
-    langs = [l for l in p.get("languages", []) if l["share"] >= 0.10 and l["name"] != "Other"]
+    langs = [lang for lang in p.get("languages", []) if lang["share"] >= 0.10 and lang["name"] != "Other"]
     months_active = sum(1 for m in p.get("by_month", []) if m) or 1
 
     if p.get("commits", 0) <= 2:
@@ -87,15 +87,19 @@ def archetype(p: dict, repo: dict) -> dict:
 
     share = commits / max(repo.get("commits", 1), 1)
     blurbs = {
-        "engine": ("The Engine", f"{_n(commits, 'commit')}. {share:.1%} of everything that happened here, from one person."),
+        "engine": ("The Engine",
+                   f"{_n(commits, 'commit')}. {share:.1%} of everything that happened here, from one person."),
         "firefighter": ("The Firefighter", f"You put out {_n(fixes, 'fire')} this year."),
-        "gardener": ("The Gardener", f"{_n(p.get('commits', 0), 'commit')} across {_n(active_days, 'day')}. Small, steady, constant tending."),
+        "gardener": ("The Gardener",
+                     f"{_n(p.get('commits', 0), 'commit')} across {_n(active_days, 'day')}. "
+                     "Small, steady, constant tending."),
         "architect": ("The Architect", f"Your typical commit moved {median} lines. You think in blueprints."),
         "marathoner": ("The Marathoner", f"A {streak}-day commit streak. Did you sleep?"),
         "polyglot": ("The Polyglot", f"{_n(len(langs), 'language')} in one year. Show-off."),
         "librarian": ("The Librarian", f"{_n(docs_tests, 'commit')} on docs and tests. The unsung work."),
         "reviewer": ("The Reviewer", f"You reviewed {_n(reviews, 'change')}. Someone has to read all this."),
-        "steady": ("The Steady Hand", f"{_n(p.get('commits', 0), 'commit')} across {_n(months_active, 'month')}. No drama, all progress."),
+        "steady": ("The Steady Hand",
+                   f"{_n(p.get('commits', 0), 'commit')} across {_n(months_active, 'month')}. No drama, all progress."),
     }
     title, blurb = blurbs[best_id]
     return {"id": best_id, "title": title, "blurb": blurb}

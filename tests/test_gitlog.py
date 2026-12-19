@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
+from conftest import commit, make_repo
 
 from gitstalgia.gitlog import (
     NotARepo,
@@ -11,8 +12,6 @@ from gitstalgia.gitlog import (
     resolve_rename,
     tags_in_year,
 )
-
-from conftest import commit, make_repo
 
 
 def test_read_commits_filters_to_year(tmp_path):
@@ -37,7 +36,7 @@ def test_author_local_hour_uses_offset(tmp_path):
     (c,) = read_commits(repo, 2026)
     assert c.authored.hour == 23
     assert c.authored.utcoffset().total_seconds() == 5.5 * 3600
-    assert c.authored.astimezone(timezone.utc).hour == 17
+    assert c.authored.astimezone(UTC).hour == 17
 
 
 def test_numstat_rename_and_binary(tmp_path):

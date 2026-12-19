@@ -1,8 +1,8 @@
 import subprocess
 
-from gitstalgia.cli import main
-
 from conftest import commit, make_repo
+
+from gitstalgia.cli import main
 
 
 def test_version_flag(capsys):
@@ -40,10 +40,9 @@ def _six_commit_repo(tmp_path):
 
 
 def _embedded(path):
-    import json, re
+    from test_render import embedded_model
     html = path.read_text()
-    m = re.search(r'id="gitstalgia-data">(.*?)</script>', html, re.S)
-    return html, json.loads(m.group(1))
+    return html, embedded_model(html)
 
 
 def test_cli_end_to_end_writes_html(tmp_path, capsys):
@@ -52,6 +51,7 @@ def test_cli_end_to_end_writes_html(tmp_path, capsys):
     assert main([str(repo), "--year", "2026", "--out", str(out)]) == 0
     html, data = _embedded(out)
     assert "<script src" not in html
+    assert 'id="gitstalgia-data"' in html
     assert data["repo"]["commits"] == 5
     assert data["repo"]["bots"]["commits"] == 1
     assert [p["name"] for p in data["people"]] == ["Ana", "Bo"]
@@ -116,3 +116,13 @@ def test_cli_bad_branch_and_missing_json_report_cleanly(tmp_path, capsys):
     subprocess.run(["git", "-C", str(empty), "init", "-q"], check=True)
     assert main([str(empty), "--year", "2026", "--quiet"]) in (1, 2)
     assert "Traceback" not in capsys.readouterr().err
+
+
+def test_cli_no_compress_embeds_plain_json(tmp_path):
+    import json
+    import re
+    repo = _six_commit_repo(tmp_path)
+    out = tmp_path / "plain.html"
+    assert main([str(repo), "--year", "2026", "--out", str(out), "--no-compress", "--quiet"]) == 0
+    m = re.search(r'<script type="application/json" id="gitstalgia-data">(.*?)</script>', out.read_text(), re.S)
+    assert m and json.loads(m.group(1))["repo"]["commits"] == 5
