@@ -1,0 +1,229 @@
+"""Extract commit metadata from a local git repository.
+
+One streamed ``git log --numstat`` pass per run. Only metadata is read:
+hashes, author/committer identity and dates, parents, messages and the
+per-file line counts. File contents are never touched.
+"""
+from __future__ import annotations
+
+import re
+import subprocess
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Iterator
+
+RECORD = "\x1e"  # start of a commit record
+FIELD = "\x1f"  # between header fields
+END_BODY = "\x1d"  # end of the body; numstat lines follow
+LOG_FORMAT = f"{RECORD}%H{FIELD}%aN{FIELD}%aE{FIELD}%aI{FIELD}%cI{FIELD}%P{FIELD}%s{FIELD}%b{END_BODY}"
+NUMSTAT_RE = re.compile(r"^(\d+|-)\t(\d+|-)\t(.+)$")
+BRACE_RENAME_RE = re.compile(r"\{([^{}]*) => ([^{}]*)\}")
+
+
+class NotARepo(Exception):
+    """The path is not inside a git repository."""
+
+
+@dataclass(slots=True)
+class FileChange:
+    added: int
+    removed: int
+    path: str
+    binary: bool = False
+
+
+@dataclass(slots=True)
+class Commit:
+    sha: str
+    name: str
+    email: str
+    authored: datetime  # tz-aware, in the author's own UTC offset
+    committed: datetime
+    parents: list[str]
+    subject: str
+    body: str
+    files: list[FileChange] = field(default_factory=list)
+
+    @property
+    def lines(self) -> int:
+        return sum(f.added + f.removed for f in self.files)
+
+
+def _git(repo: Path, *args: str) -> str:
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(repo), *args], capture_output=True, text=True, errors="replace", check=False
+        )
+    except FileNotFoundError as e:  # git not installed
+        raise NotARepo("git executable not found on PATH") from e
+    if proc.returncode != 0:
+        msg = proc.stderr.strip()
+        if "not a git repository" in msg.lower() or "cannot change to" in msg.lower():
+            raise NotARepo(msg)
+        raise RuntimeError(f"git {' '.join(args[:2])} failed: {msg}")
+    return proc.stdout
+
+
+def ensure_repo(repo: Path) -> None:
+    _git(repo, "rev-parse", "--git-dir")
+
+
+def window(year: int) -> tuple[str, str]:
+    """Committer-date window passed to git. Wider than the year: we filter
+    precisely on the author's local date afterwards, and squash-merged work
+    is often committed weeks after it was authored."""
+    return f"{year - 1}-12-31 00:00 +0000", f"{year + 1}-03-01 00:00 +0000"
+
+
+def resolve_rename(path: str) -> str:
+    """Turn git's rename notation into the new path.
+
+    ``src/{old => new}/x.py`` → ``src/new/x.py``; ``old.py => new.py`` → ``new.py``.
+    """
+    if "{" in path and "=>" in path:
+        path = BRACE_RENAME_RE.sub(lambda m: m.group(2), path)
+        path = path.replace("//", "/")
+        return path
+    if " => " in path:
+        return path.split(" => ", 1)[1]
+    return path
+
+
+def _unquote(path: str) -> str:
+    """git C-quotes paths with unusual characters: "caf\\303\\251.py"."""
+    if len(path) >= 2 and path[0] == '"' and path[-1] == '"':
+        try:
+            return path[1:-1].encode("latin-1", "backslashreplace").decode("unicode_escape").encode("latin-1").decode("utf-8")
+        except (UnicodeDecodeError, UnicodeEncodeError):
+            return path[1:-1]
+    return path
+
+
+def _parse_record(raw: str) -> Commit | None:
+    head, sep, tail = raw.partition(END_BODY)
+    if not sep:
+        return None
+    parts = head.split(FIELD)
+    if len(parts) != 8:
+        return None
+    sha, name, email, a_iso, c_iso, parents, subject, body = parts
+    files: list[FileChange] = []
+    for line in tail.splitlines():
+        m = NUMSTAT_RE.match(line)
+        if not m:
+            continue
+        a, r, p = m.groups()
+        binary = a == "-"
+        files.append(
+            FileChange(
+                added=0 if binary else int(a),
+                removed=0 if binary else int(r),
+                path=resolve_rename(_unquote(p)),
+                binary=binary,
+            )
+        )
+    return Commit(
+        sha=sha,
+        name=name.strip(),
+        email=email.strip().lower(),
+        authored=datetime.fromisoformat(a_iso),
+        committed=datetime.fromisoformat(c_iso),
+        parents=parents.split() if parents else [],
+        subject=subject,
+        body=body,
+        files=files,
+    )
+
+
+def _iter_records(stream) -> Iterator[str]:
+    buf = ""
+    for chunk in iter(lambda: stream.read(1 << 16), ""):
+        buf += chunk
+        while True:
+            start = buf.find(RECORD)
+            if start < 0:
+                buf = ""
+                break
+            nxt = buf.find(RECORD, start + 1)
+            if nxt < 0:
+                buf = buf[start:]
+                break
+            yield buf[start + 1 : nxt]
+            buf = buf[nxt:]
+    if buf.startswith(RECORD) and len(buf) > 1:
+        yield buf[1:]
+
+
+def read_commits(repo: Path, year: int, branch: str = "HEAD") -> list[Commit]:
+    """All non-merge commits on ``branch`` authored (author-local time) in ``year``, newest first."""
+    ensure_repo(repo)
+    since, until = window(year)
+    cmd = [
+        "git", "-C", str(repo), "log", branch, "--no-merges", "--use-mailmap", "--numstat",
+        f"--since={since}", f"--until={until}", f"--format={LOG_FORMAT}",
+    ]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
+    assert proc.stdout is not None
+    commits: list[Commit] = []
+    for raw in _iter_records(proc.stdout):
+        c = _parse_record(raw)
+        if c is not None and c.authored.year == year:
+            commits.append(c)
+    proc.stdout.close()
+    err = proc.stderr.read() if proc.stderr else ""
+    rc = proc.wait()
+    if rc != 0:
+        if "not a git repository" in err.lower():
+            raise NotARepo(err.strip())
+        raise RuntimeError(f"git log failed: {err.strip()}")
+    return commits
+
+
+def first_seen(repo: Path, branch: str = "HEAD") -> dict[str, datetime]:
+    """Earliest author date per lowercased email over all available history."""
+    out = _git(repo, "log", branch, "--use-mailmap", f"--format=%aE{FIELD}%aI")
+    seen: dict[str, datetime] = {}
+    for line in out.splitlines():
+        if FIELD not in line:
+            continue
+        email, iso = line.split(FIELD, 1)
+        email = email.strip().lower()
+        try:
+            dt = datetime.fromisoformat(iso.strip())
+        except ValueError:
+            continue
+        if email not in seen or dt < seen[email]:
+            seen[email] = dt
+    return seen
+
+
+def tags_in_year(repo: Path, year: int) -> list[tuple[str, datetime]]:
+    out = _git(repo, "for-each-ref", f"--format=%(refname:short){FIELD}%(creatordate:iso-strict)", "refs/tags")
+    tags: list[tuple[str, datetime]] = []
+    for line in out.splitlines():
+        if FIELD not in line:
+            continue
+        name, iso = line.split(FIELD, 1)
+        try:
+            dt = datetime.fromisoformat(iso.strip())
+        except ValueError:
+            continue
+        if dt.year == year:
+            tags.append((name, dt))
+    tags.sort(key=lambda t: t[1])
+    return tags
+
+
+def merge_count(repo: Path, year: int, branch: str = "HEAD") -> int:
+    since, until = window(year)
+    out = _git(repo, "rev-list", "--count", "--merges", f"--since={since}", f"--until={until}", branch)
+    return int(out.strip() or 0)
+
+
+def is_shallow(repo: Path) -> bool:
+    return _git(repo, "rev-parse", "--is-shallow-repository").strip() == "true"
+
+
+def all_time_commit_count(repo: Path, branch: str = "HEAD") -> int:
+    return int(_git(repo, "rev-list", "--count", branch).strip() or 0)
