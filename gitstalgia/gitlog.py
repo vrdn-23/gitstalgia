@@ -82,7 +82,7 @@ def _spawn(repo: Path, args: tuple[str, ...]) -> subprocess.Popen[str]:
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", env=_env(),
         )
     except FileNotFoundError as e:  # git not installed
-        raise NotARepo("git executable not found on PATH") from e
+        raise RuntimeError("git executable not found on PATH") from e
 
 
 def _raise_for(rc: int, stderr: str, what: str) -> None:

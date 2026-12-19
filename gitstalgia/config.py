@@ -1,9 +1,10 @@
 """Configuration: gitstalgia.toml merged with command-line overrides."""
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from functools import cached_property
 from pathlib import Path
 
@@ -23,6 +24,8 @@ _SECTIONS = {
 
 
 def _parse_date(v: date | str, what: str) -> date:
+    if isinstance(v, datetime):  # TOML `since = 2026-04-01T10:00:00`
+        return v.date()
     if isinstance(v, date):
         return v
     try:
@@ -43,7 +46,10 @@ def resolve_range(
         y = year or today.year
         return date(y, 1, 1), date(y, 12, 31)
     end = _parse_date(until, "until") if until is not None else today
-    year_before = date(end.year - 1, end.month, end.day) + timedelta(days=1)
+    try:
+        year_before = end.replace(year=end.year - 1) + timedelta(days=1)
+    except ValueError:  # 29 February: the year before had no such day
+        year_before = end.replace(year=end.year - 1, day=28) + timedelta(days=1)
     start = _parse_date(since, "since") if since is not None else year_before
     if end < start:
         raise ValueError(f"until ({end}) is before since ({start})")
@@ -85,6 +91,13 @@ class Config:
     def __post_init__(self) -> None:
         if self.paths not in PATH_MODES:
             raise ValueError(f"privacy.paths must be one of {', '.join(PATH_MODES)}; got {self.paths!r}")
+        for what, patterns in (("tag_pattern", [self.tag_pattern]), ("bots", self.bots), ("ai", self.ai),
+                               ("exclude", self.exclude)):
+            for pattern in patterns:
+                try:
+                    re.compile(pattern)
+                except re.error as e:
+                    raise ValueError(f"{what}: {pattern!r} is not a valid regular expression ({e})") from e
 
     @property
     def year(self) -> int:
@@ -106,10 +119,14 @@ class Config:
 def _from_toml(path: Path) -> dict:
     with path.open("rb") as fh:
         data = tomllib.load(fh)
+    unknown = [s for s in data if s not in _SECTIONS]
     out: dict = {}
     for section, keys in _SECTIONS.items():
         table = data.get(section, {})
+        unknown += [f"{section}.{k}" for k in table if k not in keys]
         out.update({k: table[k] for k in keys if k in table})
+    if unknown:
+        raise ValueError(f"unknown key(s) in {path}: {', '.join(unknown)}")
     return out
 
 

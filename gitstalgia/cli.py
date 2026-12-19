@@ -172,9 +172,12 @@ def main(argv: list[str] | None = None) -> int:
             return fail(str(e), EXIT_NO_COMMITS)
 
     out_path = Path(out) if out else default_out_path(model)
-    size = write_page(model, theme, out_path, compress=not args.no_compress)
-    say(f"Wrote {out_path} ({_human_size(size)}, theme {theme.name})")
-    if args.json_out:
-        Path(args.json_out).write_text(json.dumps(model, ensure_ascii=False, indent=1), encoding="utf-8")
-        say(f"Wrote {args.json_out}")
+    try:
+        size = write_page(model, theme, out_path, compress=not args.no_compress)
+        say(f"Wrote {out_path} ({_human_size(size)}, theme {theme.name})")
+        if args.json_out:
+            Path(args.json_out).write_text(json.dumps(model, ensure_ascii=False, indent=1), encoding="utf-8")
+            say(f"Wrote {args.json_out}")
+    except OSError as e:
+        return fail(f"cannot write {out_path}: {e.strerror or e}", EXIT_USAGE)
     return EXIT_OK

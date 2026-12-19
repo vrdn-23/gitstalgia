@@ -728,7 +728,7 @@
       this.announcer = document.getElementById("announcer");
       this.menu = document.querySelector(".menu");
       this.deck = []; this.i = -1; this.mode = "repo"; this.person = null;
-      this.engine = window.gitstalgiaEngines[THEME.engine](CTX);
+      this.engine = window.gitstalgiaEngines[THEME.engine](CTX);   // strict on purpose: the renderer inlined exactly this engine
       this.progressStyle = THEME.progress || "segments";
       this.engine.mount(this);
       const INTERACTIVE = "button, a, input, textarea, select, label, .ui, .menu, .topbar, .picker, .taskbar, .titlebar";

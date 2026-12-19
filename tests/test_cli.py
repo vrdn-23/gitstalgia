@@ -174,3 +174,18 @@ def test_cli_pipeline_errors_are_not_reported_as_bad_config(six_commit_repo, tmp
     monkeypatch.setattr("gitstalgia.cli.analyse", boom)
     with pytest.raises(OSError, match="disk on fire"):
         main([str(six_commit_repo), "--year", "2026", "--out", str(tmp_path / "x.html"), "--quiet"])
+
+
+def test_cli_unwritable_out_is_reported_cleanly(tmp_path, capsys):
+    out = tmp_path / "not-a-dir" / "x.html"
+    (tmp_path / "not-a-dir").write_text("a file, not a directory")
+    assert main(["--from-json", _json(tmp_path, tiny_model()), "--out", str(out), "--quiet"]) == EXIT_USAGE
+    err = capsys.readouterr().err
+    assert "x.html" in err and "Traceback" not in err
+
+
+def test_cli_missing_git_binary_is_a_git_failure(six_commit_repo, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("PATH", str(tmp_path))  # no git here
+    assert main([str(six_commit_repo), "--year", "2026", "--out", str(tmp_path / "x.html"), "--quiet"]) == EXIT_NOT_A_REPO
+    err = capsys.readouterr().err
+    assert "git executable not found" in err and "is not a git repository" not in err

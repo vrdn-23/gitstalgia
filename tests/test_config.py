@@ -75,3 +75,33 @@ def test_out_from_the_config_file_must_stay_inside_the_working_directory(tmp_pat
     assert load_config(toml, {}).out == "reports/x.html"
     # the command line is trusted and may point anywhere
     assert load_config(toml, {"out": "/tmp/x.html"}).out == "/tmp/x.html"
+
+
+def test_toml_datetimes_are_accepted_as_dates(tmp_path):
+    toml = tmp_path / "g.toml"
+    toml.write_text("[gitstalgia]\nsince = 2026-04-01T10:00:00\nuntil = 2026-09-30T23:59:59+02:00\n")
+    cfg = load_config(toml, {})
+    assert (cfg.since, cfg.until) == (date(2026, 4, 1), date(2026, 9, 30))
+
+
+@pytest.mark.parametrize("key, table", [("tag_pattern", "gitstalgia"), ("bots", "authors"), ("ai", "authors"), ("exclude", "authors")])
+def test_invalid_regexes_are_config_errors(tmp_path, key, table):
+    toml = tmp_path / "g.toml"
+    value = '"("' if key == "tag_pattern" else '["ok", "("]'
+    toml.write_text(f"[{table}]\n{key} = {value}\n")
+    with pytest.raises(ValueError, match=key):
+        load_config(toml, {})
+
+
+def test_until_on_a_leap_day_starts_the_trailing_year_on_march_first():
+    assert resolve_range(None, None, "2028-02-29") == (date(2027, 3, 1), date(2028, 2, 29))
+
+
+def test_unknown_toml_keys_are_rejected(tmp_path):
+    toml = tmp_path / "g.toml"
+    toml.write_text('[privacy]\nshow_email = true\n')
+    with pytest.raises(ValueError, match="show_email"):
+        load_config(toml, {})
+    toml.write_text('[gitstalgai]\nname = "x"\n')
+    with pytest.raises(ValueError, match="gitstalgai"):
+        load_config(toml, {})
