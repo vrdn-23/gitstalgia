@@ -1,5 +1,7 @@
 # Gitstalgia
 
+[![PyPI](https://img.shields.io/pypi/v/gitstalgia)](https://pypi.org/project/gitstalgia/) [![CI](https://github.com/vrdn-23/gitstalgia/actions/workflows/ci.yml/badge.svg)](https://github.com/vrdn-23/gitstalgia/actions/workflows/ci.yml)
+
 *Your repo's year, relived.*
 
 Point Gitstalgia at any local git repository and get back **one self-contained HTML file** that plays like a year-end "wrapped": full-screen story slides, one big number per slide, bold colour, a little humour, and a shareable card at the end. Everyone on the team can open the same file, type their name, and get **their own chapter**: how their year looked in that repo.
@@ -20,11 +22,10 @@ Live examples, generated from public repos: [vLLM](examples/vllm-2026.html) · [
 
 You need `git` and [uv](https://docs.astral.sh/uv/) (or any Python 3.11+). Nothing else is installed at runtime; the package has zero dependencies.
 
-**One-off, nothing installed** (uv fetches it into a cache and runs it):
+**One-off, nothing installed** (uv fetches the [PyPI package](https://pypi.org/project/gitstalgia/) into a cache and runs it):
 
 ```bash
-uvx gitstalgia ~/src/my-repo --name "My Repo"            # once published on PyPI
-uvx --from git+https://github.com/vrdn-23/gitstalgia gitstalgia ~/src/my-repo --name "My Repo"   # straight from GitHub
+uvx gitstalgia ~/src/my-repo --name "My Repo"
 #   Reading commits for 2026 from /Users/you/src/my-repo (HEAD)…
 #     1,204 commits in 0.8s
 #     38 people, 2 bots
@@ -35,18 +36,18 @@ open my-repo-2026.html          # or double-click it; then send the file to the 
 **As a tool on your PATH:**
 
 ```bash
-uv tool install git+https://github.com/vrdn-23/gitstalgia
+uv tool install gitstalgia       # or: pip install gitstalgia
 gitstalgia ~/src/my-repo --name "My Repo"
 ```
 
-**From a checkout** (reproducible via `uv.lock`):
+**From a checkout** (pinned by `uv.lock`; also the way to run unreleased changes):
 
 ```bash
 git clone https://github.com/vrdn-23/gitstalgia.git && cd gitstalgia
 uv run gitstalgia ~/src/my-repo --name "My Repo"
 ```
 
-Plain pip works too: `pip install git+https://github.com/vrdn-23/gitstalgia`, or `python -m gitstalgia ~/src/my-repo` from a checkout.
+Straight from GitHub without cloning: `uvx --from git+https://github.com/vrdn-23/gitstalgia gitstalgia ~/src/my-repo`.
 
 In the page: tap or click to advance (left third goes back), swipe on a phone, `←` `→` or space on a keyboard. "Find my chapter" opens a name picker: type a name or email, pick yourself, and your chapter plays, ending in a share card you can copy as text or download as a 1080×1350 PNG. Deep links work: `my-repo-2026.html#me=Jane%20Doe` opens straight into Jane's chapter; `#repo` skips the cover.
 
@@ -160,7 +161,7 @@ uv run pytest                # 75+ tests; each builds a real git repo in a temp 
 uv run ruff check gitstalgia tests
 ```
 
-CI runs the same two commands on Ubuntu with Python 3.13, plus the browser smoke test below.
+CI runs the same two commands on Ubuntu with Python 3.13, plus the browser smoke test below. Releasing: bump `__version__` in `gitstalgia/__init__.py`, commit, then `git tag vX.Y.Z && git push origin vX.Y.Z`; the release workflow tests, builds, publishes to PyPI via trusted publishing and creates the GitHub release.
 
 Two Playwright scripts (`npm i playwright && npx playwright install chromium`, run from a folder where `playwright` resolves) cover the browser side: `scripts/screenshot.mjs` captures every slide for visual review, and `scripts/smoke.mjs` drives a generated page with real clicks and typing (buttons, picker, taps, rapid taps, share card, keyboard, malformed hashes).
 
