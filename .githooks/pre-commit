@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs what CI runs before every commit: lint and the test suite (the browser smoke test stays in CI).
+# Enable once per clone:  git config core.hooksPath .githooks
+set -e
+cd "$(git rev-parse --show-toplevel)"
+echo "pre-commit: ruff"
+uv run --quiet ruff check gitstalgia tests
+echo "pre-commit: pytest"
+uv run --quiet pytest -q

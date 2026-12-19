@@ -5,7 +5,6 @@ from conftest import commit, make_repo
 from gitstalgia.cli import main
 
 
-
 def test_make_repo_fixture_dates(tmp_path):
     repo = make_repo(
         tmp_path / "r",

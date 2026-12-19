@@ -192,9 +192,10 @@ Most of the time is `git log --numstat` itself. The model is gzip-compressed ins
 ## Development
 
 ```bash
-uv sync --extra dev          # creates .venv from uv.lock
-uv run pytest                # 100+ tests; each builds a real git repo in a temp dir
+uv sync --extra dev                  # creates .venv from uv.lock
+uv run pytest                        # 130+ tests; each builds a real git repo in a temp dir
 uv run ruff check gitstalgia tests
+git config core.hooksPath .githooks  # once per clone: run lint + tests before every commit
 ```
 
 CI runs the same two commands on Ubuntu with Python 3.13, then renders this repository in every theme and runs the browser smoke test on each page.
