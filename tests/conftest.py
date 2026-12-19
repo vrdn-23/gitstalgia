@@ -1,9 +1,15 @@
 """Shared test helpers: build small real git repositories with fixed dates."""
 from __future__ import annotations
 
+import base64
+import gzip
+import json
 import os
+import re
 import subprocess
 from pathlib import Path
+
+import pytest
 
 
 def git(repo: Path, *args: str, env: dict | None = None) -> str:
@@ -75,3 +81,40 @@ def make_repo(path: Path, commits: list[dict]) -> Path:
 def commit(name: str, email: str, date: str, subject: str, files: dict | None = None, **extra) -> dict:
     """Terse constructor for a commit spec."""
     return {"name": name, "email": email, "date": date, "subject": subject, "files": files or {}, **extra}
+
+
+# ---- model helpers ----------------------------------------------------------
+
+DATA_RE = re.compile(r'<script type="application/octet-stream" id="gitstalgia-data" data-encoding="gzip\+base64">([^<]*)</script>')
+
+
+def embedded_model(html: str) -> dict:
+    """The model a rendered page carries (compressed form)."""
+    m = DATA_RE.search(html)
+    assert m, "compressed data block missing"
+    return json.loads(gzip.decompress(base64.b64decode(m.group(1))).decode("utf-8"))
+
+
+def tiny_model(**over) -> dict:
+    m = {"meta": {"name": "Demo", "year": 2026, "generated_at": "2026-12-18", "history_complete": True, "tool_version": "0.1.0"},
+         "repo": {"commits": 1, "busiest_day": {"date": "2026-01-01", "commits": 1, "subject": "evil </script><!-- \u2028 x"}},
+         "people": []}
+    m.update(over)
+    return m
+
+
+SIX_COMMITS = [
+    commit("Ana", "ana@x.com", "2026-01-05T09:00:00+01:00", "feat: start (#1)", {"src/app.py": "a\n"}),
+    commit("Ana", "ana@x.com", "2026-02-06T22:30:00+01:00", "fix: late (#2)", {"src/app.py": "a\nb\n"}),
+    commit("Bo", "bo@x.com", "2026-03-07T02:00:00-08:00", "[Perf] kernels", {"csrc/k.cu": "k\n"}),
+    commit("Bo", "bo@x.com", "2026-04-08T12:00:00-08:00", "docs: guide", {"docs/g.md": "g\n"}),
+    commit("Ana", "ana@x.com", "2026-05-09T15:00:00+01:00", "chore: tidy", {"src/app.py": "a\nb\nc\n"}),
+    commit("dependabot[bot]", "49699333+dependabot[bot]@users.noreply.github.com", "2026-06-10T04:00:00+00:00",
+           "chore(deps): bump", {"requirements.txt": "x==1\n"}),
+]
+
+
+@pytest.fixture(scope="session")
+def six_commit_repo(tmp_path_factory) -> Path:
+    """A small repository shared by the CLI tests; copy it before writing into it."""
+    return make_repo(tmp_path_factory.mktemp("six") / "repo", SIX_COMMITS)

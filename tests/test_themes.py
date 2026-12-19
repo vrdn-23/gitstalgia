@@ -1,7 +1,7 @@
 import re
 
 import pytest
-from test_render import tiny_model
+from conftest import tiny_model
 
 from gitstalgia.personas import ARCHETYPE_IDS, PERSONA_IDS
 from gitstalgia.render import render_html

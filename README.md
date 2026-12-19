@@ -71,7 +71,7 @@ gitstalgia --from-json model.json --theme tarot --out file.html       # re-skin 
 
 `--year` reviews a calendar year (default: the current one). `--since`/`--until` review any range of up to 366 days, inclusive, in each author's local time: a fiscal year, a quarter, "the last 12 months". `--since` alone runs to today; `--until` alone means the year ending on that day. The story adapts: month charts show only the months in range, the heatmap spans the range, and copy says "1 Apr – 30 Sep 2026" instead of "2026".
 
-Exit code 1 means not a git repository (or git failed), 2 means no commits in that year.
+Exit code 1 means not a git repository (or git failed), 2 means no commits in the period, 3 means a bad flag, config file, theme or JSON model.
 
 ## How it runs, and why your code stays put
 
