@@ -621,7 +621,7 @@ button, input { font: inherit; }
       R.ai_assist.top.reduce((a, t) => a + t.commits, 0) > R.ai_assist.commits ? foot("Some commits credit more than one assistant.") : null,
     ]});
 
-    add(() => R.bots.commits >= 10 && { id: "robots", render: () => [
+    add(() => (R.bots.share >= 0.01 || R.bots.commits >= 50) && { id: "robots", render: () => [
       eyebrow("The robots"),
       heroNum(R.bots.commits, "commits"),
       lede(`came from bots. <b>${pct(R.bots.share)}</b> of everything. They never took a weekend.`),
