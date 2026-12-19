@@ -9,7 +9,7 @@
         {
           "type": "toml",
           "path": "uv.lock",
-          "jsonpath": "$.package[?(@.name=='gitstalgia')].version"
+          "jsonpath": "$.package[?(@.name.value=='gitstalgia')].version"
         }
       ],
       "changelog-sections": [
